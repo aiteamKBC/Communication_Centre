@@ -1,6 +1,6 @@
 import { MouseEvent as ReactMouseEvent, type ReactNode, useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Bell, CalendarRange, ChevronLeft, ChevronRight, FileSpreadsheet, Hand, Layers3, LocateFixed, LockKeyhole, Users } from 'lucide-react';
+import { Bell, CalendarRange, ChevronLeft, ChevronRight, FileSpreadsheet, Hand, Layers3, LocateFixed, LockKeyhole, MoveHorizontal, Users } from 'lucide-react';
 import TimelineZoomControls from './TimelineZoomControls';
 import MergedTutorDates from './MergedTutorDates';
 import DateRangeFilter from './DateRangeFilter';
@@ -1167,6 +1167,8 @@ function TimelineCanvas({
   dates, onDatesChange: setDates, dateResultCounts,
 }: Props & { dates: DateRangeValue; onDatesChange: (value: DateRangeValue) => void; dateResultCounts: { shown: number; total: number } }) {
   const canManageCohorts = allowManagement && !referenceSource && !mergedSources;
+  const [moduleMovementEnabled, setModuleMovementEnabled] = useState(false);
+  const canMoveModuleDates = canManageCohorts && moduleMovementEnabled && Boolean(onMoveModuleDates);
   const fitModules = Boolean(referenceSource) || mergedSources;
   const dateFilterLabel = referenceSource ? 'LMS timeline' : mergedSources ? 'Merged timeline' : 'Programme timeline';
   const cohortHeaderHeight = COHORT_H;
@@ -1607,10 +1609,12 @@ function TimelineCanvas({
     if (event.button !== 0 || event.pointerType !== 'mouse') return;
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
-    if (target.closest('button,input,textarea,select,a,[draggable="true"],[data-timeline-block-id]')) return;
+    if (target.closest('button,[role="button"],input,textarea,select,a,[draggable="true"]')) return;
+    if (canMoveModuleDates && target.closest('[data-timeline-block-id]')) return;
 
     const el = scrollRef.current;
     if (!el) return;
+    suppressModuleClickRef.current = false;
     panState.current = {
       pointerId: event.pointerId,
       x: event.clientX,
@@ -1620,17 +1624,20 @@ function TimelineCanvas({
       localScroll: Boolean(el.closest('.training-plan-comparison')),
       windowY: window.scrollY,
     };
-    event.currentTarget.setPointerCapture(event.pointerId);
     el.classList.add('is-panning');
     document.body.style.userSelect = 'none';
-  }, []);
+  }, [canMoveModuleDates]);
 
   const handleTimelinePointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     const pan = panState.current;
     const el = scrollRef.current;
     if (!pan || !el) return;
+    if (Math.abs(event.clientX - pan.x) <= 5 && Math.abs(event.clientY - pan.y) <= 5) return;
 
     event.preventDefault();
+    event.currentTarget.setPointerCapture(pan.pointerId);
+    suppressModuleClickRef.current = true;
+    setTooltip(null);
     el.scrollLeft = pan.scrollLeft - (event.clientX - pan.x);
     if (pan.localScroll) el.scrollTop = pan.scrollTop - (event.clientY - pan.y);
     else window.scrollTo({ top: pan.windowY - (event.clientY - pan.y), left: window.scrollX, behavior: 'auto' });
@@ -1852,6 +1859,10 @@ function TimelineCanvas({
 
   useEffect(() => {
     if (!moduleDateDrag) return undefined;
+    if (!canMoveModuleDates) {
+      setModuleDateDrag(null);
+      return undefined;
+    }
 
     const handlePointerMove = (event: PointerEvent) => {
       setModuleDateDrag(current => {
@@ -1888,7 +1899,7 @@ function TimelineCanvas({
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
     };
-  }, [moduleDateDrag, onMoveModuleDates, pixelsPerDay]);
+  }, [canMoveModuleDates, moduleDateDrag, onMoveModuleDates, pixelsPerDay]);
 
   const getIsoWeekNumber = useCallback((date: Date) => {
     const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -3018,7 +3029,7 @@ function TimelineCanvas({
       });
     };
     const startModuleDateDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-      if (!canManageCohorts || !onMoveModuleDates || event.button !== 0) return;
+      if (!canMoveModuleDates || event.button !== 0) return;
       const target = event.target;
       if (target instanceof HTMLElement && target.closest('button,[role="button"]')) return;
       event.stopPropagation();
@@ -3045,7 +3056,7 @@ function TimelineCanvas({
         data-timeline-block-id={blk.id}
         data-source={barReferenceSource ?? (mergedSources ? 'Current' : undefined)}
         title={barReferenceSource ? `LMS: ${mod.lbl}. Start: ${blk.startDate}. End: ${blk.endDate}. Source module ID: ${blk.moduleCatalogueId}. Tutor: ${tutorLabel || 'Not assigned'}.${blk.startDateSource === 'created_at' ? ' From created_at (start_date missing).' : ''}${blk.lmsHolidayDelayWeeks ? ` Original LMS dates: ${blk.lmsOriginalStartDate} to ${blk.lmsOriginalEndDate}. Holiday delay: ${blk.lmsHolidayDelayWeeks} week${blk.lmsHolidayDelayWeeks === 1 ? '' : 's'}.` : ''}` : undefined}
-        className={`absolute z-10 cursor-grab transition-all active:cursor-grabbing ${coverageItems.length > 0 ? 'overflow-visible' : 'overflow-hidden'}`}
+        className={`absolute z-10 transition-all ${canMoveModuleDates ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${coverageItems.length > 0 ? 'overflow-visible' : 'overflow-hidden'}`}
         style={{
           left: pos.left,
           width: pos.width,
@@ -3336,6 +3347,23 @@ function TimelineCanvas({
         }}
       >
         {showZoomControls && <TimelineZoomControls zoom={zoom} onZoomChange={handleZoomChange} />}
+        {!referenceSource && !mergedSources && onMoveModuleDates && (
+          <button
+            type="button"
+            aria-label="Move modules"
+            aria-pressed={moduleMovementEnabled}
+            disabled={!canManageCohorts}
+            title={moduleMovementEnabled ? 'Module movement enabled. Click to lock module dates.' : 'Module dates locked. Click to enable dragging modules.'}
+            onClick={() => {
+              setModuleMovementEnabled(enabled => !enabled);
+              setModuleDateDrag(null);
+            }}
+            className={`flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${moduleMovementEnabled ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100' : 'border-slate-200 bg-white text-kbc-navy hover:bg-slate-50'}`}
+          >
+            {moduleMovementEnabled ? <MoveHorizontal size={15} aria-hidden="true" /> : <LockKeyhole size={15} aria-hidden="true" />}
+            Move modules: {moduleMovementEnabled ? 'On' : 'Off'}
+          </button>
+        )}
         {toolbarControls}
 
         <div className="flex items-center gap-1.5 ml-auto shrink-0">

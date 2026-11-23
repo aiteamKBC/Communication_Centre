@@ -81,6 +81,8 @@ async function expand(page: Page) {
 }
 
 async function moveModule(page: Page, blockId = 'b101') {
+  const movementToggle = page.getByRole('button', { name: 'Move modules', exact: true });
+  if (await movementToggle.getAttribute('aria-pressed') === 'false') await movementToggle.click();
   const bar = page.locator(`[data-timeline-block-id="${blockId}"]`);
   await bar.scrollIntoViewIfNeeded();
   // Month zoom is 2.8 pixels per calendar day. Dispatch pointer events to the
@@ -98,6 +100,44 @@ async function drag(page: Page, source: Locator, target: Locator) {
   await target.dispatchEvent('dragover', { dataTransfer, clientY: bounds.y + 1 });
   await target.dispatchEvent('drop', { dataTransfer, clientY: bounds.y + 1 });
 }
+
+test('module movement is locked by default, allows scrolling and requires an explicit toggle', async ({ page }) => {
+  const api = await setup(page);
+  await expand(page);
+  const toggle = page.getByRole('button', { name: 'Move modules', exact: true });
+  const bar = page.locator('[data-timeline-block-id="b101"]');
+  const scroll = page.locator('.training-plan-gantt-scroll').first();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await bar.scrollIntoViewIfNeeded();
+  const initialScroll = await scroll.evaluate(element => element.scrollLeft);
+  const bounds = (await bar.boundingBox())!;
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width / 2 - 50, bounds.y + bounds.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(() => scroll.evaluate(element => element.scrollLeft)).toBeGreaterThan(initialScroll);
+  expect(api.writes).toEqual([]);
+  await expect(page.getByText('Choose What To Edit', { exact: true })).toBeHidden();
+
+  // A click still opens module editing while dragging dates is locked.
+  await bar.click();
+  await expect(page.getByText('Choose What To Edit', { exact: true })).toBeVisible();
+  await page.locator('.fixed.inset-0.z-50 button').first().click();
+  await moveModule(page);
+  await expect.poll(() => api.items[0].startDate).toBe('2026-01-12');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  const writeCount = api.writes.length;
+  await bar.dispatchEvent('pointerdown', { button: 0, clientX: 500, pointerId: 2, pointerType: 'touch' });
+  await page.dispatchEvent('body', 'pointermove', { clientX: 519.6, pointerId: 2, pointerType: 'touch' });
+  await page.dispatchEvent('body', 'pointerup', { clientX: 519.6, pointerId: 2, pointerType: 'touch' });
+  await expect(bar).toHaveCSS('opacity', '1');
+  expect(api.writes).toHaveLength(writeCount);
+  await toggle.click();
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+});
 
 test('Undo restores module dates on the server, preserves manual matches and survives reload', async ({ page }, testInfo) => {
   const api = await setup(page);
