@@ -166,6 +166,12 @@ aptem_database_url = os.getenv('APTEM_DATABASE_URL') or os.getenv('aptem_DATABAS
 if aptem_database_url:
     DATABASES['aptem_db'] = parse_database_url(aptem_database_url)
 
+# Read-only learner directory ("Learner".learners) used for cohort learner totals on the
+# Training Plan timeline.
+learners_database_url = os.getenv('LEARNERS_DATABASE_URL')
+if learners_database_url:
+    DATABASES['learners_db'] = parse_database_url(learners_database_url)
+
 # Read-only Aptem source for the call centre. Kept apart from `aptem_db` so setting it does
 # not reroute the existing /api/aptem/* endpoints.
 callcentre_aptem_database_url = os.getenv('CALLCENTRE_APTEM_DATABASE_URL')

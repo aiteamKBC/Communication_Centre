@@ -83,6 +83,21 @@ class TrainingPlanLmsReference(models.Model):
 		constraints = [models.CheckConstraint(condition=models.Q(id=1), name='tp_lms_reference_singleton')]
 
 
+class TrainingPlanLmsReferenceHistory(models.Model):
+	"""Insert-only archive of every LMS reference replaced by a recapture."""
+	id = models.BigAutoField(primary_key=True)
+	captured_at = models.DateTimeField()
+	captured_by = models.JSONField()
+	records = models.JSONField()
+	content_sha256 = models.CharField(max_length=64)
+	replaced_at = models.DateTimeField(auto_now_add=True)
+	replaced_by = models.JSONField()
+
+	class Meta:
+		db_table = 'training_plan_lms_reference_history'
+		ordering = ['-replaced_at']
+
+
 class TutorProfile(models.Model):
 	id = models.BigAutoField(primary_key=True)
 	name = models.CharField(max_length=255)

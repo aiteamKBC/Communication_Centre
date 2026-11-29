@@ -34,6 +34,8 @@ export function buildLmsTimelineLayout(records: PresentedLmsRow[], currentProgra
       startDate: record.startDate!, endDate: record.endDate!, tutor: record.tutorName?.trim() || '',
       sessions: 0, lmsSessionCount: record.sessionCount,
       startDateSource: record.startDateSource,
+      endDateSource: record.endDateSource,
+      lmsWeeks: record.weeks,
     };
   };
   validRecords.forEach(record => {

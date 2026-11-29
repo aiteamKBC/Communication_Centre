@@ -5922,6 +5922,292 @@ def training_plan_learner_exports(request):
 	return JsonResponse({'items': list(exports.values())})
 
 
+LEARNERS_DB_ALIAS = 'learners_db'
+LMS_LEARNER_COUNTS_CACHE_KEY = 'training-plan:lms-learner-counts:v3'
+LMS_LEARNER_COUNTS_CACHE_SECONDS = 300
+
+
+def selected_module_learners() -> dict[tuple[str, str], dict[str, ModuleLearnerMapping]]:
+	"""Selected Subprogramme Students per (cohortId, moduleBlockId), one entry per learner.
+
+	Matches what the Subprogramme Students popup shows: only records from the module's most
+	recently saved subprogramme count (older records from a previous subprogramme are hidden
+	there, see training_plan_module_assignment_learners). Entries are keyed by learner identity.
+	"""
+	active_subprogramme: dict[tuple[str, str], str] = {}
+	selected: dict[tuple[str, str], dict[str, ModuleLearnerMapping]] = {}
+	for mapping in ModuleLearnerMapping.objects.order_by('-updated_at', 'sort_order', 'learner_name', 'id'):
+		key = (mapping.cohort_id, mapping.module_block_id)
+		subprogramme = active_subprogramme.setdefault(key, mapping.subprogramme)
+		if mapping.subprogramme != subprogramme or not mapping.selected_state:
+			continue
+		selected.setdefault(key, {}).setdefault(mapping.learner_identity, mapping)
+	return selected
+
+
+def active_training_plan_modules() -> list[tuple[str, str, TrainingPlan]]:
+	"""(cohortId, moduleBlockId, row) for every active Training Plan module."""
+	modules = []
+	for row in TrainingPlan.objects.filter(active_training_plan_filter()).order_by('id'):
+		cohort_id = training_plan_row_identity(row)['cohortId']
+		module_block_id = training_plan_marker_value(row.notes, '__block_id:')
+		if cohort_id:
+			modules.append((cohort_id, module_block_id, row))
+	return modules
+
+
+def cohort_learners_from_modules(
+	selected: dict[tuple[str, str], dict[str, ModuleLearnerMapping]],
+	modules: list[tuple[str, str, TrainingPlan]],
+) -> dict[str, dict[str, ModuleLearnerMapping]]:
+	"""A cohort's learners are everyone assigned to any of its modules."""
+	cohorts: dict[str, dict[str, ModuleLearnerMapping]] = {}
+	for cohort_id, module_block_id, _row in modules:
+		learners = cohorts.setdefault(cohort_id, {})
+		for identity, mapping in selected.get((cohort_id, module_block_id), {}).items():
+			learners.setdefault(identity, mapping)
+	return cohorts
+
+
+def serialize_cohort_learner(mapping: ModuleLearnerMapping) -> dict:
+	return {
+		'learnerIdentity': mapping.learner_identity,
+		'name': normalize_aptem_text(mapping.learner_name),
+		'email': normalize_aptem_text(mapping.learner_email),
+	}
+
+
+def sorted_cohort_learners(learners: dict[str, ModuleLearnerMapping]) -> list[dict]:
+	return sorted(
+		(serialize_cohort_learner(mapping) for mapping in learners.values()),
+		key=lambda item: (item['name'] or item['email']).casefold(),
+	)
+
+
+def training_plan_module_learner_counts(request):
+	"""Current plan: learners assigned to each module vs the cohort's learners across all its modules."""
+	if request.method != 'GET':
+		return JsonResponse({'detail': 'Method not allowed.'}, status=405)
+	selected = selected_module_learners()
+	modules = active_training_plan_modules()
+	cohorts = cohort_learners_from_modules(selected, modules)
+	items = [
+		{
+			'cohortId': cohort_id,
+			'moduleBlockId': module_block_id,
+			'selectedCount': len(selected.get((cohort_id, module_block_id), {})),
+			'cohortTotal': len(cohorts.get(cohort_id, {})),
+		}
+		for cohort_id, module_block_id, _row in modules
+		if module_block_id
+	]
+	# Learner identities per cohort let the timeline total a programme without double counting.
+	cohort_items = [
+		{'cohortId': cohort_id, 'total': len(learners), 'learnerIds': list(learners)}
+		for cohort_id, learners in cohorts.items()
+	]
+	return JsonResponse({'items': items, 'cohorts': cohort_items})
+
+
+def training_plan_module_cohort_learners(request, cohort_id: str, module_block_id: str):
+	"""Current plan: the cohort's learners, marking which are assigned to this module."""
+	if request.method != 'GET':
+		return JsonResponse({'detail': 'Method not allowed.'}, status=405)
+	row, _module_catalogue_id, error = validate_module_assignment_scope(cohort_id, module_block_id)
+	if error:
+		return error
+	cohort_id = str(cohort_id or '').strip()
+	module_block_id = str(module_block_id or '').strip()
+	selected = selected_module_learners()
+	cohort = cohort_learners_from_modules(
+		selected, [module for module in active_training_plan_modules() if module[0] == cohort_id],
+	).get(cohort_id, {})
+	module_learners = selected.get((cohort_id, module_block_id), {})
+	learners = [
+		{**learner, 'selected': learner['learnerIdentity'] in module_learners}
+		for learner in sorted_cohort_learners(cohort)
+	]
+	learners.sort(key=lambda item: not item['selected'])
+	return JsonResponse({
+		'cohortId': cohort_id,
+		'moduleBlockId': module_block_id,
+		'programmeName': row.program,
+		'cohortName': row.cohort_name,
+		'moduleName': row.module_name,
+		'groupName': row.group_name,
+		'cohortTotal': len(cohort),
+		'selectedCount': len(module_learners),
+		'learners': learners,
+	})
+
+
+def training_plan_cohort_learner_list(request):
+	"""Current plan: learners of one or more cohorts (?cohortId=...&cohortId=...), grouped by cohort."""
+	if request.method != 'GET':
+		return JsonResponse({'detail': 'Method not allowed.'}, status=405)
+	cohort_ids = [value.strip() for value in request.GET.getlist('cohortId') if value.strip()]
+	if not cohort_ids:
+		return JsonResponse({'detail': 'cohortId is required.'}, status=400)
+	if len(cohort_ids) > 200:
+		return JsonResponse({'detail': 'Too many cohorts requested.'}, status=400)
+	wanted = set(cohort_ids)
+	modules = [module for module in active_training_plan_modules() if module[0] in wanted]
+	if not modules:
+		return JsonResponse({'detail': 'Training Plan cohort was not found.'}, status=404)
+	cohort_rows = {}
+	for cohort_id, _module_block_id, row in modules:
+		cohort_rows.setdefault(cohort_id, row)
+	cohort_learners = cohort_learners_from_modules(selected_module_learners(), modules)
+
+	everyone: set[str] = set()
+	cohorts = []
+	for cohort_id in cohort_ids:
+		row = cohort_rows.get(cohort_id)
+		if not row:
+			continue
+		learners = cohort_learners.get(cohort_id, {})
+		everyone.update(learners)
+		cohorts.append({
+			'cohortId': cohort_id,
+			'cohortName': row.cohort_name,
+			'startDate': row.starting_date_lable,
+			'total': len(learners),
+			'learners': sorted_cohort_learners(learners),
+		})
+	# Copied cohorts can share learners, so the overall total counts each learner once.
+	return JsonResponse({'cohorts': cohorts, 'total': len(everyone)})
+
+
+def lms_plan_module_column(cursor) -> str:
+	"""Column in "Learner".learner_training_plan_modules that holds the LMS module id.
+
+	The production LMS stores it in module_ref; the normalised LMS (lms-ideal-architecture)
+	dropped module_ref and stores it in curriculum_module_id.
+	"""
+	cursor.execute(
+		"SELECT column_name FROM information_schema.columns WHERE table_schema = 'Learner' "
+		"AND table_name = 'learner_training_plan_modules' AND column_name IN ('module_ref', 'curriculum_module_id')"
+	)
+	columns = {row[0] for row in cursor.fetchall()}
+	if 'module_ref' in columns:
+		return 'module_ref'
+	if 'curriculum_module_id' in columns:
+		return 'curriculum_module_id'
+	raise DatabaseError('The LMS training plan modules table has no module id column.')
+
+
+def read_lms_module_learner_counts() -> dict[str, dict]:
+	"""LMS plan: learners assigned to each LMS module and the size of its LMS cohort.
+
+	Assignments come from "Learner".learner_training_plan_modules (see lms_plan_module_column);
+	cohort sizes from "Learner".learners.cohort_id. Read only, cached briefly.
+	"""
+	cached = cache.get(LMS_LEARNER_COUNTS_CACHE_KEY)
+	if cached is not None:
+		return cached
+	if LEARNERS_DB_ALIAS not in settings.DATABASES:
+		raise DatabaseError('Learner directory database is not configured.')
+	from django.db import connections
+	with transaction.atomic(using=LEARNERS_DB_ALIAS), connections[LEARNERS_DB_ALIAS].cursor() as cursor:
+		cursor.execute('SET TRANSACTION READ ONLY')
+		cursor.execute("SET LOCAL statement_timeout = '15s'")
+		module_column = lms_plan_module_column(cursor)
+		cursor.execute(
+			'WITH assigned AS ('
+			f'  SELECT {module_column}::text AS module_id, count(DISTINCT learner_id) AS total'
+			f'  FROM "Learner".learner_training_plan_modules GROUP BY {module_column}'
+			'), cohort_sizes AS ('
+			'  SELECT cohort_id, count(*) AS total FROM "Learner".learners'
+			"  WHERE coalesce(cohort_id, '') <> '' GROUP BY cohort_id"
+			') '
+			'SELECT m.module_catalogue_id, coalesce(a.total, 0), c.total '
+			'FROM curriculum.modules AS m '
+			'LEFT JOIN assigned AS a ON a.module_id = m.module_catalogue_id::text '
+			'LEFT JOIN cohort_sizes AS c ON c.cohort_id = m.cohort_id'
+		)
+		rows = cursor.fetchall()
+	counts = {
+		str(module_id): {'assigned': int(assigned), 'cohortTotal': None if cohort_total is None else int(cohort_total)}
+		for module_id, assigned, cohort_total in rows
+	}
+	cache.set(LMS_LEARNER_COUNTS_CACHE_KEY, counts, LMS_LEARNER_COUNTS_CACHE_SECONDS)
+	return counts
+
+
+def training_plan_lms_module_learners(request, module_id: str):
+	"""LMS plan: the module's LMS cohort learners, marking those assigned to the module.
+
+	Learners assigned to the module but outside its cohort are listed separately.
+	"""
+	if request.method != 'GET':
+		return JsonResponse({'detail': 'Method not allowed.'}, status=405)
+	module_id = str(module_id or '').strip()
+	if not module_id or len(module_id) > 150:
+		return JsonResponse({'detail': 'moduleId is required.'}, status=400)
+	if LEARNERS_DB_ALIAS not in settings.DATABASES:
+		return JsonResponse({'detail': 'LMS learners are unavailable.'}, status=503)
+	from django.db import connections
+	try:
+		with transaction.atomic(using=LEARNERS_DB_ALIAS), connections[LEARNERS_DB_ALIAS].cursor() as cursor:
+			cursor.execute('SET TRANSACTION READ ONLY')
+			cursor.execute("SET LOCAL statement_timeout = '15s'")
+			module_column = lms_plan_module_column(cursor)
+			cursor.execute('SELECT cohort_id FROM curriculum.modules WHERE module_catalogue_id = %s', [module_id])
+			module_row = cursor.fetchone()
+			if module_row is None:
+				return JsonResponse({'detail': 'This module was not found in the LMS.'}, status=404)
+			cohort_id = module_row[0] or ''
+			cursor.execute(
+				'SELECT l.id, l.full_name, l.email, coalesce(l.programme_status, l.lifecycle_status), '
+				'  (coalesce(l.cohort_id, \'\') <> \'\' AND l.cohort_id = %s) AS in_cohort, '
+				'  EXISTS (SELECT 1 FROM "Learner".learner_training_plan_modules AS t '
+				f'          WHERE t.learner_id = l.id AND t.{module_column}::text = %s) AS assigned '
+				'FROM "Learner".learners AS l '
+				'WHERE (coalesce(l.cohort_id, \'\') <> \'\' AND l.cohort_id = %s) '
+				f'   OR l.id IN (SELECT learner_id FROM "Learner".learner_training_plan_modules WHERE {module_column}::text = %s)',
+				[cohort_id, module_id, cohort_id, module_id],
+			)
+			rows = cursor.fetchall()
+	except DatabaseError as error:
+		logger.warning('LMS module learners are unavailable (%s)', type(error).__name__)
+		return JsonResponse({'detail': 'LMS learners are unavailable.'}, status=503)
+
+	learners, outside = [], []
+	for learner_id, name, email, status, in_cohort, assigned in rows:
+		item = {
+			'learnerIdentity': f'lms:{learner_id}',
+			'name': normalize_aptem_text(name),
+			'email': normalize_aptem_text(email),
+			'status': normalize_aptem_text(status),
+		}
+		if in_cohort:
+			learners.append({**item, 'selected': bool(assigned)})
+		else:
+			outside.append(item)
+	learners.sort(key=lambda item: (not item['selected'], (item['name'] or item['email']).casefold()))
+	outside.sort(key=lambda item: (item['name'] or item['email']).casefold())
+	selected_in_cohort = sum(1 for item in learners if item['selected'])
+	return JsonResponse({
+		'moduleId': module_id,
+		'cohortMatched': bool(cohort_id),
+		'cohortTotal': len(learners),
+		'selectedCount': selected_in_cohort + len(outside),
+		'selectedInCohort': selected_in_cohort,
+		'learners': learners,
+		'outsideCohort': outside,
+	})
+
+
+def training_plan_lms_learner_counts(request):
+	if request.method != 'GET':
+		return JsonResponse({'detail': 'Method not allowed.'}, status=405)
+	try:
+		return JsonResponse({'modules': read_lms_module_learner_counts()})
+	except DatabaseError as error:
+		logger.warning('LMS learner counts are unavailable (%s)', type(error).__name__)
+		return JsonResponse({'detail': 'LMS learner counts are unavailable.'}, status=503)
+
+
 def training_plan_module_assignment_learners(request, cohort_id: str, module_block_id: str):
 	row, module_catalogue_id, error = validate_module_assignment_scope(cohort_id, module_block_id)
 	if error:

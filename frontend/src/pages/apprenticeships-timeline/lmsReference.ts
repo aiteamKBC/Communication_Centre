@@ -35,6 +35,9 @@ export interface LmsReferenceRow {
   startDate: string | null;
   startDateSource?: 'created_at';
   endDate: string | null;
+  /** The LMS has no end date; endDate was estimated from `weeks` delivery weeks. */
+  endDateSource?: 'weeks';
+  weeks?: number;
   sessionCount?: number | null;
 }
 
@@ -84,6 +87,19 @@ export async function requestLmsReference(capture = false): Promise<LmsReference
   }
   if (!payload || !Object.hasOwn(payload, 'reference')) {
     throw new Error('The LMS reference response could not be read.');
+  }
+  return payload.reference;
+}
+
+/** Replaces the captured reference with the LMS as it is now; the server archives the previous capture. */
+export async function requestLmsReferenceRecapture(): Promise<LmsReference> {
+  const response = await fetchWithTimeout('/api/training-plan/lms-reference/recapture/', {
+    method: 'POST', credentials: 'same-origin', cache: 'no-store', timeoutMs: 60000,
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() }, body: '{}',
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload?.reference) {
+    throw lmsRequestError(response, payload, payload?.detail || 'The LMS reference could not be recaptured. The previous capture was kept.');
   }
   return payload.reference;
 }

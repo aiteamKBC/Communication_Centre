@@ -37,6 +37,8 @@ ACTION_OVERRIDES = {
     ('training-plan-restore-module', 'PATCH'): ('change',),
     # The legacy replace-all can add, modify and remove rows in a single request.
     ('training-plan', 'POST'): ('add', 'change', 'delete'),
+    # Recapture archives the current LMS reference and replaces it.
+    ('training-plan-lms-reference-recapture', 'POST'): ('add', 'change'),
 }
 
 

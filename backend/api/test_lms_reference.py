@@ -160,7 +160,8 @@ class ReferenceTutorTests(SimpleTestCase):
             conn = connection.return_value.__enter__.return_value
             conn.execute.return_value.fetchone.return_value = None
             self.assertEqual(read_lms_tutor_names(['m1']), {})
-            self.assertEqual(conn.execute.call_count, 1)
+            # tutor_name check, then the module columns lookup for a normalised tutor_id.
+            self.assertEqual(conn.execute.call_count, 2)
 
 
 class ReferenceCohortTests(SimpleTestCase):
@@ -255,3 +256,132 @@ class ReferenceStorageErrorTests(SimpleTestCase):
         self.assertEqual(payload['code'], 'reference_storage_unavailable')
         self.assertIn('check whether the capture was saved', payload['detail'])
         self.assertNotIn('private', payload['detail'])
+
+
+class NormalisedSourceSchemaTests(SimpleTestCase):
+    """The normalised LMS keeps ids on curriculum.modules and names in their own tables."""
+
+    def normalised_conn(self, connection, rows):
+        conn = connection.return_value.__enter__.return_value
+        columns = [('module_catalogue_id', 'character varying'), ('programme_id', 'character varying'),
+                   ('title', 'text'), ('start_date', 'date'), ('end_date', 'date'),
+                   ('created_at', 'timestamp without time zone'), ('cohort_id', 'character varying'),
+                   ('group_id', 'character varying'), ('tutor_id', 'character varying'), ('status', 'character varying')]
+
+        def execute(sql, params=None):
+            result = MagicMock()
+            if 'information_schema.columns' in sql and "column_name='tutor_name'" in sql:
+                result.fetchone.return_value = None
+            elif 'information_schema.columns' in sql and 'IN (' in sql:
+                result.fetchall.return_value = [('cohort_id',)]
+            elif 'information_schema.columns' in sql:
+                result.fetchall.return_value = columns
+            elif 'to_regclass' in sql:
+                result.fetchone.return_value = ('curriculum.table',)
+            elif sql.startswith('SELECT count(*)'):
+                result.fetchone.return_value = (len(rows),)
+            else:
+                result.fetchall.return_value = rows
+            return result
+
+        conn.execute.side_effect = execute
+        return conn
+
+    def test_capture_reads_programme_name_from_programmes(self):
+        with patch('api.training_plan_lms_reference.lms_source_connection') as connection:
+            conn = self.normalised_conn(connection, [('m1', 'P1', 'Programme One', 'Module', date(2026, 1, 5), date(2026, 3, 1), date(2025, 12, 1), 8)])
+            records = read_lms_reference_records()
+        self.assertEqual(records[0]['programme'], 'Programme One')
+        self.assertEqual(records[0]['endDate'], '2026-03-01')
+        self.assertNotIn('endDateSource', records[0])
+        sql = [call.args[0] for call in conn.execute.call_args_list]
+        self.assertTrue(any('LEFT JOIN curriculum.programmes AS p' in item for item in sql))
+        self.assertTrue(any("WHERE m.status = 'active'" in item for item in sql))
+
+    def test_missing_dates_use_creation_date_and_delivery_weeks(self):
+        with patch('api.training_plan_lms_reference.lms_source_connection') as connection:
+            self.normalised_conn(connection, [
+                ('m1', 'P1', 'Programme One', 'No dates', None, None, date(2026, 8, 22), 13),
+                ('m2', 'P1', 'Programme One', 'No weeks', None, None, date(2026, 8, 22), 0),
+            ])
+            records = {record['sourceModuleId']: record for record in read_lms_reference_records()}
+        self.assertEqual(records['m1']['startDate'], '2026-08-22')
+        self.assertEqual(records['m1']['startDateSource'], 'created_at')
+        self.assertEqual(records['m1']['endDate'], '2026-11-20')
+        self.assertEqual(records['m1']['endDateSource'], 'weeks')
+        self.assertEqual(records['m1']['weeks'], 13)
+        self.assertIsNone(records['m2']['endDate'])
+
+    def test_cohort_and_group_names_come_from_their_tables(self):
+        with patch('api.training_plan_lms_reference.lms_source_connection') as connection:
+            conn = self.normalised_conn(connection, [('m1', 'c1', ' Oct 2025 ', ' G1 ')])
+            self.assertEqual(read_lms_cohorts(['m1']), {'m1': {'cohortId': 'c1', 'cohortName': 'Oct 2025', 'groupName': 'G1'}})
+        sql = next(call.args[0] for call in conn.execute.call_args_list if 'FROM curriculum.modules AS m' in call.args[0])
+        self.assertIn('LEFT JOIN curriculum.cohorts AS co', sql)
+        self.assertIn('LEFT JOIN curriculum.groups AS g', sql)
+
+    def test_tutor_names_come_from_tutors(self):
+        with patch('api.training_plan_lms_reference.lms_source_connection') as connection:
+            conn = self.normalised_conn(connection, [('m1', ' Tutor One '), ('m2', None)])
+            self.assertEqual(read_lms_tutor_names(['m1', 'm2']), {'m1': 'Tutor One', 'm2': ''})
+        self.assertTrue(any('LEFT JOIN curriculum.tutors AS t' in call.args[0] for call in conn.execute.call_args_list))
+
+
+class ReferenceRecaptureTests(SimpleTestCase):
+    def request(self, method='POST', body=b'{}', authenticated=True):
+        request = RequestFactory().generic(method, '/api/training-plan/lms-reference/recapture/', body, content_type='application/json')
+        request.user = SimpleNamespace(is_authenticated=authenticated, is_active=True, pk=7, username='manager',
+                                       get_full_name=lambda: 'Plan Manager')
+        return request
+
+    def test_recapture_archives_the_previous_capture_before_replacing_it(self):
+        from .training_plan_lms_reference import recapture_lms_reference
+        existing = MagicMock(created_at='2026-11-03T12:32:23Z', created_by={'name': 'First'}, records=[{'sourceModuleId': 'old'}], content_sha256='old')
+        new_records = [{'sourceModuleId': 'm1'}]
+        with patch('api.training_plan_lms_reference.read_lms_reference_records', return_value=new_records), \
+                patch('api.training_plan_lms_reference.transaction.atomic'), \
+                patch('api.training_plan_lms_reference.connection') as connection, \
+                patch('api.training_plan_lms_reference.TrainingPlanLmsReference.objects') as references, \
+                patch('api.training_plan_lms_reference.TrainingPlanLmsReferenceHistory.objects') as history:
+            connection.vendor = 'postgresql'
+            references.select_for_update.return_value.filter.return_value.first.return_value = existing
+            recapture_lms_reference({'id': '7', 'name': 'Plan Manager'})
+        connection.cursor.return_value.__enter__.return_value.execute.assert_called_once_with(
+            "SELECT set_config('kbc.lms_reference_recapture', 'on', true)")
+        history.create.assert_called_once_with(captured_at=existing.created_at, captured_by={'name': 'First'},
+                                               records=[{'sourceModuleId': 'old'}], content_sha256='old',
+                                               replaced_by={'id': '7', 'name': 'Plan Manager'})
+        existing.delete.assert_called_once_with()
+        created = references.create.call_args.kwargs
+        self.assertEqual((created['id'], created['records']), (1, new_records))
+
+    def test_failed_lms_read_writes_nothing(self):
+        from .training_plan_lms_reference import recapture_lms_reference
+        with patch('api.training_plan_lms_reference.read_lms_reference_records',
+                   side_effect=LmsReferenceSourceError('down', code='lms_source_unavailable')), \
+                patch('api.training_plan_lms_reference.TrainingPlanLmsReference.objects') as references, \
+                patch('api.training_plan_lms_reference.TrainingPlanLmsReferenceHistory.objects') as history:
+            with self.assertRaises(LmsReferenceSourceError):
+                recapture_lms_reference({'id': '7', 'name': 'Plan Manager'})
+        references.select_for_update.assert_not_called()
+        history.create.assert_not_called()
+
+    def test_endpoint_requires_sign_in_post_permission_and_empty_body(self):
+        from .training_plan_lms_reference import training_plan_lms_reference_recapture
+        self.assertEqual(training_plan_lms_reference_recapture(self.request(authenticated=False)).status_code, 401)
+        self.assertEqual(training_plan_lms_reference_recapture(self.request('GET')).status_code, 405)
+        with patch('api.training_plan_lms_reference.get_user_access_payload', return_value={'permissions': []}):
+            self.assertEqual(training_plan_lms_reference_recapture(self.request()).status_code, 403)
+        with patch('api.training_plan_lms_reference.get_user_access_payload', return_value={'permissions': ['login.add_training_plan']}):
+            self.assertEqual(training_plan_lms_reference_recapture(self.request(body=b'{"records": []}')).status_code, 400)
+
+    def test_endpoint_returns_the_new_reference(self):
+        from .training_plan_lms_reference import training_plan_lms_reference_recapture
+        record = SimpleNamespace(id=1, created_at=datetime(2026, 11, 29, 15, 0), created_by={'id': '7', 'name': 'Plan Manager'},
+                                 records=[{'sourceModuleId': 'm1'}], content_sha256='abc')
+        with patch('api.training_plan_lms_reference.get_user_access_payload', return_value={'permissions': ['login.add_training_plan']}), \
+                patch('api.training_plan_lms_reference.recapture_lms_reference', return_value=record) as recapture:
+            response = training_plan_lms_reference_recapture(self.request())
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(json.loads(response.content)['reference']['count'], 1)
+        recapture.assert_called_once_with({'id': '7', 'name': 'Plan Manager'})

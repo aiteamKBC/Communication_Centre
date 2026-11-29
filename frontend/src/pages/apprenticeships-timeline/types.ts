@@ -44,6 +44,9 @@ export interface ModuleBlock {
   lmsOriginalEndDate?: string;
   lmsHolidayDelayWeeks?: number;
   startDateSource?: 'created_at';
+  /** LMS end date missing: estimated from the module's delivery weeks. */
+  endDateSource?: 'weeks';
+  lmsWeeks?: number;
   trainingPlanId?: string;
   moduleCatalogueId?: string;
   lmsSourceModuleId?: string;
@@ -187,3 +190,9 @@ export interface KsbProfileItem {
   code: string;
   description: string;
 }
+
+/** Learners selected for a timeline module compared with the cohort's learner total. */
+export type ModuleLearnerCount = { selected: number; total: number | null };
+
+/** Learner-directory members of a timeline cohort (ids let a programme total avoid double counting). */
+export type CohortLearnerSummary = { total: number | null; learnerIds: string[] };

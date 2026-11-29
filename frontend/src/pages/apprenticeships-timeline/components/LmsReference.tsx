@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Database, GitMerge, Hand, Layers3, LockKeyhole, RefreshCw, TriangleAlert } from 'lucide-react';
-import { LmsReferenceError, requestLmsReference, requestLmsTutorNames, requestLmsCohorts, requestLmsSessionCounts, requestLmsHolidays, type LmsCohortLabels, type LmsReference as Reference } from '../lmsReference';
+import { kbcSwal } from '@/components/feature/sweetAlert';
+import { LmsReferenceError, requestLmsReference, requestLmsReferenceRecapture, requestLmsTutorNames, requestLmsCohorts, requestLmsSessionCounts, requestLmsHolidays, type LmsCohortLabels, type LmsReference as Reference } from '../lmsReference';
 import type { LmsReferenceTimelineProps } from './LmsReferenceTimeline';
 import { presentLmsRows } from '../lmsComparison';
 import type { CatalogModule, CustomModule, Holiday, ProgrammeGroup, TutorProfile } from '../types';
@@ -104,6 +105,32 @@ export default function LmsReference({ canCapture, currentProgrammes, customModu
       }
     } finally { setBusy(false); }
   };
+  const recapture = async () => {
+    const confirmation = await kbcSwal.fire({
+      title: 'Recapture from LMS?',
+      html: 'The LMS Training Plan will be replaced with the <strong>active modules in the LMS as they are now</strong>. The current capture is archived and can be restored by an administrator.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Recapture',
+      cancelButtonText: 'Cancel',
+      reverseButtons: true,
+      focusCancel: true,
+    });
+    if (!confirmation.isConfirmed) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const captured = await requestLmsReferenceRecapture();
+      await loadLmsLabels();
+      setReference(captured);
+      setLoaded(true);
+      setHolidaysLoaded(false);
+      setNotice(`Recaptured ${captured.count} LMS modules. The previous capture was archived.`);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'The LMS reference could not be recaptured. The previous capture was kept.');
+    } finally { setBusy(false); }
+  };
   return (
     <>
       <div className="tp-source-switcher flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-white p-1">
@@ -142,7 +169,14 @@ export default function LmsReference({ canCapture, currentProgrammes, customModu
             <h2 className="text-sm font-extrabold text-kbc-navy">LMS Training Plan</h2>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-300 bg-white px-3 py-1 text-xs font-bold text-teal-900">Data source: LMS</span>
           </div>
-          {reference && <p className="tp-capture-meta text-xs text-gray-500"><LockKeyhole size={13} aria-hidden="true" />Captured {new Date(reference.createdAt).toLocaleString()} · Read only</p>}
+          {reference && <div className="flex flex-wrap items-center gap-2">
+            <p className="tp-capture-meta text-xs text-gray-500"><LockKeyhole size={13} aria-hidden="true" />Captured {new Date(reference.createdAt).toLocaleString()} · Read only</p>
+            {canCapture && <button type="button" onClick={() => void recapture()} disabled={busy}
+              title="Replace this capture with the active LMS modules as they are now. The current capture is archived."
+              className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-white px-3 py-1.5 text-xs font-bold text-teal-900 hover:bg-teal-50 disabled:opacity-40">
+              <RefreshCw size={13} aria-hidden="true" />Recapture from LMS
+            </button>}
+          </div>}
         </div>
         <Suspense fallback={<p role="status" className="px-4 py-6 text-sm text-gray-500">Loading timeline…</p>}>
         {view === 'lms' && reference && <LmsReferenceTimeline rows={records} currentProgrammes={currentProgrammes} currentModules={customModules} holidays={lmsHolidays} renderOverview={renderLmsOverview} onViewModule={onViewLmsModule} />}

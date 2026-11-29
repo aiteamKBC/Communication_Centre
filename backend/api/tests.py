@@ -3173,3 +3173,22 @@ class TrainingPlanPartialUpdateTests(TestCase):
 		response = authenticated_client().get('/api/health/')
 		self.assertEqual(response.status_code, 200)
 		self.assertEqual(response.json(), {'status': 'ok', 'service': 'communication-centre-backend'})
+
+
+class CohortLearnerTotalsTests(SimpleTestCase):
+	def test_cohort_learners_are_everyone_assigned_to_its_modules(self):
+		from .views import cohort_learners_from_modules
+
+		def mapping(identity):
+			return SimpleNamespace(learner_identity=identity, learner_name=identity, learner_email='')
+
+		selected = {
+			('c1', 'm1'): {'a': mapping('a'), 'b': mapping('b')},
+			('c1', 'm2'): {'b': mapping('b'), 'c': mapping('c')},
+			('c2', 'm3'): {'a': mapping('a')},
+		}
+		modules = [('c1', 'm1', None), ('c1', 'm2', None), ('c1', 'm4', None), ('c2', 'm3', None), ('c3', 'm5', None)]
+		cohorts = cohort_learners_from_modules(selected, modules)
+		self.assertEqual(sorted(cohorts['c1']), ['a', 'b', 'c'])
+		self.assertEqual(sorted(cohorts['c2']), ['a'])
+		self.assertEqual(cohorts['c3'], {})

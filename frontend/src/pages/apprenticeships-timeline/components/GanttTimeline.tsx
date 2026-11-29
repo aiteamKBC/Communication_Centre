@@ -7,13 +7,16 @@ import DateRangeFilter from './DateRangeFilter';
 import { emptyDateRange, matchesDateRange, type DateRangeValue } from './selectFilters';
 import { filterTimelineGroups } from '../timelineDateFilter';
 import { tutorDisplayName } from '../tutorProfiles';
-import type { ProgrammeGroup, Holiday, ZoomLevel, ModuleBlock, CustomModule, CatalogModule, TutorProfile } from '../types';
+import type { ProgrammeGroup, Holiday, ZoomLevel, ModuleBlock, CustomModule, CatalogModule, TutorProfile, ModuleLearnerCount, CohortLearnerSummary } from '../types';
+import type { ModuleCohortLearnersTarget } from './ModuleCohortLearnersModal';
+import type { CohortLearnersTarget } from './CohortLearnersModal';
 import { MS, getModuleMeta } from '../data';
 import { kbcSwal } from '@/components/feature/sweetAlert';
 import {
   generateColumns, getBlockPosition, getTotalWidth,
   formatDate, formatDateShort, startOfWeek,
   buildHolidayAdjustedSessionPlan, rangesOverlap, toLocalIsoDate,
+  moduleLearnerCountKey,
 } from '../utils';
 
 type SessionPlan = ReturnType<typeof buildHolidayAdjustedSessionPlan>;
@@ -615,6 +618,14 @@ interface ClassSummary {
 
 interface Props {
   groups: ProgrammeGroup[];
+  /** Learners selected for each module vs the cohort's learner total, keyed by moduleLearnerCountKey. */
+  moduleLearnerCounts?: Map<string, ModuleLearnerCount>;
+  /** Opens the cohort learner list for a module (from its learner count chip). */
+  onViewModuleLearners?: (target: ModuleCohortLearnersTarget) => void;
+  /** Learner-directory members per cohort id, for programme and cohort learner totals. */
+  cohortLearners?: Map<string, CohortLearnerSummary>;
+  /** Opens the learner list for a programme's cohorts, or for one cohort. */
+  onViewCohortLearners?: (target: CohortLearnersTarget) => void;
   holidays: Holiday[];
   customModules?: CustomModule[];
   catalogModules?: CatalogModule[];
@@ -842,6 +853,7 @@ function ModuleTooltip({ data, currentDate, onClose }: { data: TooltipData; curr
                 {data.referenceSource ? data.blk.startDate : formatDate(data.blk.startDate)} &rarr; {data.referenceSource ? displayEndDate : formatDate(displayEndDate)}
               </p>
               {data.referenceSource && data.blk.startDateSource === 'created_at' && <p className="mt-1 text-xs font-semibold text-amber-800">From created_at (start_date missing)</p>}
+              {data.referenceSource && data.blk.endDateSource === 'weeks' && <p className="mt-1 text-xs font-semibold text-amber-800">End estimated from {data.blk.lmsWeeks} week{data.blk.lmsWeeks === 1 ? '' : 's'} (end_date missing)</p>}
               {data.referenceSource && (data.blk.lmsHolidayDelayWeeks ?? 0) > 0 && <p className="mt-1 text-xs text-violet-700">
                 Original LMS dates: {data.blk.lmsOriginalStartDate} → {data.blk.lmsOriginalEndDate}.
                 {' '}Holiday delay: {data.blk.lmsHolidayDelayWeeks} week{data.blk.lmsHolidayDelayWeeks === 1 ? '' : 's'}.
@@ -1161,7 +1173,7 @@ export default function GanttTimeline(props: Props) {
 }
 
 function TimelineCanvas({
-  groups, holidays, customModules = EMPTY_CUSTOM_MODULES, catalogModules = EMPTY_CATALOG_MODULES, tutorProfiles = EMPTY_TUTOR_PROFILES, zoom, onZoomChange,
+  groups, holidays, customModules = EMPTY_CUSTOM_MODULES, catalogModules = EMPTY_CATALOG_MODULES, tutorProfiles = EMPTY_TUTOR_PROFILES, moduleLearnerCounts, onViewModuleLearners, cohortLearners, onViewCohortLearners, zoom, onZoomChange,
   onManageHolidays, onAddRow, onEditRow, onDeleteRow, onEditProgram, onDeleteProgram,
   onCloneProgram, onCloneRow, onCloneGroup, onCloneModule,
   onEditCatalogModule, onViewMonthlyBreakdown, onMoveModuleDates, onReorderRow, onReorderGroup, onExportExcel, exportExcelDisabled = false, canManageCohorts: allowManagement = true, canAddCohorts: allowAdding = allowManagement, canDeleteCohorts: allowDeleting = allowManagement,
@@ -2977,9 +2989,46 @@ function TimelineCanvas({
       ? 'No sessions'
       : sessionSummary.isFinished
       ? `${sessionSummary.total}/${sessionSummary.total} sessions complete`
-      : `Session ${sessionSummary.number}/${sessionSummary.total} - ${sessionSummary.completed}/${sessionSummary.total} done`;
+      : `${sessionSummary.completed}/${sessionSummary.total} done`;
     const showStackedSessionProgress = pos.width > 72;
     const stackLabel = false;
+    const rowId = grp.rows[rowIdx]?.id;
+    // Current plan: keyed by cohort + module block. LMS plan: keyed by the LMS module id.
+    const learnerCount = mergedSources
+      ? undefined
+      : barReferenceSource
+      ? (blk.moduleCatalogueId ? moduleLearnerCounts?.get(moduleLearnerCountKey('lms', blk.moduleCatalogueId)) : undefined)
+      : rowId ? moduleLearnerCounts?.get(moduleLearnerCountKey(rowId, blk.id)) : undefined;
+    const learnerCountLabel = learnerCount ? `${learnerCount.selected}/${learnerCount.total ?? '?'}` : '';
+    const learnerCountTitle = !learnerCount
+      ? ''
+      : barReferenceSource
+      ? `${learnerCount.selected} learner${learnerCount.selected === 1 ? '' : 's'} assigned to this module in the LMS. ${learnerCount.total === null ? 'No LMS cohort is linked to this module.' : `The LMS cohort has ${learnerCount.total} learner${learnerCount.total === 1 ? '' : 's'}.`}`
+      : `${learnerCount.selected} of ${learnerCount.total ?? 0} cohort learner${learnerCount.total === 1 ? '' : 's'} assigned to this module. The cohort total is every learner assigned to any of its modules.`;
+    const showLearnerCount = Boolean(learnerCountLabel) && pos.width > 56;
+    const canOpenModuleLearners = Boolean(onViewModuleLearners && (barReferenceSource ? blk.moduleCatalogueId : rowId));
+    const learnerCountStyle = {
+      display: 'inline-flex',
+      alignItems: 'baseline',
+      gap: 3,
+      flexShrink: 0,
+      color: mod.tx,
+      background: 'rgba(255,255,255,0.2)',
+      border: '1px solid rgba(255,255,255,0.35)',
+      borderRadius: 4,
+      padding: '0 5px',
+      opacity: learnerCount?.selected === 0 ? 0.75 : 1,
+      lineHeight: '14px',
+      whiteSpace: 'nowrap',
+      fontVariantNumeric: 'tabular-nums',
+    } as const;
+    const learnerCountContent = learnerCount && (
+      <>
+        <i className="ri-group-line" aria-hidden="true" style={{ fontSize: '10px', lineHeight: 1, alignSelf: 'center' }} />
+        <span style={{ fontSize: '10px', fontWeight: 900 }}>{learnerCountLabel}</span>
+        {pos.width > 150 && <span style={{ fontSize: '9px', fontWeight: 700, opacity: 0.8 }}>learners</span>}
+      </>
+    );
     const showBadgeTip = (event: ReactMouseEvent, data: Omit<BadgeTooltipData, 'x' | 'y'>) => {
       setTooltip(null);
       setClashTip(null);
@@ -3061,7 +3110,7 @@ function TimelineCanvas({
         key={blk.id}
         data-timeline-block-id={blk.id}
         data-source={barReferenceSource ?? (mergedSources ? 'Current' : undefined)}
-        title={barReferenceSource ? `LMS: ${mod.lbl}. Start: ${blk.startDate}. End: ${blk.endDate}. Source module ID: ${blk.moduleCatalogueId}. Tutor: ${tutorLabel || 'Not assigned'}.${blk.startDateSource === 'created_at' ? ' From created_at (start_date missing).' : ''}${blk.lmsHolidayDelayWeeks ? ` Original LMS dates: ${blk.lmsOriginalStartDate} to ${blk.lmsOriginalEndDate}. Holiday delay: ${blk.lmsHolidayDelayWeeks} week${blk.lmsHolidayDelayWeeks === 1 ? '' : 's'}.` : ''}` : undefined}
+        title={barReferenceSource ? `LMS: ${mod.lbl}. Start: ${blk.startDate}. End: ${blk.endDate}. Source module ID: ${blk.moduleCatalogueId}. Tutor: ${tutorLabel || 'Not assigned'}.${blk.startDateSource === 'created_at' ? ' From created_at (start_date missing).' : ''}${blk.endDateSource === 'weeks' ? ` End estimated from ${blk.lmsWeeks} week${blk.lmsWeeks === 1 ? '' : 's'} (end_date missing).` : ''}${blk.lmsHolidayDelayWeeks ? ` Original LMS dates: ${blk.lmsOriginalStartDate} to ${blk.lmsOriginalEndDate}. Holiday delay: ${blk.lmsHolidayDelayWeeks} week${blk.lmsHolidayDelayWeeks === 1 ? '' : 's'}.` : ''}` : undefined}
         className={`absolute z-10 transition-all ${canMoveModuleDates ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${coverageItems.length > 0 ? 'overflow-visible' : 'overflow-hidden'}`}
         style={{
           left: pos.left,
@@ -3175,6 +3224,40 @@ function TimelineCanvas({
               </div>
               {mergedSources && <MergedTutorDates tutor={barReferenceSource ? tutorLabel : tutorDisplayName(blk, tutorProfiles)}
                 startDate={renderBlk.startDate} endDate={displayEndDate} startDateSource={renderBlk.startDateSource} />}
+              {((barReferenceSource ? !mergedSources : showStackedSessionProgress) || showLearnerCount) && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+              {/* Assigned learners vs cohort total */}
+              {showLearnerCount && learnerCount && (canOpenModuleLearners ? (
+                <button
+                  type="button"
+                  title={`${learnerCountTitle} Click to see the learners.`}
+                  aria-label={learnerCountTitle}
+                  data-testid="module-learner-count"
+                  onClick={event => {
+                    event.stopPropagation();
+                    if (!onViewModuleLearners) return;
+                    setTooltip(null);
+                    onViewModuleLearners({
+                      lmsModuleId: barReferenceSource ? blk.moduleCatalogueId || undefined : undefined,
+                      cohortId: rowId || '',
+                      moduleBlockId: blk.id,
+                      moduleLabel: mod.lbl,
+                      programmeName: grp.name.replace('\n', ' '),
+                      cohortLabel,
+                    });
+                  }}
+                  onMouseEnter={event => { event.stopPropagation(); setTooltip(null); }}
+                  onMouseMove={event => event.stopPropagation()}
+                  className="cursor-pointer transition-[filter] hover:brightness-110 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                  style={learnerCountStyle}
+                >
+                  {learnerCountContent}
+                </button>
+              ) : (
+                <span title={learnerCountTitle} aria-label={learnerCountTitle} data-testid="module-learner-count" style={learnerCountStyle}>
+                  {learnerCountContent}
+                </span>
+              ))}
               {(barReferenceSource ? !mergedSources : showStackedSessionProgress) && (
                 <span
                   title={barReferenceSource ? sessionProgressLabel : `${sessionSummary.isFinished ? 'Finished module' : sessionSummary.total === 0 ? 'No sessions' : `Current session ${sessionSummary.number}/${sessionSummary.total}`} - ${sessionSummary.completed}/${sessionSummary.total} completed${sessionSummary.allAffected ? ` - ${sessionSummary.allAffected} holiday clash${sessionSummary.allAffected !== 1 ? 'es' : ''}` : ''}${expiryWarning ? ` - ${expiryWarning.title}` : ''} - ${sessionSummary.date}${coachLabel ? ` - Coach: ${coachLabel}` : ''}${tutorLabel ? ` - Tutor: ${tutorLabel}` : ''}`}
@@ -3190,6 +3273,8 @@ function TimelineCanvas({
                 >
                   {sessionProgressLabel}
                 </span>
+              )}
+              </div>
               )}
             </div>
 
@@ -3211,7 +3296,7 @@ function TimelineCanvas({
                   marginLeft: 2,
                 }}
               >
-                {barReferenceSource ? renderBlk.startDate : formatDateShort(renderBlk.startDate)}{barReferenceSource && renderBlk.startDateSource === 'created_at' ? ' (From created_at)' : ''} → {barReferenceSource ? displayEndDate : formatDateShort(displayEndDate)}
+                {barReferenceSource ? renderBlk.startDate : formatDateShort(renderBlk.startDate)}{barReferenceSource && renderBlk.startDateSource === 'created_at' ? ' (From created_at)' : ''} → {barReferenceSource ? displayEndDate : formatDateShort(displayEndDate)}{barReferenceSource && renderBlk.endDateSource === 'weeks' ? ' (est.)' : ''}
               </span>
             )}
 
@@ -3945,6 +4030,28 @@ function TimelineCanvas({
                       <p className={mergedSources ? 'min-w-0 font-bold text-white' : 'text-white/50 min-w-0'} style={{ fontSize: mergedSources ? '10px' : '8.5px' }}>
                         {mergedSources ? `${programmeSources.length ? programmeSources.join(' + ') : 'Current'} Training Plan${programmeSources.length > 1 ? 's' : ''}` : referenceSource ? `${new Set(grp.rows.flatMap(row => row.blks.map(block => block.moduleCatalogueId))).size} LMS modules` : `${grp.rows.length} cohort${grp.rows.length !== 1 ? 's' : ''}`}
                       </p>
+                      {!referenceSource && !mergedSources && onViewCohortLearners && cohortLearners && grp.rows.length > 0 && (() => {
+                        const learnerIds = new Set(grp.rows.flatMap(row => cohortLearners.get(row.id)?.learnerIds || []));
+                        const programmeName = grp.name.replace('\n', ' ');
+                        const label = `${learnerIds.size} learner${learnerIds.size === 1 ? '' : 's'} across ${grp.rows.length} cohort${grp.rows.length === 1 ? '' : 's'}. Click to see them by cohort.`;
+                        return (
+                          <button
+                            type="button"
+                            title={label}
+                            aria-label={label}
+                            data-testid="programme-learner-count"
+                            onClick={() => onViewCohortLearners({
+                              programmeName,
+                              cohorts: grp.rows.map(row => ({ id: row.id, label: row.label })),
+                            })}
+                            className="flex shrink-0 items-center gap-1 rounded px-1.5 text-white transition-colors hover:bg-white/25"
+                            style={{ background: 'rgba(255,255,255,0.18)', fontSize: '9.5px', fontWeight: 800, lineHeight: '18px' }}
+                          >
+                            <i className="ri-group-line" aria-hidden="true" style={{ fontSize: '10px' }} />
+                            {learnerIds.size}
+                          </button>
+                        );
+                      })()}
                     </div>
                     {canManageAny && (
                       <div className="flex items-center gap-1 shrink-0">
@@ -4247,9 +4354,34 @@ function TimelineCanvas({
                           )}
                           {row.planSource && <span className="font-extrabold leading-none" style={{ color: rowColor, fontSize: '8px' }}>{row.planSource} Training Plan{row.mergeMatch && ` · ${row.mergeMatch.method === 'manual' ? 'Manual' : 'Automatic'} match`}</span>}
                           <div className="flex min-w-0 items-center gap-2">
-                            <p className="font-extrabold text-gray-800 truncate leading-tight" style={{ fontSize: '10px' }} title={row.label}>
-                              {row.label}
-                            </p>
+                            {!referenceSource && !mergedSources && onViewCohortLearners ? (() => {
+                              const summary = cohortLearners?.get(row.id);
+                              const countText = summary?.total == null ? '' : ` - ${summary.total} learner${summary.total === 1 ? '' : 's'}`;
+                              return (
+                                <button
+                                  type="button"
+                                  draggable={false}
+                                  onClick={event => {
+                                    event.stopPropagation();
+                                    onViewCohortLearners({
+                                      programmeName: grp.name.replace('\n', ' '),
+                                      cohorts: grp.rows.map(item => ({ id: item.id, label: item.label })),
+                                      focusCohortId: row.id,
+                                    });
+                                  }}
+                                  title={`${row.label}${countText}. Click to see the learners.`}
+                                  data-testid="cohort-learners-button"
+                                  className="min-w-0 truncate text-left font-extrabold leading-tight text-gray-800 underline-offset-2 hover:text-kbc-navy hover:underline"
+                                  style={{ fontSize: '10px' }}
+                                >
+                                  {row.label}
+                                </button>
+                              );
+                            })() : (
+                              <p className="font-extrabold text-gray-800 truncate leading-tight" style={{ fontSize: '10px' }} title={row.label}>
+                                {row.label}
+                              </p>
+                            )}
                             <span className="text-gray-400 whitespace-nowrap shrink-0" style={{ fontSize: '7.5px' }}>
                               {row.dateLbl}
                             </span>

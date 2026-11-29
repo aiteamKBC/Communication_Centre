@@ -7,6 +7,10 @@ import Footer from '@/components/feature/Footer';
 import type { ProgrammeGroup, CohortRow, Holiday, ZoomLevel, MKey, ModuleValue, WeekDayKey, CustomModule, CustomProgram, CatalogModule, SessionCoverage, SessionKsbMapping, KsbProfile, KsbProfileItem, TutorProfile, CoachProfile, ModuleBlock } from './types';
 import { MS, getModuleMeta } from './data';
 import GanttTimeline from './components/GanttTimeline';
+import ModuleCohortLearnersModal, { type ModuleCohortLearnersTarget } from './components/ModuleCohortLearnersModal';
+import CohortLearnersModal, { type CohortLearnersTarget } from './components/CohortLearnersModal';
+import type { CohortLearnerSummary, ModuleLearnerCount } from './types';
+import { moduleLearnerCountKey } from './utils';
 import LmsReference, { type TrainingPlanSource } from './components/LmsReference';
 import type { SaveLmsModuleMatch } from './components/LmsModuleMatcher';
 import type { ModulePartialUpdatePayload } from './components/CohortModal';
@@ -3582,6 +3586,49 @@ export default function ApprenticeshipTimeline() {
     return () => { cancelled = true; };
   }, [bootstrapTrainingPlan, reloadTrainingPlan, reloadTrainingPlanSupportData]);
 
+  const [moduleLearnerCounts, setModuleLearnerCounts] = useState<Map<string, ModuleLearnerCount>>(() => new Map());
+  const moduleLearnerCountsRequestRef = useRef(0);
+  const [moduleLearnersTarget, setModuleLearnersTarget] = useState<ModuleCohortLearnersTarget | null>(null);
+  const closeModuleLearners = useCallback(() => setModuleLearnersTarget(null), []);
+  const [cohortLearners, setCohortLearners] = useState<Map<string, CohortLearnerSummary>>(() => new Map());
+  const [cohortLearnersTarget, setCohortLearnersTarget] = useState<CohortLearnersTarget | null>(null);
+  const closeCohortLearners = useCallback(() => setCohortLearnersTarget(null), []);
+  const reloadModuleLearnerCounts = useCallback(async () => {
+    const requestId = ++moduleLearnerCountsRequestRef.current;
+    try {
+      const response = await fetchWithTimeout('/api/training-plan/module-learner-counts/', { cache: 'no-store', timeoutMs: 20000 });
+      if (!response.ok) return;
+      const payload = await response.json() as {
+        items?: Array<{ cohortId?: string; moduleBlockId?: string; selectedCount?: number; cohortTotal?: number | null }>;
+        cohorts?: Array<{ cohortId?: string; total?: number | null; learnerIds?: Array<number | string> }>;
+      };
+      if (requestId !== moduleLearnerCountsRequestRef.current) return;
+      setCohortLearners(new Map((Array.isArray(payload.cohorts) ? payload.cohorts : [])
+        .filter(item => item.cohortId)
+        .map(item => [
+          item.cohortId as string,
+          {
+            total: typeof item.total === 'number' ? item.total : null,
+            learnerIds: Array.isArray(item.learnerIds) ? item.learnerIds.map(String) : [],
+          },
+        ])));
+      setModuleLearnerCounts(new Map((Array.isArray(payload.items) ? payload.items : []).map(item => [
+        moduleLearnerCountKey(item.cohortId || '', item.moduleBlockId || ''),
+        {
+          selected: Number.isFinite(item.selectedCount) ? Number(item.selectedCount) : 0,
+          total: typeof item.cohortTotal === 'number' && Number.isFinite(item.cohortTotal) ? item.cohortTotal : null,
+        },
+      ])));
+    } catch {
+      // Counts are informational; keep the previous values when the request fails.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!trainingPlanItems.length) return;
+    void reloadModuleLearnerCounts();
+  }, [trainingPlanItems, reloadModuleLearnerCounts]);
+
   useEffect(() => {
     setGroups(
       trainingPlanItems.length
@@ -3620,6 +3667,8 @@ export default function ApprenticeshipTimeline() {
         const resources = Array.from(trainingPlanRealtimeResourcesRef.current);
         trainingPlanRealtimeResourcesRef.current.clear();
         void runTrainingPlanRealtimeRefresh(resources);
+        // Learner selections live outside the plan rows, so refresh their counts on any change.
+        void reloadModuleLearnerCounts();
       }, 1000);
     },
   );
@@ -7202,6 +7251,10 @@ export default function ApprenticeshipTimeline() {
                   customModules={customModules}
                   catalogModules={catalogModules}
                   tutorProfiles={resolvedTutorProfiles}
+                  moduleLearnerCounts={moduleLearnerCounts}
+                  onViewModuleLearners={setModuleLearnersTarget}
+                  cohortLearners={cohortLearners}
+                  onViewCohortLearners={setCohortLearnersTarget}
                   zoom={zoom}
                   onZoomChange={setZoom}
                   toolbarControls={canEditTrainingPlan && <button type="button" aria-label="Undo timeline move"
@@ -7433,6 +7486,14 @@ export default function ApprenticeshipTimeline() {
             </div>
           </div>
         </div>
+      )}
+
+      {moduleLearnersTarget && (
+        <ModuleCohortLearnersModal target={moduleLearnersTarget} onClose={closeModuleLearners} />
+      )}
+
+      {cohortLearnersTarget && (
+        <CohortLearnersModal target={cohortLearnersTarget} onClose={closeCohortLearners} />
       )}
 
       {pendingOverviewChoiceDetails && (

@@ -1,0 +1,2801 @@
+{
+ "id": 1,
+ "created_at": "2026-11-03T12:32:23.781850+00:00",
+ "created_by": {
+  "id": "system:requested-setup",
+  "name": "Requested LMS reference setup"
+ },
+ "content_sha256": "6db607f47447dd350efe03bc9774e84ac6933a185ad79406fbd620c55ec3d157",
+ "records": [
+  {
+   "module": "Stephen-Portfolio Management 2026",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822007072C8A616",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Equality, diversity and inclusion",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082201FB8A2E96D3",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "Cyper Security",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082202DCF4E837EF",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "Femi Strategy &amp; Planning - Jan 26",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822059589C1A4B2",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Samar-Marketing Technology(MarTech)",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608220836D3C9EAFA",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Prof.Charl - Strategy &amp; Planning - Jan 26",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082209E08706FE84",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Safeguarding For Learners",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608220A19E33C5552",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "PMI SP (Schedule Professional) + Module Project Planning Level 7",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608220A1D2C26A3E5",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Mental Well Being",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608220C12A5ED2D52",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Keith - Customer Journey Optimisation",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608220C1B68F86699",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Ofsted for teachers",
+   "endDate": null,
+   "programme": "Marketing Manager",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608220E2B6A7D048E",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824104138483006"
+  },
+  {
+   "module": "Charl-Strategic Management",
+   "endDate": "2027-02-19",
+   "programme": "MBA",
+   "startDate": "2026-10-31",
+   "sourceModuleId": "MOD-2026082213EA24F03A1D",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "G2-Femi-Customer Journey",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082215E1D276BE55",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Safeguarding for Admins",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608221CA3A8FEB812",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Dyslexia awareness Training",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822207554915EB9",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "G1-Femi-Customer Journey",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822222D7B9190AA",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "G2-Keith-Commercial Intelligence-Wednesday",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082227C99014990B",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Project Controls  Professional  L6 : KSBs",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082229B41B80266C",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "MOD-202608222D9BD85AA01D",
+   "endDate": null,
+   "programme": "Marketing Manager",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608222D9BD85AA01D",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824104138483006"
+  },
+  {
+   "module": "MBA-Level 7 - Business Research Methodology",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822325BB9E81B24",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "CIM Level 4 Award in Social Media Marketing",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608223347C8298ABC",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Learn On The Go Test",
+   "endDate": null,
+   "programme": "Marketing Manager",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608223596736F565D",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824104138483006"
+  },
+  {
+   "module": "PMP35",
+   "endDate": null,
+   "programme": "Marketing Manager",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082235B28F284550",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824104138483006"
+  },
+  {
+   "module": "Ray - MSP - Managing Successful Programmes",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608223894BBCBCF5F",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Juliane – Marketing Impact and Planning Integrated Campaigns",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822392D848C3B8E",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "MBA - Level 7 - Marketing Strategy",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608223BE5D3D3C97F",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "G1-Keith-Strategy&amp;Planning",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608223E23693425BC",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Ray - Project Management Professional (Apprenticeship) - PCP-July",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822403EEDFCFC64",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "G2-Keith- Strategy&amp; Planning",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082240F55C552298",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Associate project manager-L4-KSBs",
+   "endDate": null,
+   "programme": "Associate Project Manager Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082243ACC48C9F3E",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260907141619067932"
+  },
+  {
+   "module": "DR.Samar- Social Media",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082243BD5ED0A8EA",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Dr.Amgad – Project Management Professional (Apprenticeship) – Oct2025",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082245779A87FE0C",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Planning Integrated Campaigns",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082245BC05CCDA68",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Charl – Marketing Impact and Planning Integrated Campaigns",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082246C1DD09CB98",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "PCP Al-Fanar 2025",
+   "endDate": null,
+   "programme": "Marketing Manager",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608224C412E4402CD",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824104138483006"
+  },
+  {
+   "module": "G3-Nathan - Marketing Technology (MarTech)",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608224E2DB143138A",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "iq quiz",
+   "endDate": null,
+   "programme": "Marketing Manager",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608224EC56DC11B17",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824104138483006"
+  },
+  {
+   "module": "Prof.Charl - Impact &amp; Planning -Jan 26",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608225269AA65FE11",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Marketing Essentials Certificate",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082254DEDBDB2051",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Career Planning for Apprenticeship",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082255EFA95ECC69",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "Safeguarding for Training Providers",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608225900AF6B327D",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Social Media CIM Questions Test\" -Not start",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608225AE0583F51BA",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Crispin - Marketing Technology (MarTech )",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822639E91D37962",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "KBC Training",
+   "endDate": null,
+   "programme": "Marketing Manager",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608226789338F503B",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824104138483006"
+  },
+  {
+   "module": "Sufian-Strategic Leadership",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082268FEECD7E308",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "CIM Level 4 Marketing Impact Award (Apprenticeship)",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608226C8846E23839",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Charl - Marketing Impact and Planning Integrated Campaigns - Oct 2025",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608226D4446F9FA83",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Marketing Impact and Planning (Marketing Executive Apprenticeship) - May 2025",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608226D7F30544E6E",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Nathan-Customer Journey Optimisation",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608226D94D7082B8E",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Customer Journey Optimization CIM Exam Prep",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608226E004DDD6259",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Steve-Earned Value Management(EVM)2026",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608226F0A69EDAD30",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Marketing Impact - CIM Level 4 award - Bootcamp",
+   "endDate": null,
+   "programme": "Marketing Manager",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608227113FA8CF95E",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824104138483006"
+  },
+  {
+   "module": "Femi-Marketing Technology (MarTech)",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082273BF1B44335F",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Charl-Social Media",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822740CED24E769",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Andrew-Risk management",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608227739EC14E0CC",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Managing Portfolios (APMG Qualification)",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082278ADA58C5302",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "test",
+   "endDate": null,
+   "programme": "Marketing Manager",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082279742A62CC76",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824104138483006"
+  },
+  {
+   "module": "Introduction for Market research",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608227A0E2689ADDA",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "Julian - Social Media - Marketing Executive",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608227BFB247D2E62",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Strategic Financial Management - Level 7",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608227D42D5E9AF38",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Al Fanar - Operations and Information Management",
+   "endDate": null,
+   "programme": "OTHM LEVEL 7 DIPLOMA IN PROJECT MANAGEMENT - Al Fanar",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608227DB732D5883F",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260914214918500639262C32199458"
+  },
+  {
+   "module": "Ray -Project Management Office (PMO)",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082281333774FD28",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "CIM - Marketing Impact Award (Bootcamp)",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608228317B7B53269",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "KBC Coaching Mastery Diploma",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082283A21E14285E",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Marketing Executive L4 : KSBs",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822845BE588961A",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Ofsted 2025 Framework",
+   "endDate": null,
+   "programme": "Marketing Manager",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822887706142290",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824104138483006"
+  },
+  {
+   "module": "MOD-202608228985732DC3EA",
+   "endDate": null,
+   "programme": "Marketing Manager",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608228985732DC3EA",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824104138483006"
+  },
+  {
+   "module": "GDPR",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822899D822C193B",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "Radicalisation and Terrorism",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608228A9A4351CBFE",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Crispin- Marketing Impact and Planning Integrated Campaigns",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608228DDFCB53074A",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Nathan - Marketing Technology Executive - MarTech",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822909B27020E4A",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Strategy and Planning",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-2026082290A6421B08C6",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "G2-Juliane– Impact &amp;Planning",
+   "endDate": "2026-10-18",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-06-01",
+   "sourceModuleId": "MOD-2026082296DC36E43929",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "G1- Nathan - Customer Journey Optimisation",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608229819CFD3C3B2",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Social Media Marketing",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608229DBEB6F2ACA5",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Suicidal Risk Awareness Course",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-202608229EA79025AB55",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Project Management Professional (Apprenticeship and Bootcamp)",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822A3B3BA81D79E",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Fredah – Marketing Impact and Planning Integrated Campaigns",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822A75C4901D7D5",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Nathan- Strategy and Planning - Oct 2025",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822AB3BC5BCE80A",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Tantawy– Marketing Impact and Planning Integrated Campaigns",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822AB7EDD589920",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Juliane-Customer Journey Optimisation",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822B0A2B1B3DF7D",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "ITIL 4 Foundation Certification Training",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822B1535EF26DB6",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "Andrew - PMI - SP (Scheduling Professional)",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822B2177D2C4599",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Al Fanar-Procurement Risk",
+   "endDate": null,
+   "programme": "OTHM LEVEL 7 DIPLOMA IN PROJECT MANAGEMENT - Al Fanar",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822B5DA7DFE95C6",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260914214918500639262C32199458"
+  },
+  {
+   "module": "Charl - Strategic Human Resource",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822B6B98858C0BE",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "Nathan -Social Media Marketing Executive Level 4",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822B74DB3B21395",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Dr.Amgad - Project Management Professional (Apprenticeship) - May25",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822B8A89D2AFD1D",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "G1-Juliane- Impact &amp;Planning-",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822B9BBBA2C4E66",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "British Values in the  Apprenticeship",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822BEAC7D9F6ED6",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "Commercial Intelligence - Marketing Manager",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822BFA56444DE10",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Sheen - Social Media - Marketing Executive",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822C076C41BD6C8",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "CIM Social Media Exam Revision",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822C09579BBCC65",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Strategic Human Resource Management - Level 7",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822C2ABEFEF6847",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "G2- Ray -Project Management Professional - Jan 26",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822C66FB1FC7EFC",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Healthy Lifestyle  Course",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822C7E1852244DA",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "Nathan - Marketing Technology-(MarTech) G4",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822C8AE5AF0724B",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Andrew-Project Planning &amp; Control(PPC)",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822C8C4CF8F9D6F",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "G3-Femi - Commercial Intelligence- Friday",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822CE256A6742F2",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Prevent",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822CF33C7A02E36",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "CIM Social Media Marketing",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822CFBFABB1B8FA",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Level 7 Procurement Risk, and Contract Management",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822D074A494D159",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "Primavera Course",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822D3CD7C674898",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Dr.Fredah - Impact &amp; Planning - Jan 26",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822D51FBB217BE9",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Crispin - Social Media - Marketing Executive",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822D91346A200C4",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Academic Writing",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822DDA9C2F8F8C0",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "Market Research  Executive Level 4-KSBs",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822DDAA061F0BB8",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "MOD-20260822DE3A3FD38D42",
+   "endDate": null,
+   "programme": "Marketing Manager",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822DE3A3FD38D42",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824104138483006"
+  },
+  {
+   "module": "Marketing Manager Level 6-KSBs",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822DE3E29E1444E",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Julian -Social Media",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822DF2D42A50658",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Customer Journey Optimisation  Exam prep",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822DFE12176DB82",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Sexual Harassment",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822E35A9F7DFC21",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Marketing Executive Level 4 MCT Prep.",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822E551CE7C7FCE",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Juliane - Strategy and Planning - Oct 2025",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822EB1B07CE2B42",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Julian- Marketing Technology(MarTech) Oct 2025",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822EB63B90A0058",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "PMP with Monday.com  Bootcamp - Face to Face",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822ECF4B1EC76D1",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Ray-Project Management Professional-June 2026",
+   "endDate": "2027-03-03",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-06-03",
+   "sourceModuleId": "MOD-20260822F0AC1422DF9E",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "G1- Ray - Project Management Professional - Jan 26",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822F1ACC63210A8",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "MOD-20260822F310731DFF40",
+   "endDate": null,
+   "programme": "Marketing Manager",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822F310731DFF40",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824104138483006"
+  },
+  {
+   "module": "Strategic Leadership - Level  7",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822F447F8C1470F",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "Dr.Fredah - Strategy &amp; Planning - Jan 26",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822F4930907D972",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Dr.Samar– Marketing Impact and Planning Integrated Campaigns",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822F51ECA0BED6A",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Ray  - Project Management Professional (Apprenticeship) - PCP",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822F5205A5A253A",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Keith-Social Media",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822F5EBF587E6A3",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "G1-Keith-Commerical Intelligence-Tuesday",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822F78020497691",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Charl - Strategy and Planning - Oct 2025",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822F8E31464BA45",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Bullying Awareness",
+   "endDate": null,
+   "programme": "MBA",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822F90FAECF09C7",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824094628753289"
+  },
+  {
+   "module": "Multiple-Choice Interview Quiz",
+   "endDate": null,
+   "programme": "Marketing Manager",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822F94CE78216B4",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824104138483006"
+  },
+  {
+   "module": "CIM Marketing Impact (Crowne Plaza Hotel) Face to Face",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-08-24",
+   "sourceModuleId": "MOD-20260822FD9A6E574653",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "MBA-TESt",
+   "endDate": "2025-06-09",
+   "programme": "Test-Zyad",
+   "startDate": "2025-05-01",
+   "sourceModuleId": "MOD-20260823123517259273",
+   "sourceProgrammeId": "PROG-20260823114653017331"
+  },
+  {
+   "module": "DDDD",
+   "endDate": "2025-03-06",
+   "programme": "Test-Zyad",
+   "startDate": "2025-02-01",
+   "sourceModuleId": "MOD-20260824085429394247",
+   "sourceProgrammeId": "PROG-20260823114653017331"
+  },
+  {
+   "module": "Module 1 T",
+   "endDate": "2026-02-04",
+   "programme": "Test 25/8",
+   "startDate": "2025-10-01",
+   "sourceModuleId": "MOD-20260825134529258558",
+   "sourceProgrammeId": "PROG-20260825133322020755"
+  },
+  {
+   "module": "Module 2 T",
+   "endDate": "2027-05-19",
+   "programme": "Test 25/8",
+   "startDate": "2027-02-01",
+   "sourceModuleId": "MOD-20260825134922715952",
+   "sourceProgrammeId": "PROG-20260825133322020755"
+  },
+  {
+   "module": "TT22 Feb",
+   "endDate": "2026-06-18",
+   "programme": "Test 25/8",
+   "startDate": "2026-02-01",
+   "sourceModuleId": "MOD-20260825140308362582",
+   "sourceProgrammeId": "PROG-20260825133322020755"
+  },
+  {
+   "module": "test mod shiftt",
+   "endDate": "2026-01-22",
+   "programme": "Test 25/8",
+   "startDate": "2025-09-20",
+   "sourceModuleId": "MOD-20260826110614495175",
+   "sourceProgrammeId": "PROG-20260825133322020755"
+  },
+  {
+   "module": "Shift 1",
+   "endDate": "2026-01-07",
+   "programme": "Test 25/8",
+   "startDate": "2026-08-25",
+   "sourceModuleId": "MOD-20260826113705694335",
+   "sourceProgrammeId": "PROG-20260825133322020755"
+  },
+  {
+   "module": "Shift 2",
+   "endDate": "2027-03-04",
+   "programme": "Test 25/8",
+   "startDate": "2026-08-26",
+   "sourceModuleId": "MOD-20260826113852231707",
+   "sourceProgrammeId": "PROG-20260825133322020755"
+  },
+  {
+   "module": "hhj",
+   "endDate": "2026-10-16",
+   "programme": "Test-Zyad",
+   "startDate": "2026-08-12",
+   "sourceModuleId": "MOD-20260826144030216030",
+   "sourceProgrammeId": "PROG-20260823114653017331"
+  },
+  {
+   "module": "sfd",
+   "endDate": "2026-02-12",
+   "programme": "Test 25/8",
+   "startDate": "2025-10-10",
+   "sourceModuleId": "MOD-20260826145328795979",
+   "sourceProgrammeId": "PROG-20260825133322020755"
+  },
+  {
+   "module": "tyuhjjutjuj",
+   "endDate": "2026-01-08",
+   "programme": "Test 25/8",
+   "startDate": "2025-09-20",
+   "sourceModuleId": "MOD-20260826190423991359",
+   "sourceProgrammeId": "PROG-20260825133322020755"
+  },
+  {
+   "module": "tyuhjjutjuj",
+   "endDate": "2025-12-10",
+   "programme": "Test 25/8",
+   "startDate": "2025-09-20",
+   "sourceModuleId": "MOD-20260826190432696829",
+   "sourceProgrammeId": "PROG-20260825133322020755"
+  },
+  {
+   "module": "Aya Modual",
+   "endDate": "2026-09-11",
+   "programme": "Test Aya",
+   "startDate": "2026-08-07",
+   "sourceModuleId": "MOD-20260827105547812237",
+   "sourceProgrammeId": "PROG-20260827095050219652"
+  },
+  {
+   "module": "Final Module",
+   "endDate": "2026-10-15",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260827124210374543",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Fouda module 1",
+   "endDate": "2026-12-07",
+   "programme": "Test fouda",
+   "startDate": "2026-08-05",
+   "sourceModuleId": "MOD-20260827140731052205",
+   "sourceProgrammeId": "PROG-20260827132237928496"
+  },
+  {
+   "module": "test test test",
+   "endDate": "2026-11-25",
+   "programme": "Rewan test",
+   "startDate": "2026-09-01",
+   "sourceModuleId": "MOD-20260827141723967499",
+   "sourceProgrammeId": "PROG-20260827132259517991"
+  },
+  {
+   "module": "module test",
+   "endDate": "2026-10-30",
+   "programme": "Rewan 2",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260828155947497972",
+   "sourceProgrammeId": "PROG-20260828121302952435"
+  },
+  {
+   "module": "Test Module",
+   "endDate": "2026-10-30",
+   "programme": "Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260828173553641113",
+   "sourceProgrammeId": "PROG-20260828121609315026"
+  },
+  {
+   "module": "M,M1",
+   "endDate": "2026-11-26",
+   "programme": "Kord",
+   "startDate": "2026-09-22",
+   "sourceModuleId": "MOD-20260829075021319414",
+   "sourceProgrammeId": "PROG-20260829073628580274"
+  },
+  {
+   "module": "Staregy & planning",
+   "endDate": "2026-10-30",
+   "programme": "Rewan 2 test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260829083146071394",
+   "sourceProgrammeId": "PROG-20260829081900641598"
+  },
+  {
+   "module": "Kord Module",
+   "endDate": "2026-11-06",
+   "programme": "Rewan 2 test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260829090529599243",
+   "sourceProgrammeId": "PROG-20260829081900641598"
+  },
+  {
+   "module": "Kord Module",
+   "endDate": "2026-11-03",
+   "programme": "Rewan 2 test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260829090535069345",
+   "sourceProgrammeId": "PROG-20260829081900641598"
+  },
+  {
+   "module": "Aya  Modual",
+   "endDate": "2026-10-18",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260829115529638580",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Rewan's Module",
+   "endDate": "2026-10-27",
+   "programme": "Rewan 2 test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260829123705076997",
+   "sourceProgrammeId": "PROG-20260829081900641598"
+  },
+  {
+   "module": "Rewan's Module",
+   "endDate": "2026-10-28",
+   "programme": "Rewan 2 test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260829123726837270",
+   "sourceProgrammeId": "PROG-20260829081900641598"
+  },
+  {
+   "module": "rewan's module test",
+   "endDate": "2026-08-05",
+   "programme": "Rewan 2 test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260829151410928158",
+   "sourceProgrammeId": "PROG-20260829081900641598"
+  },
+  {
+   "module": "Test Teams Settings",
+   "endDate": "2025-03-06",
+   "programme": "Test-Zyad",
+   "startDate": "2025-02-01",
+   "sourceModuleId": "MOD-20260830091712088785",
+   "sourceProgrammeId": "PROG-20260823114653017331"
+  },
+  {
+   "module": "Modu1",
+   "endDate": "2026-11-04",
+   "programme": "TEST Final Prog",
+   "startDate": "2026-08-20",
+   "sourceModuleId": "MOD-20260830134715449104",
+   "sourceProgrammeId": "PROG-20260830134200476603"
+  },
+  {
+   "module": "MMMM1",
+   "endDate": "2026-10-21",
+   "programme": "TEST Final Prog",
+   "startDate": "2026-08-12",
+   "sourceModuleId": "MOD-20260830142321659718",
+   "sourceProgrammeId": "PROG-20260830134200476603"
+  },
+  {
+   "module": "Rewan's Module",
+   "endDate": "2026-09-02",
+   "programme": "Rewan test",
+   "startDate": "2026-08-31",
+   "sourceModuleId": "MOD-20260831150217665884",
+   "sourceProgrammeId": "PROG-20260827132259517991"
+  },
+  {
+   "module": "Rew Test Module",
+   "endDate": "2026-10-01",
+   "programme": "Rewan test",
+   "startDate": "2026-09-01",
+   "sourceModuleId": "MOD-20260831150924184304",
+   "sourceProgrammeId": "PROG-20260827132259517991"
+  },
+  {
+   "module": "Rewan 333",
+   "endDate": "2026-11-25",
+   "programme": "Rewan test",
+   "startDate": "2026-09-01",
+   "sourceModuleId": "MOD-20260831152742775774",
+   "sourceProgrammeId": "PROG-20260827132259517991"
+  },
+  {
+   "module": "333",
+   "endDate": "2026-11-11",
+   "programme": "Rewan test",
+   "startDate": "2026-09-01",
+   "sourceModuleId": "MOD-20260831153300799601",
+   "sourceProgrammeId": "PROG-20260827132259517991"
+  },
+  {
+   "module": "dsghfjmndfgjm",
+   "endDate": "2026-08-05",
+   "programme": "Rewan 2 test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260831155454320408",
+   "sourceProgrammeId": "PROG-20260829081900641598"
+  },
+  {
+   "module": "3333",
+   "endDate": "2026-11-18",
+   "programme": "Rewan 2 test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260831155817294823",
+   "sourceProgrammeId": "PROG-20260829081900641598"
+  },
+  {
+   "module": "Rewan 88",
+   "endDate": "2026-11-25",
+   "programme": "Rewan 2 test",
+   "startDate": "2026-08-06",
+   "sourceModuleId": "MOD-20260831162502048462",
+   "sourceProgrammeId": "PROG-20260829081900641598"
+  },
+  {
+   "module": "Test666",
+   "endDate": "2026-10-28",
+   "programme": "Rewan 2 test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260831163302487465",
+   "sourceProgrammeId": "PROG-20260829081900641598"
+  },
+  {
+   "module": "Rewan's Quiz Test",
+   "endDate": "2026-10-16",
+   "programme": "Rewan 2",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260901144218799520",
+   "sourceProgrammeId": "PROG-20260828121302952435"
+  },
+  {
+   "module": "MO1",
+   "endDate": "2026-10-30",
+   "programme": "TEST",
+   "startDate": "2026-09-24",
+   "sourceModuleId": "MOD-20260903114453783012",
+   "sourceProgrammeId": "PROG-20260903112256451610"
+  },
+  {
+   "module": "gdgv",
+   "endDate": "2026-10-29",
+   "programme": "gg",
+   "startDate": "2026-09-17",
+   "sourceModuleId": "MOD-20260903120454025965",
+   "sourceProgrammeId": "PROG-20260903120415240387"
+  },
+  {
+   "module": "fcv",
+   "endDate": "2027-01-20",
+   "programme": "gg",
+   "startDate": "2026-09-17",
+   "sourceModuleId": "MOD-20260903120644816125",
+   "sourceProgrammeId": "PROG-20260903120415240387"
+  },
+  {
+   "module": "fcv",
+   "endDate": "2027-01-14",
+   "programme": "gg",
+   "startDate": "2026-09-17",
+   "sourceModuleId": "MOD-20260903120710903723",
+   "sourceProgrammeId": "PROG-20260903120415240387"
+  },
+  {
+   "module": "M1",
+   "endDate": "2026-12-08",
+   "programme": "Osama-Final-Prog",
+   "startDate": "2026-09-24",
+   "sourceModuleId": "MOD-20260904082443762556",
+   "sourceProgrammeId": "PROG-20260904075038890514"
+  },
+  {
+   "module": "ray- pcp-nov2026",
+   "endDate": "2027-01-08",
+   "programme": "khaled.test",
+   "startDate": "2026-11-23",
+   "sourceModuleId": "MOD-20260905083712260352",
+   "sourceProgrammeId": "PROG-20260905081905897051"
+  },
+  {
+   "module": "Test-cover",
+   "endDate": "2027-01-10",
+   "programme": "Final Test",
+   "startDate": "2026-11-09",
+   "sourceModuleId": "MOD-20260905133403098046",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "M1",
+   "endDate": "2026-11-20",
+   "programme": "Test Lms",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260906110143186492",
+   "sourceProgrammeId": "PROG-20260906104623877341"
+  },
+  {
+   "module": "Omar -Test",
+   "endDate": "2026-10-27",
+   "programme": "Final Test",
+   "startDate": "2026-08-19",
+   "sourceModuleId": "MOD-20260909084144307468",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Rewan 3 test",
+   "endDate": "2026-09-23",
+   "programme": "Rewan test",
+   "startDate": "2026-08-05",
+   "sourceModuleId": "MOD-20260909093355717469",
+   "sourceProgrammeId": "PROG-20260827132259517991"
+  },
+  {
+   "module": "Rewan 38",
+   "endDate": "2026-09-23",
+   "programme": "Rewan test",
+   "startDate": "2026-08-05",
+   "sourceModuleId": "MOD-20260909104439167152",
+   "sourceProgrammeId": "PROG-20260827132259517991"
+  },
+  {
+   "module": "test test 3",
+   "endDate": "2026-09-23",
+   "programme": "Rewan test",
+   "startDate": "2026-08-05",
+   "sourceModuleId": "MOD-20260909110440145397",
+   "sourceProgrammeId": "PROG-20260827132259517991"
+  },
+  {
+   "module": "Maher's Module",
+   "endDate": "2026-10-07",
+   "programme": "Rewan test",
+   "startDate": "2026-08-12",
+   "sourceModuleId": "MOD-20260909110911072075",
+   "sourceProgrammeId": "PROG-20260827132259517991"
+  },
+  {
+   "module": "Test Assigned later modules",
+   "endDate": null,
+   "programme": "Unassigned programme",
+   "startDate": "2026-09-10",
+   "sourceModuleId": "MOD-20260910073308197505",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": null
+  },
+  {
+   "module": "fvbfbg",
+   "endDate": null,
+   "programme": "Unassigned programme",
+   "startDate": "2026-09-10",
+   "sourceModuleId": "MOD-20260910073338258460",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": null
+  },
+  {
+   "module": "TSD",
+   "endDate": "2026-12-09",
+   "programme": "Unassigned programme",
+   "startDate": "2026-09-17",
+   "sourceModuleId": "MOD-20260910081333720709",
+   "sourceProgrammeId": null
+  },
+  {
+   "module": "Mod1",
+   "endDate": "2026-11-06",
+   "programme": "Test LMS Curriculum",
+   "startDate": "2026-08-25",
+   "sourceModuleId": "MOD-20260910085218668468",
+   "sourceProgrammeId": "PROG-20260910083705923923"
+  },
+  {
+   "module": "Marketing Impact and Planning - Oct 2026",
+   "endDate": "2027-01-21",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-10-05",
+   "sourceModuleId": "MOD-20260911110642658914",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Project Management Profesional",
+   "endDate": "2027-04-15",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-10-08",
+   "sourceModuleId": "MOD-20260911115804642808",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "PMP Oct2026",
+   "endDate": "2027-04-15",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-10-08",
+   "sourceModuleId": "MOD-20260911122046960286",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Risk Managment",
+   "endDate": "2027-01-07",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-10-08",
+   "sourceModuleId": "MOD-20260911122553834362",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Social Media Marketing",
+   "endDate": "2026-12-21",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-10-05",
+   "sourceModuleId": "MOD-20260911122630872014",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Customer Journey Optimisation",
+   "endDate": "2027-02-03",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-09-30",
+   "sourceModuleId": "MOD-20260911124647037289",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "PMI SP Oct26",
+   "endDate": "2026-11-04",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-10-28",
+   "sourceModuleId": "MOD-20260911130154861715",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "PMI SP Oct26",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-10-28",
+   "sourceModuleId": "MOD-20260911130201324125",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Risk Management Oct26",
+   "endDate": "2028-01-19",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2027-10-06",
+   "sourceModuleId": "MOD-20260911131211078858",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Rick Managment",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-10-08",
+   "sourceModuleId": "MOD-20260911131252499107",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Project  Management  Professional Oct 26",
+   "endDate": "2027-04-15",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-10-08",
+   "sourceModuleId": "MOD-20260911132423674378",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Project  Management  Professional Oct 26",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-10-08",
+   "sourceModuleId": "MOD-20260911132432042372",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Risk Management Oct26",
+   "endDate": "2028-01-05",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2027-10-06",
+   "sourceModuleId": "MOD-20260911143504268113",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "PMI PMO",
+   "endDate": "2028-05-11",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2028-02-10",
+   "sourceModuleId": "MOD-20260911144535458506",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "PMI PMO",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2028-02-10",
+   "sourceModuleId": "MOD-20260911144542836370",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Risk Management Oct26",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2027-10-06",
+   "sourceModuleId": "MOD-20260911144834828897",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "PMI PMO",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2028-02-10",
+   "sourceModuleId": "MOD-20260911145445985136",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Martech",
+   "endDate": "2027-09-23",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2027-06-10",
+   "sourceModuleId": "MOD-20260911233400505815",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Commercial Intelligence",
+   "endDate": "2027-10-05",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2027-06-15",
+   "sourceModuleId": "MOD-20260911234402534451",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Fouda module test",
+   "endDate": "2026-12-08",
+   "programme": "Final Test",
+   "startDate": "2026-11-18",
+   "sourceModuleId": "MOD-20260912083755611145",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Martech",
+   "endDate": "2027-09-15",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2027-06-10",
+   "sourceModuleId": "MOD-20260912102543166910",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Marketing Impact and Planning",
+   "endDate": "2027-02-23",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-09-29",
+   "sourceModuleId": "MOD-20260912105734147219",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Social Media",
+   "endDate": "2027-05-30",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2027-02-15",
+   "sourceModuleId": "MOD-20260912110325036606",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Project Management Professional",
+   "endDate": "2027-05-26",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-09-30",
+   "sourceModuleId": "MOD-20260912111853582488",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "EVM",
+   "endDate": "2028-09-27",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2028-06-08",
+   "sourceModuleId": "MOD-20260912113803682139",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Portfolio Management",
+   "endDate": "2028-09-20",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2028-06-07",
+   "sourceModuleId": "MOD-20260912125821447490",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Customer Journey Optimisation",
+   "endDate": "2027-05-30",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2027-02-22",
+   "sourceModuleId": "MOD-20260912130240756878",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Marketing Strategy&Planning",
+   "endDate": "2027-02-14",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-09-29",
+   "sourceModuleId": "MOD-20260912130830641004",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Commercial Intelligence",
+   "endDate": "2027-02-05",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-10-02",
+   "sourceModuleId": "MOD-20260912131150211624",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "PPC",
+   "endDate": "2028-05-31",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2028-02-10",
+   "sourceModuleId": "MOD-20260912132052479676",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "AI In Marketing",
+   "endDate": "2028-01-23",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2027-09-27",
+   "sourceModuleId": "MOD-20260912132513706682",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "PMI PMO",
+   "endDate": "2028-05-24",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2028-02-09",
+   "sourceModuleId": "MOD-20260912133050641690",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Risk Management",
+   "endDate": "2028-01-19",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2027-09-27",
+   "sourceModuleId": "MOD-20260912133526796221",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "AI in Project Control",
+   "endDate": "2027-09-22",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2027-06-09",
+   "sourceModuleId": "MOD-20260912134643669112",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "PMI-SP Scheduling Professional",
+   "endDate": "2027-09-22",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2027-06-09",
+   "sourceModuleId": "MOD-20260912134748896463",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "MSP",
+   "endDate": "2028-09-20",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2028-06-06",
+   "sourceModuleId": "MOD-20260912134909006787",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Martech cسيب",
+   "endDate": "2027-09-15",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2027-06-10",
+   "sourceModuleId": "MOD-20260912184515642960",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "hjf",
+   "endDate": "2026-10-22",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260912202042489977",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "fgfgf",
+   "endDate": "2027-07-15",
+   "programme": "Final Test",
+   "startDate": "2026-09-10",
+   "sourceModuleId": "MOD-20260912203257773622",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "QA learner-launch-20260912232100 activities",
+   "endDate": "2026-11-30",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-09-10",
+   "sourceModuleId": "MOD-202609122331276965358E941FD93EF5",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Aya test 2",
+   "endDate": "2026-08-16",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-202609130717156873508B2A44C92A9D",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Soft Month: Project Manager",
+   "endDate": "2026-10-14",
+   "programme": "Associate Project Manager Level 4",
+   "startDate": "2026-10-01",
+   "sourceModuleId": "MOD-2026091320495632611226CD8F2AAC1B",
+   "sourceProgrammeId": "PROG-20260907141619067932"
+  },
+  {
+   "module": "Last Month: Project Manager",
+   "endDate": "2027-10-06",
+   "programme": "Associate Project Manager Level 4",
+   "startDate": "2027-10-01",
+   "sourceModuleId": "MOD-2026091321325829443785F36D39BD63",
+   "sourceProgrammeId": "PROG-20260907141619067932"
+  },
+  {
+   "module": "Soft Month",
+   "endDate": "2026-10-08",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-10-01",
+   "sourceModuleId": "MOD-20260913215522914683AAEAA7D46730",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Last Month",
+   "endDate": "2028-10-02",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2028-10-02",
+   "sourceModuleId": "MOD-2026091322005549391210F508DACE0A",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "MarTech Foundations — TEST",
+   "endDate": "2027-02-18",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-10-09",
+   "sourceModuleId": "MOD-20260913231851931737",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "MarTech - 12-Week Curriculum",
+   "endDate": "2026-10-12",
+   "programme": "Final Test",
+   "startDate": "2026-09-15",
+   "sourceModuleId": "MOD-20260914005423794175",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "M1",
+   "endDate": "2027-04-16",
+   "programme": "Test New Holidays",
+   "startDate": "2026-09-01",
+   "sourceModuleId": "MOD-20260914094114795410302F85D5FBBD",
+   "sourceProgrammeId": "PROG-20260913215731692076B9674FE64C1F"
+  },
+  {
+   "module": "Advanced Project and Logistics Management",
+   "endDate": "2026-11-18",
+   "programme": "OTHM LEVEL 7 DIPLOMA IN PROJECT MANAGEMENT - Al Fanar",
+   "startDate": "2026-09-16",
+   "sourceModuleId": "MOD-2026091423231353355366EC83E5D5C3",
+   "sourceProgrammeId": "PROG-20260914214918500639262C32199458"
+  },
+  {
+   "module": "Definition Of Marketing",
+   "endDate": "2026-09-15",
+   "programme": "Unassigned programme",
+   "startDate": "2026-09-15",
+   "sourceModuleId": "MOD-20260915075252430570046A42393009",
+   "sourceProgrammeId": null
+  },
+  {
+   "module": "Definition Of Marketing",
+   "endDate": "2026-09-15",
+   "programme": "Unassigned programme",
+   "startDate": "2026-09-15",
+   "sourceModuleId": "MOD-20260915075708406829D997AC67BE55",
+   "sourceProgrammeId": null
+  },
+  {
+   "module": "dsfsfs",
+   "endDate": "2026-11-19",
+   "programme": "Unassigned programme",
+   "startDate": "2026-09-17",
+   "sourceModuleId": "MOD-20260915084153809260C49D2410AE07",
+   "sourceProgrammeId": null
+  },
+  {
+   "module": "Definition of Project Management Professional",
+   "endDate": null,
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-09-15",
+   "sourceModuleId": "MOD-20260915085617049374D3B3538D2892",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Definition of Project Management",
+   "endDate": "2026-09-16",
+   "programme": "Associate Project Manager Level 4",
+   "startDate": "2026-09-15",
+   "sourceModuleId": "MOD-20260915085839492375AC51411A2A2A",
+   "sourceProgrammeId": "PROG-20260907141619067932"
+  },
+  {
+   "module": "Ay Haga",
+   "endDate": "2026-10-15",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-09-15",
+   "sourceModuleId": "MOD-20260915111150731637489690C06243",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Ay Haga copy",
+   "endDate": "2026-10-14",
+   "programme": "Associate Project Manager Level 4",
+   "startDate": "2026-09-15",
+   "sourceModuleId": "MOD-20260915111253407938EAEE0862C345",
+   "sourceProgrammeId": "PROG-20260907141619067932"
+  },
+  {
+   "module": "Martech - Thur",
+   "endDate": "2026-12-10",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-09-17",
+   "sourceModuleId": "MOD-2026091512020150578265761A284979",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Martech - Fri",
+   "endDate": "2026-12-25",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-09-17",
+   "sourceModuleId": "MOD-20260915120636149383B681A6F2D5CF",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "M1",
+   "endDate": "2026-10-11",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260915121053897361604F7F45D203",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "MM21",
+   "endDate": "2026-10-11",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260915122023052684959D4F2C2AC0",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "MM232",
+   "endDate": "2027-01-11",
+   "programme": "Final Test",
+   "startDate": "2026-10-06",
+   "sourceModuleId": "MOD-20260915123015097255F0DA5DC2CA8D",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Test Holidays",
+   "endDate": "2026-11-08",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-202609151356336674920253023A8D26",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "khaled",
+   "endDate": "2027-02-11",
+   "programme": "Final Test",
+   "startDate": "2026-09-22",
+   "sourceModuleId": "MOD-20260915191751498012EE30BEC07D4B",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "khalido 16",
+   "endDate": "2026-12-03",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-2026091520135989929632B93CE23AB6",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Definition of Project Management",
+   "endDate": "2026-09-16",
+   "programme": "Unassigned programme",
+   "startDate": "2026-09-16",
+   "sourceModuleId": "MOD-2026091607554866698162FE0ACCBABA",
+   "sourceProgrammeId": null
+  },
+  {
+   "module": "Test-Holidays_Logic",
+   "endDate": "2026-11-03",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260916112100635668621249208976",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Risk Management",
+   "endDate": "2027-01-14",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-09-11",
+   "sourceModuleId": "MOD-20260916132543446957B40D238B7516",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Impact& Planning",
+   "endDate": "2027-05-21",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2027-02-01",
+   "sourceModuleId": "MOD-202609170923319254807B020222EFAA",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "I PMO (Recorded Sessio",
+   "endDate": "2026-11-25",
+   "programme": "Final Test",
+   "startDate": "2026-09-17",
+   "sourceModuleId": "MOD-202609171317556242778AAF3157F1E9",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Commercial Intelligence",
+   "endDate": "2027-01-22",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-10-09",
+   "sourceModuleId": "MOD-20260919125308315169B9218D5DF597",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Commercial Intelligence",
+   "endDate": "2027-01-21",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-10-08",
+   "sourceModuleId": "MOD-202609191253484128468E6DCA5C1CEE",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "lotfy test",
+   "endDate": "2026-08-12",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-2026092009025676992114BF19B74F99",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Aya test 2 copy",
+   "endDate": "2026-08-16",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-2026092009093067931602FBCF3EB37D",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "lotfy  Modual test",
+   "endDate": "2026-10-07",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-202609201025577636666AB8C85CA076",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "lotfy  Modual test copy",
+   "endDate": "2026-10-07",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-2026092010352143648549D0542A7F84",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Aya  Modual copy",
+   "endDate": "2026-10-07",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-202609201037512757361A160AF9A376",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Aya  Modual copy",
+   "endDate": "2026-10-07",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260920115121811559F63A9328EB26",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "MM21 copy",
+   "endDate": "2026-10-07",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-202609201255352436824D0AB153D6FF",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Social Media",
+   "endDate": "2027-01-20",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-09-30",
+   "sourceModuleId": "MOD-20260921081039161503EB58ACC4DD01",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Social Media -June 2026",
+   "endDate": "2027-01-19",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-10-07",
+   "sourceModuleId": "MOD-202609210816382676836B6F0555A3DD",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "AI In Marketing",
+   "endDate": "2027-01-28",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-10-02",
+   "sourceModuleId": "MOD-20260921085217095815146F2085A499",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "AI In Marketing",
+   "endDate": "2027-02-02",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-09-30",
+   "sourceModuleId": "MOD-20260921085233798880517CB0D243D0",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "nnnnn",
+   "endDate": "2026-08-06",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260921093030631529132684AFC951",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Social Media",
+   "endDate": "2027-01-29",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-10-02",
+   "sourceModuleId": "MOD-202609211208476573216D584A576BEF",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "AI In Marketing",
+   "endDate": "2027-01-25",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-09-29",
+   "sourceModuleId": "MOD-202609211343157699387AACDDCD8A5B",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "ghd",
+   "endDate": "2025-02-14",
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2025-02-01",
+   "sourceModuleId": "MOD-202609220959214449962E5E3E3CB0A4",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Test Teams",
+   "endDate": "2027-01-10",
+   "programme": "Final Test",
+   "startDate": "2026-11-02",
+   "sourceModuleId": "MOD-20260923094831922878CB0990A211E0",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Test Teams Emails",
+   "endDate": "2026-11-04",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-2026092409303071002213C2B62E9D68",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "M1",
+   "endDate": "2026-11-10",
+   "programme": "Final Test",
+   "startDate": "2026-09-01",
+   "sourceModuleId": "MOD-202609260837502035792FB245861B1A",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "M2",
+   "endDate": "2026-11-09",
+   "programme": "Final Test",
+   "startDate": "2026-09-01",
+   "sourceModuleId": "MOD-202609261031358843679E0DD64A8414",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "M3",
+   "endDate": "2026-11-16",
+   "programme": "Final Test",
+   "startDate": "2026-09-01",
+   "sourceModuleId": "MOD-202609261154024718515A7BC4786089",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Steve-Earned Value Management(EVM)",
+   "endDate": "2026-10-28",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-07-22",
+   "sourceModuleId": "MOD-2026092614305006682733BA20B0D627",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Stephen-Portfolio Management",
+   "endDate": "2026-10-29",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-07-23",
+   "sourceModuleId": "MOD-202609261436007348803668051194D7",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Project Management Professional",
+   "endDate": "2027-01-27",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-06-10",
+   "sourceModuleId": "MOD-202609261454114640792DFF608589E9",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "M4",
+   "endDate": "2026-12-14",
+   "programme": "Final Test",
+   "startDate": "2026-09-01",
+   "sourceModuleId": "MOD-20260926164056935554535AFED33922",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "M1",
+   "endDate": "2026-11-09",
+   "programme": "Final Test",
+   "startDate": "2026-08-31",
+   "sourceModuleId": "MOD-202609271103423576232804E417696C",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Final Teams Mo",
+   "endDate": "2026-11-16",
+   "programme": "Final Test",
+   "startDate": "2026-09-01",
+   "sourceModuleId": "MOD-20260928123347711811D61A20139CE9",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Project Management Professional",
+   "endDate": "2027-06-02",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-10-08",
+   "sourceModuleId": "MOD-20260928135023350643B5BC306DA206",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Test-CopyingLink",
+   "endDate": "2026-09-06",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-2026092815401434469724048956D243",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "latest mod",
+   "endDate": "2026-09-20",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20260929073832479382A5F3448EA884",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Social Media copy",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-09-29",
+   "sourceModuleId": "MOD-202609291006351849051BBEE9FC21D5",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "Social Media copy copy",
+   "endDate": null,
+   "programme": "Marketing Executive Level 4",
+   "startDate": "2026-09-29",
+   "sourceModuleId": "MOD-202609291006461011471674558AF18D",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-ME-L4"
+  },
+  {
+   "module": "PMI SP",
+   "endDate": "2026-12-22",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-09-02",
+   "sourceModuleId": "MOD-20260930102627682290F9AAE60E92B6",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Managing Successful Programmes: Project Controls for Transformational Change",
+   "endDate": "2026-12-31",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-09-04",
+   "sourceModuleId": "MOD-20260930110509069516DE05CBE11E6E",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Customer Journey Optimisation",
+   "endDate": "2027-01-28",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-10-01",
+   "sourceModuleId": "MOD-202609301354380952694569FE544702",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "test-main-additional",
+   "endDate": "2026-11-02",
+   "programme": "Final Test",
+   "startDate": "2026-09-15",
+   "sourceModuleId": "MOD-20261001092854330345E9A84C5A014A",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Project Management Professional",
+   "endDate": "2027-06-02",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-10-08",
+   "sourceModuleId": "MOD-202610011050132958491BA070C51715",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "MSP",
+   "endDate": "2028-09-27",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2028-06-08",
+   "sourceModuleId": "MOD-202610011055392208554E5AEEA80347",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "PMI-SP Scheduling Professional",
+   "endDate": "2026-12-16",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-09-02",
+   "sourceModuleId": "MOD-20261001105703419367E214F45713C3",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "AI in Project Control",
+   "endDate": "2027-09-29",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2027-06-10",
+   "sourceModuleId": "MOD-20261001110057418256848067C3F46B",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Risk Management",
+   "endDate": "2028-01-26",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2027-10-07",
+   "sourceModuleId": "MOD-20261001110237531696ACBE5C3BB08E",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "PMI PMO",
+   "endDate": "2028-05-31",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2028-02-10",
+   "sourceModuleId": "MOD-2026100111080958797426535A71280F",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "PPC",
+   "endDate": "2028-05-31",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2028-02-10",
+   "sourceModuleId": "MOD-2026100111101527614080126D27D623",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Portfolio Management",
+   "endDate": "2028-09-27",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2028-06-08",
+   "sourceModuleId": "MOD-202610011111188096444893DEB489B6",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "EVM",
+   "endDate": "2028-09-27",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2028-06-08",
+   "sourceModuleId": "MOD-202610011112472281824E5986C4E06B",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "AI in Project Control copy copy",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-10-01",
+   "sourceModuleId": "MOD-202610011124307966310CA3E5BC1545",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Commercial Intelligence",
+   "endDate": "2027-10-04",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2027-06-15",
+   "sourceModuleId": "MOD-2026100114185277472098BA44BEB889",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Marketing Strategy&Planning",
+   "endDate": "2027-02-18",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-10-01",
+   "sourceModuleId": "MOD-202610011432578585275F4FD5BD4A0E",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Marketing Strategy&Planning",
+   "endDate": "2027-02-26",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-10-02",
+   "sourceModuleId": "MOD-202610011453094831311A09A17AA0FE",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Commercial Intelligence",
+   "endDate": "2027-02-03",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-09-30",
+   "sourceModuleId": "MOD-20261002145217180409FC6342F2CE88",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "Commercial Intelligence",
+   "endDate": "2027-02-04",
+   "programme": "Marketing Manager Level 6",
+   "startDate": "2026-10-01",
+   "sourceModuleId": "MOD-202610030949476057995921FD6A1D0C",
+   "sourceProgrammeId": "PROG-MM-L6"
+  },
+  {
+   "module": "teste",
+   "endDate": "2026-09-06",
+   "programme": "Final Test",
+   "startDate": "2026-08-03",
+   "sourceModuleId": "MOD-20261003145103438411BD5442E3338E",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Test-Logs",
+   "endDate": "2026-12-13",
+   "programme": "Final Test",
+   "startDate": "2026-10-12",
+   "sourceModuleId": "MOD-20261004130425144092BEC83186FF6F",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Stakeholder Management & Reporting",
+   "endDate": "2027-01-26",
+   "programme": "Associate Project Manager Level 4",
+   "startDate": "2026-09-30",
+   "sourceModuleId": "MOD-20261004193800377254EAB3F5BD97B1",
+   "sourceProgrammeId": "PROG-20260907141619067932"
+  },
+  {
+   "module": "Stakeholder Management & Reporting copy",
+   "endDate": null,
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-10-04",
+   "sourceModuleId": "MOD-20261004224639275288DDEA1748C57F",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Stakeholder Management &Reporting",
+   "endDate": "2027-01-26",
+   "programme": "Associate Project Manager Level 4",
+   "startDate": "2026-09-30",
+   "sourceModuleId": "MOD-202610042314019279193585BCE35175",
+   "sourceProgrammeId": "PROG-20260907141619067932"
+  },
+  {
+   "module": "Stakeholder Management &Reporting",
+   "endDate": "2027-01-26",
+   "programme": "Associate Project Manager Level 4",
+   "startDate": "2026-09-30",
+   "sourceModuleId": "MOD-202610042359447369635E44A6808359",
+   "sourceProgrammeId": "PROG-20260907141619067932"
+  },
+  {
+   "module": "Project Management Professional copy",
+   "endDate": "2027-05-26",
+   "programme": "Final Test",
+   "startDate": "2026-09-30",
+   "sourceModuleId": "MOD-2026100515431556507953E93B17DF67",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Test-Replace_Link",
+   "endDate": "2026-10-30",
+   "programme": "Final Test",
+   "startDate": "2026-09-07",
+   "sourceModuleId": "MOD-202610061424032964753DED82C3C1C7",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Test-Replac",
+   "endDate": "2026-11-22",
+   "programme": "Final Test",
+   "startDate": "2026-09-14",
+   "sourceModuleId": "MOD-202610061442231838907DAD6337909A",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Test Teamss",
+   "endDate": "2026-11-21",
+   "programme": "Final Test",
+   "startDate": "2026-09-29",
+   "sourceModuleId": "MOD-202610131355227809620D16D4918531",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "test shift modual",
+   "endDate": "2027-02-25",
+   "programme": "Final Test",
+   "startDate": "2027-01-08",
+   "sourceModuleId": "MOD-20261014112534662715AD25BE64909A",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "test shift modual copy",
+   "endDate": "2027-02-11",
+   "programme": "Final Test",
+   "startDate": "2027-01-08",
+   "sourceModuleId": "MOD-20261014113657319707C2670F764AE0",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "G1- Nathan - Customer Journey Optimisation copy",
+   "endDate": "2026-12-30",
+   "programme": "Final Test",
+   "startDate": "2026-10-01",
+   "sourceModuleId": "MOD-202610141414412182504955F57A45D9",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "G1- Nathan - Customer Journey Optimisation copy copy",
+   "endDate": null,
+   "programme": "Final Test",
+   "startDate": "2026-10-03",
+   "sourceModuleId": "MOD-20261014144225369965C082A51114F4",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "AI in Project Control copy",
+   "endDate": "2027-02-03",
+   "programme": "Final Test",
+   "startDate": "2026-10-15",
+   "sourceModuleId": "MOD-20261015085711297120F3F69FC45326",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "test module",
+   "endDate": "2026-09-06",
+   "programme": "Final Test",
+   "startDate": "2026-08-06",
+   "sourceModuleId": "MOD-202610150902522194842A27245D5D40",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "AI in Project Control copy copy",
+   "endDate": null,
+   "programme": "Final Test",
+   "startDate": "2026-10-15",
+   "sourceModuleId": "MOD-202610151221427876015A415A3E1D95",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Social Media copy",
+   "endDate": "2027-02-12",
+   "programme": "Final Test",
+   "startDate": "2026-10-17",
+   "sourceModuleId": "MOD-20261017070143350560846C450E01DC",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Social Media copy copy",
+   "endDate": null,
+   "programme": "Final Test",
+   "startDate": "2026-10-17",
+   "sourceModuleId": "MOD-202610170704316448405C727CCFF908",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Osama-Mod200",
+   "endDate": "2026-11-07",
+   "programme": "Final Test",
+   "startDate": "2026-10-04",
+   "sourceModuleId": "MOD-202610251228536652241B53984D4E84",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Aya test 2 copy",
+   "endDate": null,
+   "programme": "Final Test",
+   "startDate": "2026-10-27",
+   "sourceModuleId": "MOD-20261027121322110091F233A6105B38",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "Steve-Project Planning and Control(PPC)",
+   "endDate": "2027-02-24",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-11-04",
+   "sourceModuleId": "MOD-20261029093006054077DEFAEF52A90B",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Ray-Project Management Office(PMO)",
+   "endDate": "2027-03-04",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-11-05",
+   "sourceModuleId": "MOD-202610290940226451730757D1447F42",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "A.Ali Test",
+   "endDate": "2026-11-03",
+   "programme": "Final Test",
+   "startDate": "2026-10-21",
+   "sourceModuleId": "MOD-20261101145704462683AFFE00336C5F",
+   "sourceProgrammeId": "PROG-20260827123438706373"
+  },
+  {
+   "module": "AI in Marketing",
+   "endDate": null,
+   "programme": "Marketing Manager",
+   "startDate": "2026-08-30",
+   "sourceModuleId": "MOD-AI-IN-MARKETING-MM",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": "PROG-20260824104138483006"
+  },
+  {
+   "module": "Writing Consultancy Reports for Project Controls Professionals (Level 6)",
+   "endDate": null,
+   "programme": "Unassigned programme",
+   "startDate": "2026-10-10",
+   "sourceModuleId": "MOD-KBC-ALWI-CONSULTANCY",
+   "startDateSource": "created_at",
+   "sourceProgrammeId": null
+  },
+  {
+   "module": "Stakeholder Management & Reporting",
+   "endDate": "2027-01-26",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-09-30",
+   "sourceModuleId": "MOD-KBC-PMP-M01-SMR",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  },
+  {
+   "module": "Managing Successful Programmes (MSP): Project Controls for Transformational Change",
+   "endDate": "2026-12-24",
+   "programme": "Project Controls Professional Level 6",
+   "startDate": "2026-08-28",
+   "sourceModuleId": "MOD-MSP-PCP-L6-FEB26-G1",
+   "sourceProgrammeId": "PROG-PCP-L6"
+  }
+ ]
+}

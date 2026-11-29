@@ -412,3 +412,7 @@ export function getBlockPosition(
 export function getTotalWidth(cols: TimelineColumn[]): number {
   return cols.reduce((s, c) => s + c.widthPx, 0);
 }
+
+export function moduleLearnerCountKey(cohortId: string, moduleBlockId: string): string {
+  return `${cohortId}::${moduleBlockId}`;
+}
