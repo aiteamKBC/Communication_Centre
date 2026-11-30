@@ -15,6 +15,9 @@
   recordings and transcript go back to Events' ``integration/calls/``. Each match is also kept here
   (``EventsHubCall``), so the call counts towards the specialist's talk time and target as an event call. Recordings stay here: Events gets a signed link
   to ``events/recordings/<token>/audio/``, which plays only to a director or the specialist on the call.
+* Recording emails. Directors email an event's recording to the booked from Events; the sync response lists the
+  queued copies (``recording_emails``), ``event_emails`` sends them from this server's mailbox and the results go
+  back to ``integration/recording-emails/``.
 * Attendance. The sync response also lists the ended events whose Zoom participant report Events still needs
   (``meetings``); ``events_zoom`` reads each through the Zoom account EVENTS_ZOOM_ACCOUNT and the rows go back to
   Events' ``integration/zoom-attendance/``, which marks each booking attended or absent.
@@ -138,6 +141,7 @@ def sync():
         raise EventsHubError('The Events hub returned an unexpected response.')
     dials = summary.pop('dials', None) or []
     meetings = summary.pop('meetings', None) or []
+    emails = summary.pop('recording_emails', None) or []
     results = match_dials(dials)
     if results:
         call('POST', '/api/v1/integration/calls/', READ_TIMEOUT, json={'calls': results})
@@ -145,7 +149,19 @@ def sync():
                         'unmatched': sum(1 for item in results if item['status'] == 'unmatched')}
     if meetings:
         summary['zoom_attendance'] = zoom_attendance(meetings)
+    if emails:
+        summary['recording_emails'] = recording_emails(emails)
     return summary
+
+
+def recording_emails(emails):
+    """Sends the recording emails a director queued in Events and posts each result back (event_emails.py)."""
+    from . import event_emails
+    results = event_emails.send_all(emails)
+    if results:
+        call('POST', '/api/v1/integration/recording-emails/', READ_TIMEOUT, json={'results': results})
+    return {'asked': len(emails), **{status: sum(1 for item in results if item['status'] == status)
+                                     for status in ('sent', 'failed', 'dry_run')}}
 
 
 def zoom_attendance(meetings):

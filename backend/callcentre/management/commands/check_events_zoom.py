@@ -14,6 +14,7 @@ from callcentre import events_zoom, zoom_accounts
 NEEDED = (
     ('Past meeting occurrences', ('meeting:read:list_past_instances:admin', 'meeting:read:admin')),
     ('Meeting participant report', ('report:read:list_meeting_participants:admin', 'report:read:admin')),
+    ('Cloud recording link (optional)', ('cloud_recording:read:list_recording_files:admin', 'recording:read:admin')),
 )
 
 
@@ -59,6 +60,7 @@ class Command(BaseCommand):
         guests = [row for row in rows if row.get('internal_user') is not True]
         people = {(row.get('user_email') or '').lower() or (row.get('name') or '').lower() for row in guests}
         self.stdout.write(f'Occurrence started {report["meeting_started_at"]}.')
+        self.stdout.write(f'Cloud recording: {"found" if report["recording_url"] else "none found (or no recording scope)"}.')
         self.stdout.write(f'Participant rows: {len(rows)} ({len(rows) - len(guests)} host/colleague rows); '
                           f'{len(people)} different guests; {sum(1 for row in guests if row.get("user_email"))} guest rows with an email.')
         for row in guests[:options['show']]:
