@@ -282,6 +282,9 @@ EVENTS_API_URL = os.getenv('EVENTS_API_URL', '').strip().rstrip('/')
 EVENTS_INTEGRATION_KEY = os.getenv('EVENTS_INTEGRATION_KEY', '').strip()
 # Signs the one-time passes that open Events from here; the Events server holds the same value. Empty: no Events buttons.
 EVENTS_ENTRY_SECRET = os.getenv('EVENTS_ENTRY_SECRET', '').strip()
+# The Zoom account (its key on the Zoom Phone page, e.g. office) that hosts the events' Zoom meetings. Each cycle reads
+# the participant report of the events that ended and sends it to Events (callcentre/events_zoom.py). Empty: off.
+EVENTS_ZOOM_ACCOUNT = os.getenv('EVENTS_ZOOM_ACCOUNT', '').strip()
 ZOOM_AI_TRANSCRIPTS_PER_SYNC = max(0, min(50, int(os.getenv('ZOOM_AI_TRANSCRIPTS_PER_SYNC', '10'))))
 # Transcript analysis sends learner call content to OpenAI: off unless explicitly enabled.
 CALLCENTRE_AI_ENABLED = os.getenv('CALLCENTRE_AI_ENABLED', '').lower() in ('1', 'true', 'yes')

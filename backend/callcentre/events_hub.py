@@ -15,6 +15,9 @@
   recordings and transcript go back to Events' ``integration/calls/``. Each match is also kept here
   (``EventsHubCall``), so the call counts towards the specialist's talk time and target as an event call. Recordings stay here: Events gets a signed link
   to ``events/recordings/<token>/audio/``, which plays only to a director or the specialist on the call.
+* Attendance. The sync response also lists the ended events whose Zoom participant report Events still needs
+  (``meetings``); ``events_zoom`` reads each through the Zoom account EVENTS_ZOOM_ACCOUNT and the rows go back to
+  Events' ``integration/zoom-attendance/``, which marks each booking attended or absent.
 
 Server-to-server calls carry EVENTS_INTEGRATION_KEY. Nothing here reads or writes the Events database, and nothing
 is sent while the settings are empty.
@@ -134,12 +137,32 @@ def sync():
     if not isinstance(summary, dict):
         raise EventsHubError('The Events hub returned an unexpected response.')
     dials = summary.pop('dials', None) or []
+    meetings = summary.pop('meetings', None) or []
     results = match_dials(dials)
     if results:
         call('POST', '/api/v1/integration/calls/', READ_TIMEOUT, json={'calls': results})
     summary['calls'] = {'asked': len(dials), 'matched': sum(1 for item in results if item['status'] == 'matched'),
                         'unmatched': sum(1 for item in results if item['status'] == 'unmatched')}
+    if meetings:
+        summary['zoom_attendance'] = zoom_attendance(meetings)
     return summary
+
+
+def zoom_attendance(meetings):
+    """Reads the participant report of each event Events asked about and posts it back (events_zoom.py). Counts only."""
+    from . import events_zoom
+    if not events_zoom.enabled():
+        return {'asked': len(meetings), 'off': 'Set EVENTS_ZOOM_ACCOUNT to read event attendance from Zoom.'}
+    reports = events_zoom.read_reports(meetings)
+    result = {'asked': len(meetings), **{status: sum(1 for item in reports if item['status'] == status)
+                                         for status in ('fetched', 'not_found', 'failed')}}
+    problems = sorted({item['message'] for item in reports if item['status'] == 'failed'})
+    if problems:
+        result['problems'] = problems[:3]
+    if reports:
+        applied = call('POST', '/api/v1/integration/zoom-attendance/', SYNC_TIMEOUT, json={'reports': reports})
+        result['marked'] = applied.get('marked') if isinstance(applied, dict) else None
+    return result
 
 
 def _dials(raw):
