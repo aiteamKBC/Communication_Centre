@@ -36,6 +36,7 @@ urlpatterns = [
     path('voicemails/<int:pk>/audio/', views.voicemail_audio),
     path('call-reviews/', views.my_call_reviews),
     path('review-meetings/', views.review_meetings_view),
+    path('review-outcomes/', views.review_outcomes_view),
     path('satisfaction/', views.satisfaction_report),
     path('satisfaction-dashboard/', views.satisfaction_dashboard_view),
     path('survey/<str:token>/', views.survey),

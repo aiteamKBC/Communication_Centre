@@ -553,6 +553,31 @@ class ReviewMeetingEvent(Retained):
         ordering = ['at', 'id']
 
 
+class ReviewOutcome(Retained):
+    """What happened at a past review meeting: the Teams check the cycle reads from Microsoft Graph
+    (review_outcomes.py) and a reviewer's decision on it, for the managers' Review outcomes page."""
+    HELD, SHORT, ABSENT, NOBODY, NOT_TEAMS, ERROR = 'held', 'short', 'learner_absent', 'nobody_joined', 'not_teams', 'error'
+    meeting = models.OneToOneField(ReviewMeeting, on_delete=models.PROTECT, related_name='outcome')
+    teams_result = models.CharField(max_length=20, blank=True)
+    learner_seconds = models.IntegerField(default=0)
+    recorded_seconds = models.IntegerField(null=True, blank=True)
+    guest_joined = models.BooleanField(default=False)
+    coach_joined = models.BooleanField(null=True, blank=True)
+    detail = models.TextField(blank=True)
+    checks = models.IntegerField(default=0)
+    checked_at = models.DateTimeField(null=True, blank=True)
+    decision = models.CharField(max_length=20, blank=True)
+    note = models.TextField(blank=True)
+    reviewed_by = models.CharField(max_length=255, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'callcenter_review_outcome'
+        managed = False
+
+
 class Absence(Retained):
     """A specialist marked away by a director, until marked back in. ``line_cover`` sees the missed calls to their
     number that no task covers (enquiries, unknown numbers, learners not in any task)."""

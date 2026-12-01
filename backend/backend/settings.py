@@ -307,6 +307,11 @@ CALLCENTRE_CONFIRMED_TEST_IDENTIFIERS = [
 # Email goes out through Microsoft 365 as the no-reply mailbox (callcentre/mailer.py). The app registration is
 # CALLCENTRE_MAIL_TENANT_ID / CALLCENTRE_MAIL_CLIENT_ID / CALLCENTRE_MAIL_CLIENT_SECRET, read from .env.
 CALLCENTRE_MAIL_SENDER = os.getenv('CALLCENTRE_MAIL_SENDER', 'no-reply@kentbusinesscollege.com').strip()
+# Review outcomes (callcentre/review_outcomes.py): Teams attendance of review meetings, read with the app registration
+# CALLCENTRE_TEAMS_TENANT_ID / CALLCENTRE_TEAMS_CLIENT_ID / CALLCENTRE_TEAMS_CLIENT_SECRET (off while unset). Someone in
+# a review whose email is not on these domains and is not the learner counts as a guest (often the learner, renamed).
+CALLCENTRE_STAFF_EMAIL_DOMAINS = [s.strip().lower().lstrip('@') for s in os.getenv(
+    'CALLCENTRE_STAFF_EMAIL_DOMAINS', 'kentbusinesscollege.com,kentbusinesscollege.org').split(',') if s.strip()]
 # Automatic reminder emails (callcentre/emails.py), sent by the case cycle on the college template.
 # These are only the DEFAULTS: a director manages them in Director -> Settings (callcenter_setting), which wins.
 # OFF unless switched on: nothing is emailed, written or escalated by them while off.

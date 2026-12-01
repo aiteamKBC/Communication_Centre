@@ -871,6 +871,35 @@ def review_meetings_view(request):
 
 
 @authenticated
+@require_http_methods(['GET', 'POST'])
+@csrf_protect
+def review_outcomes_view(request):
+    """What happened at each past review meeting (review_outcomes.py), for a manager to review. GET ``from``/``to``:
+    the meetings and their outcomes. POST ``id``, ``decision``, ``note``: record the reviewer's decision."""
+    if not is_director(request.user):
+        raise PermissionDenied('Only managers can review meeting outcomes.')
+    from . import review_outcomes
+    from .sources import test_learner_emails
+    actor = request.user.get_full_name() or request.user.get_username()
+    if request.method == 'POST':
+        data = body(request)
+        return JsonResponse({'item': review_outcomes.review(int(data['id']), data.get('decision', ''), data.get('note', ''), actor)})
+    today = timezone.now().astimezone(LONDON).date()
+    start = date.fromisoformat(request.GET.get('from') or (today - timedelta(days=14)).isoformat())
+    end = date.fromisoformat(request.GET.get('to') or today.isoformat())
+    if start > end or (end - start).days > 120:
+        raise ValueError('Choose up to 120 days, with the start before the end.')
+    result = review_outcomes.listing(start, end, excluded=test_learner_emails())
+    state = CycleState.objects.filter(name='source:review_outcomes').first()
+    result['sync'] = {'configured': review_outcomes.enabled(),
+                      'last_success_at': state.last_success_at.isoformat() if state and state.last_success_at else None,
+                      'error': (state.details or {}).get('error', '') if state else ''}
+    result['decisions'] = review_outcomes.DECISIONS
+    result['from'], result['to'] = start.isoformat(), end.isoformat()
+    return JsonResponse(result)
+
+
+@authenticated
 @require_GET
 def my_call_reviews(request):
     """Every AI-rated call of one specialist in a month: their own, or any specialist's for a manager."""

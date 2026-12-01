@@ -25,6 +25,7 @@ import { deskCases, deskLayout, deskSection, deskTopics, failingSources, human, 
 import MissedCalls from './engagement/MissedCalls';
 import RequestCall from './engagement/RequestCall';
 import ReviewMeetings from './engagement/ReviewMeetings';
+import ReviewOutcomes from './engagement/ReviewOutcomes';
 import Satisfaction from './engagement/Satisfaction';
 import Settings from './engagement/Settings';
 import TaskDelegation from './engagement/TaskDelegation';
@@ -43,7 +44,7 @@ import './styles/full-case.css';
 const DIRECTOR_NAV: [string, [string, string, string][]][] = [
   ['Monitor', [['director', 'Overview', 'grid'], ['specialists', 'Specialists', 'people'], ['coaches', 'Coaches', 'people'],
     ['scorecards', 'Scorecards', 'chart'], ['satisfaction', 'Satisfaction', 'star'],
-    ['meetings', 'Review meetings', 'calendar']]],
+    ['meetings', 'Review meetings', 'calendar'], ['outcomes', 'Review outcomes', 'check']]],
   ['Calls', [['calls', 'Calls', 'clock'], ['missed', 'Missed calls & voicemails', 'message'], ['attendance', 'Attendance edits', 'check'],
     ['delegation', 'Task delegation', 'people'],
     ['operator', 'Calling desk', 'phone']]],
@@ -53,7 +54,7 @@ const DIRECTOR_NAV: [string, [string, string, string][]][] = [
 const TITLES: Record<string, string> = {
   director: 'Overview', specialists: 'Specialists', specialist: 'Specialists', coaches: 'Coaches', scorecards: 'Scorecards', satisfaction: 'Learner satisfaction', calls: 'Calls',
   bookings: 'Coach booking links', allocations: 'Learner allocation', 'event-allocation': 'Event allocation',
-  phone: 'Zoom Phone', settings: 'Settings', meetings: 'Review meetings', missed: 'Missed calls & voicemails',
+  phone: 'Zoom Phone', settings: 'Settings', meetings: 'Review meetings', outcomes: 'Review outcomes', missed: 'Missed calls & voicemails',
   delegation: 'Task delegation', attendance: 'Attendance edits',
 };
 // Pages folded into another: Import & export and Connections & rules sit in Settings, call quality in Calls.
@@ -253,6 +254,7 @@ export default function CallCentrePage() {
                 ) : view === 'scorecards' ? <ScorecardsPage overview={overview} />
                   : view === 'satisfaction' ? <Satisfaction csrf={config.data?.csrf_token || ''} onOpenCase={openCase} />
                   : view === 'meetings' ? <ReviewMeetings today={overview.today} />
+                  : view === 'outcomes' ? <ReviewOutcomes today={overview.today} csrf={config.data?.csrf_token || ''} />
                   : view === 'delegation' ? <TaskDelegation overview={overview} csrf={config.data?.csrf_token || ''} onChanged={refresh} notify={notify} />
                   : view === 'missed' ? <MissedCalls session={session} revision={overview.generated_at} onOpenCase={openCase} />
                   : view === 'attendance' ? <AttendanceEdits session={session} notify={notify} onOpenCase={openCase} />

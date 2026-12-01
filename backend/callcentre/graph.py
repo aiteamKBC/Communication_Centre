@@ -29,6 +29,10 @@ PROFILES = {
                  'client_secret': ('MICROSOFT_GRAPH_CLIENT_SECRET', 'MICROSOFT_CLIENT_SECRET')},
     'mail': {'tenant_id': ('CALLCENTRE_MAIL_TENANT_ID',), 'client_id': ('CALLCENTRE_MAIL_CLIENT_ID',),
              'client_secret': ('CALLCENTRE_MAIL_CLIENT_SECRET',)},
+    # Teams attendance and recordings of review meetings (review_outcomes.py): an app with
+    # OnlineMeetingArtifact.Read.All and OnlineMeetingRecording.Read.All, which the calendar app lacks.
+    'teams': {'tenant_id': ('CALLCENTRE_TEAMS_TENANT_ID',), 'client_id': ('CALLCENTRE_TEAMS_CLIENT_ID',),
+              'client_secret': ('CALLCENTRE_TEAMS_CLIENT_SECRET',)},
 }
 
 _lock = threading.Lock()

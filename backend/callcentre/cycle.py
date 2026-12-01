@@ -106,6 +106,22 @@ def review_meetings_step(people):
     return summary
 
 
+def review_outcomes_step():
+    """A batch of ended review meetings' Teams attendance and recordings (review_outcomes.py), kept as a source's health."""
+    from .review_outcomes import enabled, refresh
+    if not enabled():
+        return {'skipped': 'Teams attendance is not configured (CALLCENTRE_TEAMS_*).'}
+    try:
+        summary = refresh()
+    except Exception as exc:
+        source_health('review_outcomes', error=f'Teams attendance unavailable ({type(exc).__name__}); the last checks are kept.')
+        raise
+    failed = summary.get('error', 0)
+    source_health('review_outcomes', count=summary['checked'],
+                  error=f'{failed} meeting(s) could not be read from Teams; retried hourly.' if failed else '')
+    return summary
+
+
 def update_phone_directory(people):
     directory = {}
     for person in people.values():
@@ -287,6 +303,8 @@ def run_cycle(*, skip_zoom=False, skip_ai=False, skip_emails=False):
             result['catchup_followups'] = get_source('catchup_followups', lambda: sync_catchups(people))
         else:
             result['identity_skipped'] = 'Source unavailable or ambiguous; existing contacts and cases retained.'
+        # What happened at the review meetings that have ended (Teams attendance); only read, never acted on.
+        step(result, 'review_outcomes', review_outcomes_step)
         get_source('recording_links', refresh_recording_links)
         # Before evidence: a missed lecture's session with another group, offered on the call and checked as proof.
         get_source('alternative_sessions', refresh_alternative_sessions)
