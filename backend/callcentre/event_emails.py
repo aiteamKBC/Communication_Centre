@@ -19,11 +19,10 @@ from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator, validate_email
 from django.utils import timezone
 
-from . import email_settings, mailer
+from . import email_settings, email_signature, mailer
 from .booking_email import TEXT_STYLE, layout
 
 SENDER_NAME = 'Kent Business College Events'
-SIGN_OFF = 'The Events Team'
 BUTTON = 'Watch the recording'
 HTTPS = URLValidator(schemes=['https'])
 MESSAGE_MAX, HTML_MAX = 20000, 60000
@@ -80,12 +79,16 @@ def _valid(item):
 
 
 def render(copy):
-    """(text, html) of one copy in the college template: greeting, message, the recording button and passcode.
+    """(text, html) of one copy in the college template: greeting, message, the recording button and passcode,
+    signed with email_signature (its logos go as inline attachments, see send_all).
     A templated copy's body already holds its button and passcode."""
+    signature = (email_signature.text(), email_signature.html())
     if copy.get('body_html'):
-        return layout(copy['subject'], copy['first_name'], copy['message'], SIGN_OFF, body_html=copy['body_html'])
+        return layout(copy['subject'], copy['first_name'], copy['message'], '', body_html=copy['body_html'],
+                      signature=signature)
     help_line = f'Passcode: {copy["passcode"]}' if copy['passcode'] else ''
-    return layout(copy['subject'], copy['first_name'], copy['message'], SIGN_OFF, BUTTON, copy['url'], help_line)
+    return layout(copy['subject'], copy['first_name'], copy['message'], '', BUTTON, copy['url'], help_line,
+                  signature=signature)
 
 
 def send_all(raw):
@@ -117,7 +120,8 @@ def send_all(raw):
             continue
         _, html = render(copy)
         try:
-            mailer.send(copy['address'], copy['subject'], html, sender_name=SENDER_NAME, profile=route[0], mailbox=route[1])
+            mailer.send(copy['address'], copy['subject'], html, sender_name=SENDER_NAME, profile=route[0], mailbox=route[1],
+                        attachments=email_signature.attachments())
         except mailer.MailError as exc:
             detail = ('Microsoft 365 did not confirm the email; check the mailbox’s Sent Items before sending again.'
                       if exc.uncertain else str(exc))

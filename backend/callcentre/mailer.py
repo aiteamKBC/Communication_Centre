@@ -49,9 +49,10 @@ def events_route():
     return 'events_mail', events_sender
 
 
-def send(to, subject, html, cc=(), sender_name=SENDER_NAME, profile='mail', mailbox=None):
+def send(to, subject, html, cc=(), sender_name=SENDER_NAME, profile='mail', mailbox=None, attachments=()):
     """Send one HTML message; a copy is kept in the sending mailbox's Sent Items. Raises MailError.
-    ``profile``/``mailbox`` send through another app registration and mailbox (see ``events_route``)."""
+    ``profile``/``mailbox`` send through another app registration and mailbox (see ``events_route``).
+    ``attachments`` are Graph fileAttachment dicts (inline images referenced as ``cid:``)."""
     if profile == 'mail':
         if not configured():
             raise MailError(f'Email sending is not configured: {", ".join(missing())}.')
@@ -65,6 +66,8 @@ def send(to, subject, html, cc=(), sender_name=SENDER_NAME, profile='mail', mail
         'ccRecipients': [{'emailAddress': {'address': address}} for address in cc if address],
         'from': {'emailAddress': {'address': mailbox, 'name': sender_name}},
     }
+    if attachments:
+        message['attachments'] = list(attachments)
     try:
         graph.request('POST', f'{graph.user_path(mailbox)}/sendMail', {'message': message, 'saveToSentItems': True},
                       profile=profile)

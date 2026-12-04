@@ -107,12 +107,14 @@ def defaults(ticket, automatic=False, recipient_role=''):
             'using the button below.')
 
 
-def layout(subject, greeting, message, sender, button='', url='', help_line='', no_link_line='', buttons=(), body_html=''):
+def layout(subject, greeting, message, sender, button='', url='', help_line='', no_link_line='', buttons=(), body_html='',
+           signature=None):
     """(text, html) in the college style: heading, greeting, message paragraphs, buttons, sign-off.
 
     ``button``/``url`` is the usual single call to action; ``buttons`` lists several (a survey's score links).
     ``body_html`` replaces the message paragraphs in the HTML version: markup already checked and styled by the
     caller (event_emails.styled); ``message`` is still the plain-text version.
+    ``signature`` is (text, html) replacing the "Kind regards" sign-off (email_signature for Events' emails).
     """
     sender = sender or 'KBC Learner Support'
     buttons = list(buttons) or ([(button, url)] if url else [])
@@ -126,8 +128,11 @@ def layout(subject, greeting, message, sender, button='', url='', help_line='', 
     else:
         link_text = no_link_line
         action = f'<p style="{TEXT_STYLE}">{escape(no_link_line)}</p>' if no_link_line else ''
-    text = '\n\n'.join(part for part in (f'Hello {greeting},', message, link_text,
-                                         f'Kind regards,\n{sender}\nKent Business College') if part)
+    sign_text, sign_html = signature or (
+        f'Kind regards,\n{sender}\nKent Business College',
+        f'<p style="margin:24px 0 0;color:#4C4C4C;font-size:15px;line-height:1.6">Kind regards,<br>{escape(sender)}'
+        '<br>Kent Business College</p>')
+    text = '\n\n'.join(part for part in (f'Hello {greeting},', message, link_text, sign_text) if part)
     paragraphs = body_html or ''.join(f'<p style="{TEXT_STYLE}">{escape(part).replace(chr(10), "<br>")}</p>'
                                       for part in message.split('\n\n') if part.strip())
     html = ('<!doctype html><html><body style="margin:0;padding:24px 0;background:#F9F4EC;font-family:Arial,sans-serif">'
@@ -136,8 +141,7 @@ def layout(subject, greeting, message, sender, button='', url='', help_line='', 
             f'<img src="{LOGO}" alt="Kent Business College" width="180">'
             f'<h2 style="margin:24px 0 16px;color:#241453;font-size:20px">{escape(subject)}</h2>'
             f'<p style="{TEXT_STYLE}">Hello {escape(greeting)},</p>' + paragraphs + action
-            + f'<p style="margin:24px 0 0;color:#4C4C4C;font-size:15px;line-height:1.6">Kind regards,<br>{escape(sender)}'
-            '<br>Kent Business College</p></td></tr></table></body></html>')
+            + sign_html + '</td></tr></table></body></html>')
     return text, html
 
 

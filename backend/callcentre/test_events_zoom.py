@@ -1,5 +1,6 @@
 """Event attendance from Zoom (events_zoom.py, events_hub.zoom_attendance): finding the event's occurrence of the
 meeting, reading every page of its participant report, and Zoom's refusals turned into safe messages."""
+import base64
 import os
 from unittest import mock
 
@@ -215,6 +216,24 @@ class RecordingEmailTests(SimpleTestCase):
         self.assertIn('<h3 style=', html)
         self.assertIn('<a href="https://sign.example.test/a?x=1&amp;y=2" target="_blank" rel="noopener noreferrer" style="color:#241453">here</a>', html)
         self.assertIn('background:#241453', html)
+
+    @override_settings(CALLCENTRE_EVENTS_SIGNATURE_BOOKING_URL='https://book.example.test/s/1')
+    def test_signed_by_sarah_with_the_three_logos_inside_the_email(self):
+        with self.live(), mock.patch.object(event_emails.mailer, 'send') as send:
+            event_emails.send_all([COPY])
+        html = send.call_args.args[2]
+        self.assertNotIn('Kind regards', html)
+        for part in ('<strong>Best Regards,</strong>', 'Sarah Smith', 'Business Developer', '+441622958772 or +441622958955',
+                     'Gidds Pond Way', 'href="https://book.example.test/s/1"', 'www.kentbusinesscollege.com'):
+            self.assertIn(part, html)
+        attachments = send.call_args.kwargs['attachments']
+        self.assertEqual(len(attachments), 3)
+        for attachment in attachments:
+            self.assertTrue(attachment['isInline'])
+            self.assertIn(f'src="cid:{attachment["contentId"]}"', html)
+            self.assertTrue(base64.b64decode(attachment['contentBytes']).startswith(b'\x89PNG'))
+        text, _ = event_emails.render(event_emails._valid(COPY))
+        self.assertIn('Best Regards,\nSarah Smith', text)
 
     def test_a_templated_copy_with_other_markup_is_not_sent(self):
         bad = ['<p onclick="x">Hi</p>', '<script>alert(1)</script>', '<p><a href="http://plain.test">x</a></p>',
