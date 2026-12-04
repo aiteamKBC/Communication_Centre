@@ -107,10 +107,12 @@ def defaults(ticket, automatic=False, recipient_role=''):
             'using the button below.')
 
 
-def layout(subject, greeting, message, sender, button='', url='', help_line='', no_link_line='', buttons=()):
+def layout(subject, greeting, message, sender, button='', url='', help_line='', no_link_line='', buttons=(), body_html=''):
     """(text, html) in the college style: heading, greeting, message paragraphs, buttons, sign-off.
 
     ``button``/``url`` is the usual single call to action; ``buttons`` lists several (a survey's score links).
+    ``body_html`` replaces the message paragraphs in the HTML version: markup already checked and styled by the
+    caller (event_emails.styled); ``message`` is still the plain-text version.
     """
     sender = sender or 'KBC Learner Support'
     buttons = list(buttons) or ([(button, url)] if url else [])
@@ -126,8 +128,8 @@ def layout(subject, greeting, message, sender, button='', url='', help_line='', 
         action = f'<p style="{TEXT_STYLE}">{escape(no_link_line)}</p>' if no_link_line else ''
     text = '\n\n'.join(part for part in (f'Hello {greeting},', message, link_text,
                                          f'Kind regards,\n{sender}\nKent Business College') if part)
-    paragraphs = ''.join(f'<p style="{TEXT_STYLE}">{escape(part).replace(chr(10), "<br>")}</p>'
-                         for part in message.split('\n\n') if part.strip())
+    paragraphs = body_html or ''.join(f'<p style="{TEXT_STYLE}">{escape(part).replace(chr(10), "<br>")}</p>'
+                                      for part in message.split('\n\n') if part.strip())
     html = ('<!doctype html><html><body style="margin:0;padding:24px 0;background:#F9F4EC;font-family:Arial,sans-serif">'
             '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;margin:auto;'
             'background:#ffffff;border-radius:8px"><tr><td style="padding:30px">'

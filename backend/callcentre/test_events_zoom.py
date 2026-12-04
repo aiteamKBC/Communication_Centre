@@ -178,6 +178,28 @@ class RecordingEmailTests(SimpleTestCase):
         self.assertEqual([(item['id'], item['status']) for item in results], [('c1', 'failed'), ('c2', 'sent'), ('c3', 'failed')])
         self.assertIn('Sent Items', results[0]['detail'])
 
+    def test_a_templated_copy_is_sent_with_its_own_body_in_the_college_style(self):
+        body = ('<p>Thank you for attending &amp; more.</p><p class="button"><a href="https://zoom.us/rec/share/abc">Watch the recording</a></p>'
+                '<p class="note">Passcode: x1</p><h3>Steps</h3><ol><li><strong>Sign</strong> <a href="https://sign.example.test/a?x=1&amp;y=2">here</a></li></ol>')
+        copy = {**COPY, 'html': body, 'first_name': 'Camille', 'message': 'Thank you for attending & more.'}
+        with self.live(), mock.patch.object(event_emails.mailer, 'send') as send:
+            self.assertEqual(event_emails.send_all([copy])[0]['status'], 'sent')
+        html = send.call_args.args[2]
+        self.assertIn('Hello Camille,', html)
+        self.assertEqual(html.count('Watch the recording'), 1)
+        self.assertIn('<h3 style=', html)
+        self.assertIn('<a href="https://sign.example.test/a?x=1&amp;y=2" target="_blank" rel="noopener noreferrer" style="color:#241453">here</a>', html)
+        self.assertIn('background:#241453', html)
+
+    def test_a_templated_copy_with_other_markup_is_not_sent(self):
+        bad = ['<p onclick="x">Hi</p>', '<script>alert(1)</script>', '<p><a href="http://plain.test">x</a></p>',
+               '<p><img src="https://x.test/a.png"></p>', '<p>a > b</p>']
+        with self.live(), mock.patch.object(event_emails.mailer, 'send') as send:
+            results = event_emails.send_all([{**COPY, 'id': f'c{index}', 'html': html} for index, html in enumerate(bad)])
+        send.assert_not_called()
+        self.assertEqual([item['status'] for item in results], ['failed'] * len(bad))
+        self.assertIn('formatting', results[0]['detail'])
+
     @override_settings(EVENTS_API_URL='https://events.example.test', EVENTS_INTEGRATION_KEY='key')
     def test_sync_sends_queued_copies_and_posts_the_results(self):
         sync = {'agents_synced': 0, 'dials': [], 'recording_emails': [COPY]}
