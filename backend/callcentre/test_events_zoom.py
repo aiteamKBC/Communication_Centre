@@ -1,5 +1,6 @@
 """Event attendance from Zoom (events_zoom.py, events_hub.zoom_attendance): finding the event's occurrence of the
 meeting, reading every page of its participant report, and Zoom's refusals turned into safe messages."""
+import os
 from unittest import mock
 
 from django.test import SimpleTestCase, override_settings
@@ -144,6 +145,8 @@ class HubTests(SimpleTestCase):
         self.assertNotIn('meetings', summary)
 
 
+EVENTS_MAIL = ('CALLCENTRE_EVENTS_MAIL_TENANT_ID', 'CALLCENTRE_EVENTS_MAIL_CLIENT_ID', 'CALLCENTRE_EVENTS_MAIL_CLIENT_SECRET')
+
 COPY = {'id': 'c1', 'address': 'Came@Example.test', 'name': 'Came Along', 'subject': 'Recording: Project Control',
         'message': 'Thank you for booking.\n\nThe recording is ready.', 'recording_url': 'https://us06web.zoom.us/rec/share/abc',
         'passcode': 'x1', 'event_name': 'Project Control'}
@@ -177,6 +180,28 @@ class RecordingEmailTests(SimpleTestCase):
             results = event_emails.send_all([COPY, {**COPY, 'id': 'c2'}, {**COPY, 'id': 'c3', 'recording_url': 'http://insecure'}, 'junk'])
         self.assertEqual([(item['id'], item['status']) for item in results], [('c1', 'failed'), ('c2', 'sent'), ('c3', 'failed')])
         self.assertIn('Sent Items', results[0]['detail'])
+
+    @override_settings(CALLCENTRE_MAIL_SENDER='no-reply@example.test', CALLCENTRE_EVENTS_MAIL_SENDER='')
+    def test_sent_from_the_usual_mailbox_until_the_events_mailbox_is_set_up(self):
+        with self.live(), mock.patch.dict(os.environ, {}, clear=False), mock.patch.object(event_emails.mailer, 'send') as send:
+            for name in EVENTS_MAIL:
+                os.environ.pop(name, None)
+            event_emails.send_all([COPY])
+        self.assertEqual((send.call_args.kwargs['profile'], send.call_args.kwargs['mailbox']), ('mail', 'no-reply@example.test'))
+
+    @override_settings(CALLCENTRE_EVENTS_MAIL_SENDER='office@example.test')
+    def test_sent_from_the_events_mailbox_through_its_own_app(self):
+        app = {name: 'x' for name in EVENTS_MAIL}
+        with self.live(), mock.patch.dict(os.environ, app), mock.patch.object(event_emails.mailer, 'send') as send:
+            self.assertEqual(event_emails.send_all([COPY])[0]['status'], 'sent')
+        self.assertEqual((send.call_args.kwargs['profile'], send.call_args.kwargs['mailbox']), ('events_mail', 'office@example.test'))
+        # Only partly set up: nothing is sent from the wrong mailbox.
+        partial = {**app, 'CALLCENTRE_EVENTS_MAIL_CLIENT_SECRET': ''}
+        with self.live(), mock.patch.dict(os.environ, partial), mock.patch.object(event_emails.mailer, 'send') as send:
+            result = event_emails.send_all([COPY])[0]
+        send.assert_not_called()
+        self.assertEqual(result['status'], 'failed')
+        self.assertIn('CALLCENTRE_EVENTS_MAIL_CLIENT_SECRET', result['detail'])
 
     def test_a_templated_copy_is_sent_with_its_own_body_in_the_college_style(self):
         body = ('<p>Thank you for attending &amp; more.</p><p class="button"><a href="https://zoom.us/rec/share/abc">Watch the recording</a></p>'

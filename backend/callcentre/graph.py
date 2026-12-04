@@ -33,6 +33,9 @@ PROFILES = {
     # OnlineMeetingArtifact.Read.All and OnlineMeetingRecording.Read.All, which the calendar app lacks.
     'teams': {'tenant_id': ('CALLCENTRE_TEAMS_TENANT_ID',), 'client_id': ('CALLCENTRE_TEAMS_CLIENT_ID',),
               'client_secret': ('CALLCENTRE_TEAMS_CLIENT_SECRET',)},
+    # Events' recording emails, when they go out from their own mailbox (mailer.events_route); unset, they use 'mail'.
+    'events_mail': {'tenant_id': ('CALLCENTRE_EVENTS_MAIL_TENANT_ID',), 'client_id': ('CALLCENTRE_EVENTS_MAIL_CLIENT_ID',),
+                    'client_secret': ('CALLCENTRE_EVENTS_MAIL_CLIENT_SECRET',)},
 }
 
 _lock = threading.Lock()

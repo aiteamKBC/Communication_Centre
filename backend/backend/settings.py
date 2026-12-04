@@ -307,6 +307,9 @@ CALLCENTRE_CONFIRMED_TEST_IDENTIFIERS = [
 # Email goes out through Microsoft 365 as the no-reply mailbox (callcentre/mailer.py). The app registration is
 # CALLCENTRE_MAIL_TENANT_ID / CALLCENTRE_MAIL_CLIENT_ID / CALLCENTRE_MAIL_CLIENT_SECRET, read from .env.
 CALLCENTRE_MAIL_SENDER = os.getenv('CALLCENTRE_MAIL_SENDER', 'no-reply@kentbusinesscollege.com').strip()
+# Events' recording emails can go out from another mailbox (e.g. the office one) through its own app registration:
+# CALLCENTRE_EVENTS_MAIL_TENANT_ID / _CLIENT_ID / _CLIENT_SECRET plus this sender. Unset, they use the mailbox above.
+CALLCENTRE_EVENTS_MAIL_SENDER = os.getenv('CALLCENTRE_EVENTS_MAIL_SENDER', '').strip()
 # Review outcomes (callcentre/review_outcomes.py): Teams attendance of review meetings, read with the app registration
 # CALLCENTRE_TEAMS_TENANT_ID / CALLCENTRE_TEAMS_CLIENT_ID / CALLCENTRE_TEAMS_CLIENT_SECRET (off while unset). Someone in
 # a review whose email is not on these domains and is not the learner counts as a guest (often the learner, renamed).

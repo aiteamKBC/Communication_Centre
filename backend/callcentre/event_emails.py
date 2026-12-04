@@ -1,6 +1,7 @@
 """Recording emails for the Events hub: the copies a director queued in Events ("Email the recording"), sent from
-this server's Microsoft 365 mailbox (CALLCENTRE_MAIL_SENDER, see mailer.py) in the college email template
-(booking_email.layout).
+this server's Microsoft 365 mailbox in the college email template (booking_email.layout): CALLCENTRE_EVENTS_MAIL_SENDER
+through its own app when the CALLCENTRE_EVENTS_MAIL_* settings are set, otherwise CALLCENTRE_MAIL_SENDER (see
+mailer.events_route).
 
 Events lists the queued copies in each sync response (``recording_emails``); ``send_all`` sends each one and returns
 its result for Events' ``integration/recording-emails/``: ``sent``; ``failed`` with the reason; or ``dry_run`` while
@@ -92,6 +93,12 @@ def send_all(raw):
     if not isinstance(raw, list) or not raw:
         return []
     live = email_settings.current()['email_mode'] == 'live'
+    route, route_error = ('mail', ''), ''
+    if live:
+        try:
+            route = mailer.events_route()
+        except mailer.MailError as exc:
+            route_error = str(exc)
     results = []
     for item in raw:
         copy = _valid(item)
@@ -105,9 +112,12 @@ def send_all(raw):
             results.append({'id': copy['id'], 'status': 'dry_run',
                             'detail': 'Email sending is in dry run on the Communication Centre: recorded, not sent.'})
             continue
+        if route_error:
+            results.append({'id': copy['id'], 'status': 'failed', 'detail': route_error[:500]})
+            continue
         _, html = render(copy)
         try:
-            mailer.send(copy['address'], copy['subject'], html, sender_name=SENDER_NAME)
+            mailer.send(copy['address'], copy['subject'], html, sender_name=SENDER_NAME, profile=route[0], mailbox=route[1])
         except mailer.MailError as exc:
             detail = ('Microsoft 365 did not confirm the email; check the mailbox’s Sent Items before sending again.'
                       if exc.uncertain else str(exc))
