@@ -25,7 +25,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import attendance_edits, booking_links, delegation, do_not_call, phone_numbers, email_settings, employer_desk, mailer, zoom_accounts, zoom_lines
+from . import attendance_edits, booking_links, delegation, do_not_call, phone_numbers, email_settings, employer_desk, event_emails, mailer, zoom_accounts, zoom_lines
 from .access import is_director
 from .allocation import owners
 from .call_scope import system_calls
@@ -285,14 +285,36 @@ def settings_view(request):
                                        request.user.get_username(), mailer.configured())
         return JsonResponse({'ok': True, 'revision': revision})
     values, revision, set_up = email_settings.stored()
+    try:
+        profile, events_sender = mailer.events_route()
+        events = {'sender': events_sender, 'gmail': profile == 'gmail', 'problem': ''}
+    except mailer.MailError as exc:
+        events = {'sender': '', 'gmail': False, 'problem': str(exc)}
     return JsonResponse({
         'values': values, 'defaults': email_settings.defaults(), 'revision': revision, 'set_up': set_up,
         'not_set_up': '' if set_up else email_settings.NOT_SET_UP,
         'reminder_types': [{'key': key, 'label': label} for key, label in email_settings.REMINDER_TYPES.items()],
         'sending': {'configured': mailer.configured(), 'sender': mailer.sender(), 'missing': mailer.missing(),
                     'live_allowed': settings.CALLCENTRE_EMAIL_LIVE_ALLOWED},
+        'events_sending': events,
         'history': email_settings.history(),
     })
+
+
+@authenticated
+@require_POST
+@csrf_protect
+def events_test_email(request):
+    """Settings tab: send one sample Events recording email to the address the director typed (event_emails.send_test),
+    whatever the sending mode, to check the Events mailbox works."""
+    require_manager(request.user)
+    try:
+        mailbox = event_emails.send_test(body(request).get('address'))
+    except mailer.MailError as exc:
+        detail = ('The mail service did not confirm the email; check the sending mailbox’s Sent folder before trying again.'
+                  if exc.uncertain else str(exc))
+        return JsonResponse({'detail': detail}, status=502)
+    return JsonResponse({'ok': True, 'sender': mailbox})
 
 
 @authenticated

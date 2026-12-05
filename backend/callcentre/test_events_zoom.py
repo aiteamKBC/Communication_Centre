@@ -1,12 +1,15 @@
 """Event attendance from Zoom (events_zoom.py, events_hub.zoom_attendance): finding the event's occurrence of the
 meeting, reading every page of its participant report, and Zoom's refusals turned into safe messages."""
 import base64
+import email
+from email import policy
+import json
 import os
 from unittest import mock
 
 from django.test import SimpleTestCase, override_settings
 
-from . import event_emails, events_hub, events_zoom
+from . import email_signature, event_emails, events_hub, events_zoom, gmail, mailer
 from .zoom_phone import ZoomError
 
 MEETING = {'event_id': 'e1', 'meeting_id': '82574156051', 'start_at': '2026-11-26T13:00:00+00:00', 'end_at': '2026-11-26T15:00:00+00:00'}
@@ -146,7 +149,7 @@ class HubTests(SimpleTestCase):
         self.assertNotIn('meetings', summary)
 
 
-EVENTS_MAIL = ('CALLCENTRE_EVENTS_MAIL_TENANT_ID', 'CALLCENTRE_EVENTS_MAIL_CLIENT_ID', 'CALLCENTRE_EVENTS_MAIL_CLIENT_SECRET')
+EVENTS_MAIL = ('CALLCENTRE_EVENTS_MAIL_CLIENT_ID', 'CALLCENTRE_EVENTS_MAIL_CLIENT_SECRET', 'CALLCENTRE_EVENTS_MAIL_REFRESH_TOKEN')
 
 COPY = {'id': 'c1', 'address': 'Came@Example.test', 'name': 'Came Along', 'subject': 'Recording: Project Control',
         'message': 'Thank you for booking.\n\nThe recording is ready.', 'recording_url': 'https://us06web.zoom.us/rec/share/abc',
@@ -191,11 +194,11 @@ class RecordingEmailTests(SimpleTestCase):
         self.assertEqual((send.call_args.kwargs['profile'], send.call_args.kwargs['mailbox']), ('mail', 'no-reply@example.test'))
 
     @override_settings(CALLCENTRE_EVENTS_MAIL_SENDER='office@example.test')
-    def test_sent_from_the_events_mailbox_through_its_own_app(self):
+    def test_sent_from_the_events_mailbox_through_gmail(self):
         app = {name: 'x' for name in EVENTS_MAIL}
         with self.live(), mock.patch.dict(os.environ, app), mock.patch.object(event_emails.mailer, 'send') as send:
             self.assertEqual(event_emails.send_all([COPY])[0]['status'], 'sent')
-        self.assertEqual((send.call_args.kwargs['profile'], send.call_args.kwargs['mailbox']), ('events_mail', 'office@example.test'))
+        self.assertEqual((send.call_args.kwargs['profile'], send.call_args.kwargs['mailbox']), ('gmail', 'office@example.test'))
         # Only partly set up: nothing is sent from the wrong mailbox.
         partial = {**app, 'CALLCENTRE_EVENTS_MAIL_CLIENT_SECRET': ''}
         with self.live(), mock.patch.dict(os.environ, partial), mock.patch.object(event_emails.mailer, 'send') as send:
@@ -253,3 +256,96 @@ class RecordingEmailTests(SimpleTestCase):
         args, kwargs = send.call_args
         self.assertEqual(args[:2], ('POST', '/api/v1/integration/recording-emails/'))
         self.assertEqual(kwargs['json'], {'results': [{'id': 'c1', 'status': 'sent'}]})
+
+
+class GmailTests(SimpleTestCase):
+    """The Events mailbox on Google Workspace (gmail.py): the message Gmail receives and its refusals."""
+
+    APP = {name: 'x' for name in EVENTS_MAIL}
+
+    def setUp(self):
+        gmail._tokens.clear()
+
+    def test_the_message_holds_the_html_and_the_logos_it_shows(self):
+        raw = gmail.mime('office@example.test', 'Kent Business College Events', 'learner@example.test', 'Hi',
+                         '<p>Hello</p><img src="cid:kbc-crest">', email_signature.attachments())
+        message = email.message_from_bytes(raw, policy=policy.default)
+        self.assertEqual(message['From'], 'Kent Business College Events <office@example.test>')
+        self.assertIn('<p>Hello</p>', message.get_body(('html',)).get_content())
+        images = [part for part in message.walk() if part.get_content_maintype() == 'image']
+        self.assertEqual(sorted(part['Content-ID'] for part in images),
+                         ['<cim-apprenticeship-provider>', '<kbc-crest>', '<pmi-training-partner>'])
+        self.assertTrue(images[0].get_content().startswith(b'\x89PNG'))
+
+    def test_sent_as_the_mailbox_with_a_fresh_access_token(self):
+        token = mock.Mock(status_code=200, json=lambda: {'access_token': 'at', 'expires_in': 3600})
+        sent = mock.Mock(status_code=200)
+        with mock.patch.dict(os.environ, self.APP), mock.patch.object(gmail.requests, 'post', side_effect=[token, sent]) as post:
+            mailer.send('learner@example.test', 'Hi', '<p>x</p>', profile='gmail', mailbox='office@example.test')
+        self.assertEqual(post.call_args_list[0].kwargs['data']['grant_type'], 'refresh_token')
+        self.assertEqual(post.call_args.args[0], gmail.SEND_URL)
+        self.assertEqual(post.call_args.kwargs['headers']['Authorization'], 'Bearer at')
+        self.assertIn(b'To: learner@example.test', base64.urlsafe_b64decode(post.call_args.kwargs['json']['raw']))
+
+    def test_a_revoked_sign_in_says_how_to_fix_it_and_is_not_uncertain(self):
+        refused = mock.Mock(status_code=400, json=lambda: {'error': 'invalid_grant'})
+        with mock.patch.dict(os.environ, self.APP), mock.patch.object(gmail.requests, 'post', return_value=refused), \
+                self.assertRaises(mailer.MailError) as caught:
+            mailer.send('learner@example.test', 'Hi', '<p>x</p>', profile='gmail', mailbox='office@example.test')
+        self.assertIn('events_gmail_token', str(caught.exception))
+        self.assertFalse(caught.exception.uncertain)
+
+    def test_a_dropped_send_is_uncertain(self):
+        token = mock.Mock(status_code=200, json=lambda: {'access_token': 'at', 'expires_in': 3600})
+        with mock.patch.dict(os.environ, self.APP), \
+                mock.patch.object(gmail.requests, 'post', side_effect=[token, gmail.requests.Timeout()]), \
+                self.assertRaises(mailer.MailError) as caught:
+            mailer.send('learner@example.test', 'Hi', '<p>x</p>', profile='gmail', mailbox='office@example.test')
+        self.assertTrue(caught.exception.uncertain)
+
+
+class TestEmailTests(SimpleTestCase):
+    """Settings tab: a director sends one sample recording email to a typed address (event_emails.send_test)."""
+
+    def post(self, account, payload):
+        from django.test import RequestFactory
+        from . import manage_views
+        request = RequestFactory().post('/', json.dumps(payload), content_type='application/json')
+        request._dont_enforce_csrf_checks = True
+        request.user = account
+        return manage_views.events_test_email(request)
+
+    @override_settings(CALLCENTRE_EVENTS_MAIL_SENDER='office@example.test')
+    def test_sends_the_sample_from_the_events_mailbox_even_in_dry_run(self):
+        app = {name: 'x' for name in EVENTS_MAIL}
+        dry_run = mock.patch.object(event_emails.email_settings, 'current', return_value={'email_mode': 'dry_run'})
+        with dry_run, mock.patch.dict(os.environ, app), mock.patch.object(event_emails.mailer, 'send') as send:
+            self.assertEqual(event_emails.send_test(' Tester@Example.test '), 'office@example.test')
+        args, kwargs = send.call_args
+        self.assertEqual(args[:2], ('tester@example.test', 'Test: event recording email'))
+        self.assertIn('Watch the recording', args[2])
+        self.assertIn('Passcode: TEST-1234', args[2])
+        self.assertEqual((kwargs['profile'], kwargs['mailbox'], kwargs['sender_name']),
+                         ('gmail', 'office@example.test', 'Kent Business College Events'))
+        self.assertTrue(kwargs['attachments'])
+
+    def test_a_bad_address_is_refused_before_sending(self):
+        with mock.patch.object(event_emails.mailer, 'send') as send:
+            for address in ('', 'not-an-email', None):
+                with self.assertRaises(ValueError):
+                    event_emails.send_test(address)
+        send.assert_not_called()
+
+    def test_only_directors_and_failures_come_back_as_messages(self):
+        from .test_events_hub import AGENT_GROUP, DIRECTOR_GROUP, user
+        with mock.patch.object(event_emails.mailer, 'send') as send:
+            self.assertEqual(self.post(user(AGENT_GROUP), {'address': 'a@example.test'}).status_code, 403)
+            self.assertEqual(self.post(user(DIRECTOR_GROUP), {'address': 'nope'}).status_code, 400)
+        send.assert_not_called()
+        with mock.patch.object(event_emails, 'send_test', return_value='office@example.test'):
+            reply = self.post(user(DIRECTOR_GROUP), {'address': 'a@example.test'})
+        self.assertEqual((reply.status_code, json.loads(reply.content)['sender']), (200, 'office@example.test'))
+        refused = mailer.MailError('Gmail refused the email (403 PERMISSION_DENIED).')
+        with mock.patch.object(event_emails, 'send_test', side_effect=refused):
+            reply = self.post(user(DIRECTOR_GROUP), {'address': 'a@example.test'})
+        self.assertEqual((reply.status_code, json.loads(reply.content)['detail']), (502, str(refused)))

@@ -307,8 +307,9 @@ CALLCENTRE_CONFIRMED_TEST_IDENTIFIERS = [
 # Email goes out through Microsoft 365 as the no-reply mailbox (callcentre/mailer.py). The app registration is
 # CALLCENTRE_MAIL_TENANT_ID / CALLCENTRE_MAIL_CLIENT_ID / CALLCENTRE_MAIL_CLIENT_SECRET, read from .env.
 CALLCENTRE_MAIL_SENDER = os.getenv('CALLCENTRE_MAIL_SENDER', 'no-reply@kentbusinesscollege.com').strip()
-# Events' recording emails can go out from another mailbox (e.g. the office one) through its own app registration:
-# CALLCENTRE_EVENTS_MAIL_TENANT_ID / _CLIENT_ID / _CLIENT_SECRET plus this sender. Unset, they use the mailbox above.
+# Events' recording emails can go out from a Google Workspace mailbox (e.g. the office one) through the Gmail API:
+# CALLCENTRE_EVENTS_MAIL_CLIENT_ID / _CLIENT_SECRET / _REFRESH_TOKEN plus this sender (callcentre/gmail.py).
+# Unset, they use the mailbox above.
 CALLCENTRE_EVENTS_MAIL_SENDER = os.getenv('CALLCENTRE_EVENTS_MAIL_SENDER', '').strip()
 # Links in the signature of Events' recording emails (callcentre/email_signature.py).
 CALLCENTRE_EVENTS_SIGNATURE_BOOKING_URL = os.getenv('CALLCENTRE_EVENTS_SIGNATURE_BOOKING_URL', '').strip()

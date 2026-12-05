@@ -5,13 +5,13 @@ The app registration is ``CALLCENTRE_MAIL_TENANT_ID`` / ``CALLCENTRE_MAIL_CLIENT
 *application* permission ``Mail.Send`` with admin consent, ideally limited to that one mailbox by an application
 access policy. This is the same method the LMS uses for its invitations (``login/email_azure.py``).
 
-Events' recording emails can go out from another mailbox through its own app registration (``events_route``):
-``CALLCENTRE_EVENTS_MAIL_TENANT_ID`` / ``_CLIENT_ID`` / ``_CLIENT_SECRET`` (Graph profile ``events_mail``), sending as
-``CALLCENTRE_EVENTS_MAIL_SENDER``. While none of the four is set they use the mailbox above.
+Events' recording emails can go out from a Google Workspace mailbox instead (``events_route``, gmail.py):
+``CALLCENTRE_EVENTS_MAIL_CLIENT_ID`` / ``_CLIENT_SECRET`` / ``_REFRESH_TOKEN`` (a Google OAuth client and the mailbox's
+consent), sending as ``CALLCENTRE_EVENTS_MAIL_SENDER``. While none of the four is set they use the mailbox above.
 """
 from django.conf import settings
 
-from . import graph
+from . import gmail, graph
 
 SENDER_NAME = 'KBC Learner Support'
 
@@ -38,27 +38,32 @@ def configured():
 
 
 def events_route():
-    """(Graph profile, mailbox) for Events' recording emails: their own app and mailbox when all four
+    """(profile, mailbox) for Events' recording emails: 'gmail' and their own mailbox when all four
     CALLCENTRE_EVENTS_MAIL_* settings are set, the usual ones when none is. Raises MailError when only some are."""
     events_sender = str(getattr(settings, 'CALLCENTRE_EVENTS_MAIL_SENDER', '') or '').strip()
-    unset = graph.missing('events_mail') + ([] if events_sender else ['CALLCENTRE_EVENTS_MAIL_SENDER'])
+    unset = gmail.missing() + ([] if events_sender else ['CALLCENTRE_EVENTS_MAIL_SENDER'])
     if len(unset) == 4:
         return 'mail', sender()
     if unset:
         raise MailError(f'Event email sending is only partly set up: set {", ".join(unset)}.')
-    return 'events_mail', events_sender
+    return 'gmail', events_sender
 
 
 def send(to, subject, html, cc=(), sender_name=SENDER_NAME, profile='mail', mailbox=None, attachments=()):
     """Send one HTML message; a copy is kept in the sending mailbox's Sent Items. Raises MailError.
-    ``profile``/``mailbox`` send through another app registration and mailbox (see ``events_route``).
+    ``profile``/``mailbox`` send from another mailbox: 'gmail' through gmail.py (see ``events_route``).
     ``attachments`` are Graph fileAttachment dicts (inline images referenced as ``cid:``)."""
-    if profile == 'mail':
-        if not configured():
-            raise MailError(f'Email sending is not configured: {", ".join(missing())}.')
-        mailbox = sender()
-    elif not mailbox or not graph.configured(profile):
-        raise MailError(f'Email sending is not configured: {", ".join(graph.missing(profile)) or "the sender mailbox"}.')
+    if profile == 'gmail':
+        if not mailbox:
+            raise MailError('Email sending is not configured: CALLCENTRE_EVENTS_MAIL_SENDER.')
+        try:
+            gmail.send(mailbox, sender_name, to, subject, html, attachments)
+        except gmail.GmailError as exc:
+            raise MailError(str(exc), uncertain=exc.uncertain) from exc
+        return
+    if not configured():
+        raise MailError(f'Email sending is not configured: {", ".join(missing())}.')
+    mailbox = sender()
     message = {
         'subject': subject,
         'body': {'contentType': 'HTML', 'content': html},
@@ -70,7 +75,7 @@ def send(to, subject, html, cc=(), sender_name=SENDER_NAME, profile='mail', mail
         message['attachments'] = list(attachments)
     try:
         graph.request('POST', f'{graph.user_path(mailbox)}/sendMail', {'message': message, 'saveToSentItems': True},
-                      profile=profile)
+                      profile='mail')
     except graph.GraphError as exc:
         # An HTTP refusal is a definite failure; no status means the request may or may not have reached Microsoft.
         raise MailError(str(exc), uncertain=exc.status is None) from exc

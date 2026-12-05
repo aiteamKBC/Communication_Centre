@@ -12,6 +12,7 @@ type Data = {
   values: Values; defaults: Values; revision: number; set_up: boolean; not_set_up: string;
   reminder_types: { key: string; label: string }[];
   sending: { configured: boolean; sender: string; missing: string[]; live_allowed: boolean };
+  events_sending: { sender: string; gmail: boolean; problem: string };
   history: Change[];
 };
 
@@ -36,6 +37,49 @@ function changes(before: Values, after: Values, types: Map<string, string>) {
   return (Object.keys(LABELS) as (keyof Values)[])
     .filter(key => JSON.stringify(before[key]) !== JSON.stringify(after[key]))
     .map(key => `${LABELS[key]}: ${show(key, before[key], types)} → ${show(key, after[key], types)}`);
+}
+
+/** Sends one sample Events recording email to a typed address, from the mailbox Events' real ones use. */
+function EventsTestEmail({ csrf, sending }: { csrf: string; sending: Data['events_sending'] }) {
+  const [address, setAddress] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.trim());
+
+  async function send() {
+    if (!valid || busy) return;
+    setBusy(true);
+    setResult(null);
+    try {
+      const reply = await post<{ sender: string }>('settings/events-test-email/', csrf, { address: address.trim() });
+      setResult({ ok: true, text: `Test email sent to ${address.trim()} from ${reply.sender}.` });
+    } catch (failure) {
+      setResult({ ok: false, text: errorText(failure) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="ec-card">
+      <h2>Test the Events recording email</h2>
+      {sending.problem
+        ? <p className="ec-alert" role="alert">{sending.problem}</p>
+        : <p className="ec-muted">Sends one sample recording email (the college template, signature and a sample button) to the address you type, from {sending.sender}{sending.gmail ? ' through Gmail' : ''}. It is really sent, even while sending is set to record only.</p>}
+      <div className="ec-form">
+        <label>
+          Send the test to
+          <input type="email" value={address} placeholder="name@example.com" autoComplete="off"
+            onChange={event => { setAddress(event.target.value); setResult(null); }}
+            onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void send(); } }} />
+        </label>
+      </div>
+      <div className="ec-buttons">
+        <button type="button" disabled={!valid || busy || !!sending.problem} onClick={() => void send()}>{busy ? 'Sending…' : 'Send test email'}</button>
+      </div>
+      {result && <p className={result.ok ? 'ec-alert ec-success' : 'ec-alert'} role={result.ok ? 'status' : 'alert'}>{result.text}</p>}
+    </section>
+  );
 }
 
 const parseDays = (text: string) => text.split(',').map(part => part.trim()).filter(Boolean).map(Number);
@@ -120,6 +164,8 @@ export default function Settings({ csrf }: { csrf: string }) {
           <label className="ec-choice"><input type="radio" name="email-mode" checked={draft.email_mode === 'live'} disabled={!data.sending.configured || !data.sending.live_allowed} onChange={() => update({ email_mode: 'live' })} /> Send for real (live)</label>
         </fieldset>
       </section>
+
+      <EventsTestEmail csrf={csrf} sending={data.events_sending} />
 
       <section className="ec-card">
         <h2>Automatic reminders {!REMINDERS_AVAILABLE && <span className="ec-tag amber">Coming soon</span>}</h2>

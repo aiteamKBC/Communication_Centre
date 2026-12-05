@@ -1,7 +1,6 @@
 """Recording emails for the Events hub: the copies a director queued in Events ("Email the recording"), sent from
-this server's Microsoft 365 mailbox in the college email template (booking_email.layout): CALLCENTRE_EVENTS_MAIL_SENDER
-through its own app when the CALLCENTRE_EVENTS_MAIL_* settings are set, otherwise CALLCENTRE_MAIL_SENDER (see
-mailer.events_route).
+the college email template (booking_email.layout): from CALLCENTRE_EVENTS_MAIL_SENDER through Gmail when the
+CALLCENTRE_EVENTS_MAIL_* settings are set, otherwise from this server's Microsoft 365 mailbox (see mailer.events_route).
 
 Events lists the queued copies in each sync response (``recording_emails``); ``send_all`` sends each one and returns
 its result for Events' ``integration/recording-emails/``: ``sent``; ``failed`` with the reason; or ``dry_run`` while
@@ -89,6 +88,30 @@ def render(copy):
     help_line = f'Passcode: {copy["passcode"]}' if copy['passcode'] else ''
     return layout(copy['subject'], copy['first_name'], copy['message'], '', BUTTON, copy['url'], help_line,
                   signature=signature)
+
+
+TEST_COPY = {
+    'subject': 'Test: event recording email', 'first_name': 'there', 'passcode': 'TEST-1234', 'body_html': '',
+    'url': 'https://www.kentbusinesscollege.com',
+    'message': ('This is a test of the recording email Kent Business College Events sends after an event. '
+                'The button below stands in for the recording link.'),
+}
+
+
+def send_test(address):
+    """One sample recording email to ``address``, the way send_all sends a real copy (same mailbox, template and
+    signature) but whatever the sending mode: a director asked for it on the Settings tab.
+    Returns the mailbox it went from; raises ValueError (bad address) or mailer.MailError."""
+    address = str(address or '').strip().lower()
+    try:
+        validate_email(address)
+    except ValidationError:
+        raise ValueError('Enter a valid email address to send the test to.') from None
+    profile, mailbox = mailer.events_route()
+    _, html = render(TEST_COPY)
+    mailer.send(address, TEST_COPY['subject'], html, sender_name=SENDER_NAME, profile=profile, mailbox=mailbox,
+                attachments=email_signature.attachments())
+    return mailbox
 
 
 def send_all(raw):

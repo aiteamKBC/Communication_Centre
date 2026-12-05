@@ -49,6 +49,7 @@ urlpatterns = [
     path('allocations/', manage_views.allocations),
     path('coach-pages/', manage_views.coach_pages),
     path('settings/', manage_views.settings_view),
+    path('settings/events-test-email/', manage_views.events_test_email),
     path('employer-specialists/', manage_views.employer_specialists),
     path('do-not-call/', manage_views.do_not_call_view),
     path('phone-numbers/', manage_views.phone_numbers_view),
