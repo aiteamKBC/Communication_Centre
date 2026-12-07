@@ -170,7 +170,7 @@ class CoachAccessTests(SimpleTestCase):
             response = coach_views.coach_caught_up(request)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json.loads(response.content), {'learners': [], 'closed': 1})
-        mark.assert_called_once_with('sara@kbc.uk', 'Sara Coach', [4], '', 'coach')
+        mark.assert_called_once_with('sara@kbc.uk', 'Sara Coach', [4], '', 'coach', None)
         overview.assert_called_once_with('sara@kbc.uk', 'Sara Coach')
 
 
@@ -210,7 +210,7 @@ class DirectorCoachesTests(SimpleTestCase):
         with patch('callcentre.views.refused', return_value=None),                 patch('callcentre.coach_views.require_manager'),                 patch('callcentre.coach_views.coach_centre.coach_name', return_value='Sara Coach'),                 patch('callcentre.coach_views.coach_centre.mark_caught_up', return_value=1) as mark,                 patch('callcentre.coach_views.coach_centre.overview', return_value={'learners': []}) as overview:
             response = coach_views.coach_desk_caught_up(self.request(True, payload))
         self.assertEqual(response.status_code, 200)
-        mark.assert_called_once_with('sara@kbc.uk', 'Dee Rector', [4], '', 'director')
+        mark.assert_called_once_with('sara@kbc.uk', 'Dee Rector', [4], '', 'director', None)
         overview.assert_called_once_with('sara@kbc.uk', 'Sara Coach')
 
     def test_a_director_lifts_any_entry_on_the_coachs_learners(self):

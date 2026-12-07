@@ -4,6 +4,7 @@ import ErrorNotice from '../call-centre/engagement/ErrorNotice';
 import type { Problem } from '../call-centre/engagement/formErrors';
 import { appointmentTime, lectureDay, longDate, when } from '../call-centre/engagement/model';
 import { saveOnDesk } from './desk';
+import { EvidenceLink, EvidencePicker } from './Evidence';
 import type { CoachLearner, CoachOverview, DeskTarget, Lecture } from './types';
 
 /** Where the Engagement Centre is with a missed lecture, in words, and its tag colour. */
@@ -23,13 +24,14 @@ const lectureName = (lecture: Pick<Lecture, 'module' | 'missed_catch_up'>) =>
 
 /** The learner's open missed lectures: the coach (or a director on their desk) ticks those caught up in a catch-up
  * session with the coach. */
-export default function MissedLectures({ learner, target, coachName, onSaved }: {
-  learner: CoachLearner; target: DeskTarget; coachName: string; onSaved: (data: CoachOverview, message: string) => void;
+export default function MissedLectures({ learner, target, coachName, files, onSaved }: {
+  learner: CoachLearner; target: DeskTarget; coachName: string; files: boolean; onSaved: (data: CoachOverview, message: string) => void;
 }) {
   const withCoach = target.coach ? coachName : 'you';
   const [chosen, setChosen] = useState<Set<number>>(new Set());
   const [confirming, setConfirming] = useState(false);
   const [note, setNote] = useState('');
+  const [evidence, setEvidence] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>(null);
   const open = learner.lectures;
@@ -50,11 +52,12 @@ export default function MissedLectures({ learner, target, coachName, onSaved }: 
     setBusy(true);
     setProblem(null);
     try {
-      const data = await saveOnDesk<CoachOverview & { closed: number }>(target, 'caught-up', { ids: picked.map(lecture => lecture.id), note });
+      const data = await saveOnDesk<CoachOverview & { closed: number }>(target, 'caught-up', { ids: picked.map(lecture => lecture.id), note }, evidence);
       const { closed } = data;
       setConfirming(false);
       setChosen(new Set());
       setNote('');
+      setEvidence(null);
       onSaved(data, closed < picked.length
         ? `${closed} of ${picked.length} marked as caught up for ${learner.name || learner.email}; the others had already closed.`
         : `${closed} missed lecture${closed === 1 ? '' : 's'} marked as caught up for ${learner.name || learner.email}.`);
@@ -114,6 +117,7 @@ export default function MissedLectures({ learner, target, coachName, onSaved }: 
               <li key={item.id}>
                 <strong>{lectureDay(item.date)}</strong> · {lectureName({ module: item.module, missed_catch_up: false })}
                 <span className="ec-muted"> · {MARKED_BY[item.marked_by] || 'said by the learner on a call'} {when(item.marked_at)}</span>
+                {item.evidence && <> · <EvidenceLink director={!!target.coach} file={item.evidence} /></>}
               </li>
             ))}
           </ul>
@@ -133,6 +137,7 @@ export default function MissedLectures({ learner, target, coachName, onSaved }: 
           <textarea rows={2} maxLength={1000} value={note} onChange={event => setNote(event.target.value)}
             placeholder="For example: the catch-up session on Monday 3 Nov covered both lectures." />
         </label>
+        <EvidencePicker on={files} file={evidence} onChange={setEvidence} />
         <ErrorNotice problem={problem} />
         <div className="ec-buttons">
           <button type="button" className="primary" disabled={busy || !picked.length} onClick={() => void save()}>

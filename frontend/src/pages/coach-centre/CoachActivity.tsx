@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useCallCentre } from '../call-centre/api';
 import { appointmentTime, lectureDay, when } from '../call-centre/engagement/model';
+import { EvidenceLink } from './Evidence';
+import type { EvidenceFile } from './types';
 import './coach.css';
 
 type Entry = {
   id: number; coach_email: string; actor: string; actor_role: 'coach' | 'director'; action: string; action_label: string;
-  learner_email: string; learner_name: string; details: Record<string, string | number | null>; created_at: string;
+  learner_email: string; learner_name: string; details: Record<string, string | number | null> & { evidence?: EvidenceFile | null };
+  created_at: string;
 };
 
 const str = (value: unknown) => (value === null || value === undefined ? '' : String(value));
@@ -43,7 +46,7 @@ export default function CoachActivity({ coach, coaches }: { coach?: string; coac
       <h2 id="cc-log-title">{coach ? 'What was done on this desk' : 'Coach activity log'}</h2>
       <p className="ec-muted">
         Every missed lecture marked as caught up, authorised absence and do-not-call change made on a coach’s desk, by the coach
-        or by a director, newest first.
+        or by a director, newest first, with the evidence file attached to it, if any.
       </p>
       <div className="cc-log-filter">
         {!coach && coaches && (
@@ -73,7 +76,7 @@ export default function CoachActivity({ coach, coaches }: { coach?: string; coac
                     <td>{entry.actor}<small>{entry.actor_role === 'director' ? 'Director' : 'Coach'}</small></td>
                     <td>{entry.action_label}</td>
                     <td>{entry.learner_name || entry.learner_email}<small>{entry.learner_name ? entry.learner_email : ''}</small></td>
-                    <td>{detail(entry)}</td>
+                    <td>{detail(entry)}{entry.details.evidence && <div><EvidenceLink director file={entry.details.evidence} /></div>}</td>
                   </tr>
                 ))}
               </tbody>

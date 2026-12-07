@@ -36,6 +36,13 @@
 .cc .cc-log-filter { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-bottom: .75rem; }
 .cc .cc-log-filter select { width: auto; max-width: 22rem; }
 .cc .cc-log td small { display: block; }
+.cc .cc-evidence-pick { display: grid; gap: .3rem; }
+.cc .cc-evidence-pick > label { font-weight: 600; font-size: .9rem; }
+.cc .cc-evidence-pick input[type="file"] { padding: .35rem 0; border: 0; background: none; }
+.cc .cc-evidence-chosen { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; overflow-wrap: anywhere; }
+.cc .cc-evidence-error { color: var(--red, #b42318); }
+.cc .cc-evidence-link { white-space: nowrap; font-size: .875rem; }
+.cc .cc-evidence-link .ec-muted { font-size: .8rem; }
 @media (max-width: 860px) {
   .cc .ed-desk { grid-template-columns: 1fr; }
   .cc .cc-roster { max-height: 320px; }

@@ -770,6 +770,32 @@ class CoachLog(Retained):
         super().save(*args, **kwargs)
 
 
+class CoachEvidence(Retained):
+    """A file attached to an action on a coach's desk (coach_evidence.py), named in its coach log entry: append-only.
+    The file itself is in Azure Blob Storage (azure_blob.py): ``blob_name`` in ``container`` of ``storage_account``."""
+    coach_email = models.EmailField()
+    learner_email = models.EmailField(blank=True)
+    uploaded_by = models.CharField(max_length=255)
+    uploaded_role = models.CharField(max_length=10)
+    file_name = models.CharField(max_length=255)
+    content_type = models.CharField(max_length=120)
+    size = models.PositiveIntegerField()
+    sha256 = models.CharField(max_length=64)
+    storage_account = models.CharField(max_length=24)
+    container = models.CharField(max_length=63)
+    blob_name = models.CharField(max_length=1024)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'callcenter_coach_evidence'
+        managed = False
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError('Coach evidence is append-only.')
+        super().save(*args, **kwargs)
+
+
 class SatisfactionAI(Retained):
     """The AI's reading of one completed learner satisfaction review (satisfaction_insights.py).
     See docs/callcentre-port/satisfaction_insights.sql."""

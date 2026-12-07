@@ -14,6 +14,8 @@ For each learner the coach sees the missed lectures the Engagement Centre has op
   (``authorised_absence``): its missed-lecture case closes as soon as the register shows them absent.
 
 Everything done on a desk is kept in the coach log (``callcenter_coach_log``), which directors read on the Coaches tab.
+Each action can carry one file as evidence (coach_evidence.py, kept in Azure Blob Storage), optional: it is named in the log
+entry and shown, as a download, next to what it is evidence of.
 
 Directors see every coach (``coaches``, the Coaches tab) and can open any coach's desk: the same screen, where what they
 do is recorded as the director's (``role``).
@@ -26,7 +28,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from . import authorised_absence, do_not_call
+from . import authorised_absence, coach_evidence, do_not_call
 from .access import COACH_GROUP
 from .db import DB
 from .learners import test_emails
@@ -161,12 +163,26 @@ def lecture_json(ticket):
             'missed_catch_up': bool(data.get('catchup_no_show')), 'attempts': ticket.attempts, **lecture_state(ticket)}
 
 
+# The log entry's id of what each file is evidence of, by action.
+EVIDENCE_OF = {'caught_up': 'case_id', 'absence_added': 'absence_id', 'absence_cancelled': 'absence_id',
+               'do_not_call_added': 'entry_id'}
+
+
+def evidence_on_desk(email):
+    """{(action, the case, absence or do-not-call entry's id): file} of the files attached on the coach's desk."""
+    entries = (CoachLog.objects.filter(coach_email=email_key(email), action__in=list(EVIDENCE_OF),
+                                       details__has_key='evidence')
+               .exclude(details__evidence=None).values_list('action', 'details'))
+    return {(action, details.get(EVIDENCE_OF[action])): details['evidence'] for action, details in entries}
+
+
 def overview(email, display_name):
     people = cached_directory()
     mine, emails = coach_learners(email, people)
     lectures = {}
     for ticket in open_lectures(emails).order_by('overdue_since', 'pk'):
         lectures.setdefault(emails.get(email_key(ticket.learner_email)), []).append(lecture_json(ticket))
+    files = evidence_on_desk(email)
     caught_up = {}
     recent = (CaseTicket.objects.filter(source_type='attendance', learner_email__in=list(emails),
                                         resolution_option=CAUGHT_UP_WITH_COACH, resolved_at__gte=timezone.now() - RECENT)
@@ -174,10 +190,14 @@ def overview(email, display_name):
     for ticket in recent:
         caught_up.setdefault(emails.get(email_key(ticket.learner_email)), []).append({
             'id': ticket.pk, 'date': ticket.overdue_since, 'module': str((ticket.source_data or {}).get('module') or '').strip(),
-            'marked_at': ticket.resolved_at, 'marked_by': ticket.resolved_by})
+            'marked_at': ticket.resolved_at, 'marked_by': ticket.resolved_by,
+            'evidence': files.get(('caught_up', ticket.pk))})
     entries = do_not_call.current()
     on_list = {email_key(entry.learner_email): entry for entry in entries or []}
     absences = authorised_absence.recent(emails)
+    for absence in [item for items in (absences or {}).values() for item in items]:
+        absence['evidence'] = files.get(('absence_added', absence['id']))
+        absence['cancel_evidence'] = files.get(('absence_cancelled', absence['id']))
     coming, coming_error = {}, ''
     try:
         coming = authorised_absence.upcoming(mine, emails)
@@ -190,13 +210,16 @@ def overview(email, display_name):
         'complete': people.sources_complete,
         'do_not_call': {'set_up': entries is not None, 'not_set_up': '' if entries is not None else do_not_call.NOT_SET_UP,
                         'reasons': do_not_call.REASONS},
+        'evidence': {'set_up': coach_evidence.set_up(), 'not_set_up': coach_evidence.NOT_SET_UP},
         'absences': {'set_up': absences is not None, 'not_set_up': '' if absences is not None else authorised_absence.NOT_SET_UP,
                      'reasons': authorised_absence.REASONS, 'days': authorised_absence.WINDOW.days, 'error': coming_error},
         'learners': [{
             'email': p['learner_email'], 'name': p['learner_name'], 'programme': p['programme'],
             'organisation': p['organisation'], 'lectures': lectures.get(p['learner_email'], []),
             'caught_up': caught_up.get(p['learner_email'], []),
-            'do_not_call': do_not_call.entry_json(on_list[p['learner_email']]) if p['learner_email'] in on_list else None,
+            'do_not_call': ({**do_not_call.entry_json(on_list[p['learner_email']]),
+                             'evidence': files.get(('do_not_call_added', on_list[p['learner_email']].pk))}
+                            if p['learner_email'] in on_list else None),
             'upcoming': coming.get(p['learner_email'], []),
             'absences': (absences or {}).get(p['learner_email'], []),
         } for p in learners],
@@ -212,7 +235,7 @@ def case_ids(value):
 
 
 @transaction.atomic(using=DB)
-def mark_caught_up(email, actor, ids, note, role='coach'):
+def mark_caught_up(email, actor, ids, note, role='coach', evidence=None):
     """Close the coach's own open missed-lecture cases as caught up with them, marked by the coach or, on the coach's
     desk, the director (``role``). Cases already closed in the meantime (or not the coach's) are left as they are.
     Returns how many closed."""
@@ -221,12 +244,16 @@ def mark_caught_up(email, actor, ids, note, role='coach'):
         raise ValueError('Keep the note to 1,000 characters.')
     _, emails = coach_learners(email, cached_directory())
     tickets = list(open_lectures(emails).select_for_update().filter(pk__in=ids).order_by('pk'))
+    # Nothing left to close (closed in the meantime): no evidence is kept either.
+    stored = coach_evidence.summary(coach_evidence.store(
+        evidence, email, emails.get(email_key(tickets[0].learner_email), ''), actor, role)) if tickets else None
     for ticket in tickets:
         close(ticket, None, role, CAUGHT_UP_WITH_COACH,
-              {'note': note, 'coach_email': email_key(email), 'caught_up_with_coach': True}, actor)
+              {'note': note, 'coach_email': email_key(email), 'caught_up_with_coach': True,
+               **({'evidence_id': stored['id']} if stored else {})}, actor)
         log(email, actor, role, 'caught_up', ticket.learner_email, ticket.learner_name,
             {'case_id': ticket.pk, 'date': ticket.overdue_since.isoformat() if ticket.overdue_since else None,
-             'module': str((ticket.source_data or {}).get('module') or '').strip(), 'note': note})
+             'module': str((ticket.source_data or {}).get('module') or '').strip(), 'note': note, 'evidence': stored})
     return len(tickets)
 
 
@@ -250,18 +277,19 @@ def chosen_learner(email, learner_email, role):
 
 
 @transaction.atomic(using=DB)
-def take_off_lists(email, actor, learner_email, reason, note, until, role='coach'):
+def take_off_lists(email, actor, learner_email, reason, note, until, role='coach', evidence=None):
     learner, _ = chosen_learner(email, learner_email, role)
     entry = do_not_call.add(learner['learner_email'], learner['learner_name'], reason, note, actor,
                             until=last_day(until), role=role)
+    stored = coach_evidence.summary(coach_evidence.store(evidence, email, learner['learner_email'], actor, role))
     log(email, actor, role, 'do_not_call_added', entry.learner_email, entry.learner_name,
         {'entry_id': entry.pk, 'reason': entry.reason, 'reason_label': do_not_call.REASONS.get(entry.reason, entry.reason),
-         'until': entry.until.isoformat() if entry.until else None, 'note': entry.note})
+         'until': entry.until.isoformat() if entry.until else None, 'note': entry.note, 'evidence': stored})
     return entry
 
 
 @transaction.atomic(using=DB)
-def lift(email, actor, entry_id, note, role='coach'):
+def lift(email, actor, entry_id, note, role='coach', evidence=None):
     """Lift an entry on one of the coach's learners: a coach only what a coach added, a director any."""
     if type(entry_id) is not int:
         raise ValueError('Reload the page and try again.')
@@ -273,13 +301,14 @@ def lift(email, actor, entry_id, note, role='coach'):
         entry = do_not_call.remove(entry_id, note, actor)
     else:
         entry = do_not_call.remove(entry_id, note, actor, coach_learners=set(emails))
+    stored = coach_evidence.summary(coach_evidence.store(evidence, email, entry.learner_email, actor, role))
     log(email, actor, role, 'do_not_call_lifted', entry.learner_email, entry.learner_name,
-        {'entry_id': entry.pk, 'note': entry.removed_note})
+        {'entry_id': entry.pk, 'note': entry.removed_note, 'evidence': stored})
     return entry
 
 
 @transaction.atomic(using=DB)
-def mark_absent(email, actor, learner_email, session_ref, reason, note, role='coach'):
+def mark_absent(email, actor, learner_email, session_ref, reason, note, role='coach', evidence=None):
     """Mark one of the learner's lectures (the next two weeks, or started with no register yet) as an authorised absence.
     The lecture must be one the LMS assigns them now (``authorised_absence.upcoming``): nothing the browser sends is
     taken as a lecture."""
@@ -290,20 +319,22 @@ def mark_absent(email, actor, learner_email, session_ref, reason, note, role='co
     if session is None:
         raise ValueError('Choose one of the learner’s lectures in the list. Reload the page: its register may have come in.')
     absence = authorised_absence.add(learner, email, session, reason, note, actor, role)
+    stored = coach_evidence.summary(coach_evidence.store(evidence, email, learner['learner_email'], actor, role))
     log(email, actor, role, 'absence_added', learner['learner_email'], learner['learner_name'],
         {'absence_id': absence.pk, 'date': session['date'].isoformat(), 'starts_at': session['starts_at'].isoformat(),
          'module': session['module'], 'reason': reason, 'reason_label': authorised_absence.REASONS[reason],
-         'note': absence.note})
+         'note': absence.note, 'evidence': stored})
     return absence
 
 
 @transaction.atomic(using=DB)
-def cancel_absence(email, actor, absence_id, note, role='coach'):
+def cancel_absence(email, actor, absence_id, note, role='coach', evidence=None):
     if type(absence_id) is not int:
         raise ValueError('Reload the page and try again.')
     _, emails = coach_learners(email, cached_directory())
     absence = authorised_absence.cancel(absence_id, set(emails), note, actor)
+    stored = coach_evidence.summary(coach_evidence.store(evidence, email, absence.learner_email, actor, role))
     log(email, actor, role, 'absence_cancelled', absence.learner_email, absence.learner_name,
         {'absence_id': absence.pk, 'date': absence.session_date.isoformat(), 'module': absence.module,
-         'note': absence.cancelled_note})
+         'note': absence.cancelled_note, 'evidence': stored})
     return absence

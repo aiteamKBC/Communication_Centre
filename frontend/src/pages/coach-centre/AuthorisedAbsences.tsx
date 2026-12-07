@@ -3,6 +3,7 @@ import ErrorNotice from '../call-centre/engagement/ErrorNotice';
 import type { Problem } from '../call-centre/engagement/formErrors';
 import { appointmentTime, lectureDay, when } from '../call-centre/engagement/model';
 import { saveOnDesk } from './desk';
+import { EvidenceLink, EvidencePicker } from './Evidence';
 import type { Absence, AbsenceState, CoachLearner, CoachOverview, DeskTarget, UpcomingLecture } from './types';
 
 const STATES: Record<AbsenceState, [string, string]> = {
@@ -20,13 +21,15 @@ const started = (lecture: Pick<UpcomingLecture, 'starts_at'>) => Date.parse(lect
 
 /** A lecture in the next two weeks the learner said they will miss: when the register shows them absent, its
  * missed-lecture case closes as soon as it is made. */
-export default function AuthorisedAbsences({ learner, target, days, reasons, setUp, notSetUp, error, onSaved }: {
-  learner: CoachLearner; target: DeskTarget; days: number; reasons: Record<string, string>; setUp: boolean;
+export default function AuthorisedAbsences({ learner, target, days, reasons, setUp, notSetUp, error, files, onSaved }: {
+  learner: CoachLearner; target: DeskTarget; days: number; reasons: Record<string, string>; setUp: boolean; files: boolean;
   notSetUp: string; error: string; onSaved: (data: CoachOverview, message: string) => void;
 }) {
   const [session, setSession] = useState('');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
+  const [evidence, setEvidence] = useState<File | null>(null);
+  const [cancelEvidence, setCancelEvidence] = useState<File | null>(null);
   const [cancelling, setCancelling] = useState<Absence | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>(null);
@@ -35,11 +38,11 @@ export default function AuthorisedAbsences({ learner, target, days, reasons, set
   const marked = new Set(learner.absences.filter(a => a.state !== 'cancelled').map(a => a.session_ref));
   const chosen = learner.upcoming.find(lecture => lecture.ref === session);
 
-  async function send(payload: Record<string, unknown>, action: string, message: string) {
+  async function send(payload: Record<string, unknown>, action: string, message: string, file: File | null) {
     setBusy(true);
     setProblem(null);
     try {
-      onSaved(await saveOnDesk<CoachOverview>(target, 'absence', payload), message);
+      onSaved(await saveOnDesk<CoachOverview>(target, 'absence', payload, file), message);
       return true;
     } catch (failure) {
       setProblem({ action, error: failure });
@@ -52,17 +55,21 @@ export default function AuthorisedAbsences({ learner, target, days, reasons, set
   async function add() {
     if (!chosen) return;
     if (await send({ action: 'add', learner_email: learner.email, session_ref: session, reason, note },
-      'Marking the authorised absence', `${who}: ${lectureLabel(chosen)} marked as an authorised absence.`)) {
+      'Marking the authorised absence', `${who}: ${lectureLabel(chosen)} marked as an authorised absence.`, evidence)) {
       setSession('');
       setReason('');
       setNote('');
+      setEvidence(null);
     }
   }
 
   async function cancel() {
     if (!cancelling) return;
     if (await send({ action: 'cancel', id: cancelling.id, note: '' }, 'Cancelling the authorised absence',
-      `${who}: the authorised absence on ${lectureDay(cancelling.date)} is cancelled.`)) setCancelling(null);
+      `${who}: the authorised absence on ${lectureDay(cancelling.date)} is cancelled.`, cancelEvidence)) {
+      setCancelling(null);
+      setCancelEvidence(null);
+    }
   }
 
   return (
@@ -101,6 +108,7 @@ export default function AuthorisedAbsences({ learner, target, days, reasons, set
             <textarea rows={2} maxLength={1000} value={note} onChange={event => setNote(event.target.value)}
               placeholder="For example: hospital appointment; will watch the recording." />
           </label>
+          <EvidencePicker on={files} file={evidence} onChange={setEvidence} />
           <div className="ec-buttons">
             <button type="button" className="primary" disabled={!chosen || !reason} onClick={() => void add()}>
               {busy ? 'Saving…' : 'Mark as authorised absence'}
@@ -121,17 +129,20 @@ export default function AuthorisedAbsences({ learner, target, days, reasons, set
                   <div className="ec-muted">
                     {absence.reason_label}{absence.note ? `: ${absence.note}` : ''} · marked by {absence.added_by}
                     {absence.added_role === 'director' ? ' (director)' : ''} {when(absence.created_at)}
+                    {absence.evidence && <> · <EvidenceLink director={!!target.coach} file={absence.evidence} /></>}
+                    {absence.cancel_evidence && <> · cancelled: <EvidenceLink director={!!target.coach} file={absence.cancel_evidence} label="Cancellation evidence" /></>}
                   </div>
+                  {cancelling?.id === absence.id && <EvidencePicker on={files} file={cancelEvidence} onChange={setCancelEvidence} />}
                 </div>
                 <span className="cc-absence-state">
                   <span className={`ec-tag ${tone}`}>{words}</span>
                   {open && (cancelling?.id === absence.id ? (
                     <span className="ec-buttons">
                       <button type="button" disabled={busy} onClick={() => void cancel()}>{busy ? 'Saving…' : 'Yes, cancel it'}</button>
-                      <button type="button" disabled={busy} onClick={() => setCancelling(null)}>Keep</button>
+                      <button type="button" disabled={busy} onClick={() => { setCancelling(null); setCancelEvidence(null); }}>Keep</button>
                     </span>
                   ) : (
-                    <button type="button" className="ed-sheet-link" onClick={() => { setProblem(null); setCancelling(absence); }}>Cancel</button>
+                    <button type="button" className="ed-sheet-link" onClick={() => { setProblem(null); setCancelEvidence(null); setCancelling(absence); }}>Cancel</button>
                   ))}
                 </span>
               </li>

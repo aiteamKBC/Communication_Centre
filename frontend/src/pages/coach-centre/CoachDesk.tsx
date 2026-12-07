@@ -150,12 +150,14 @@ export default function CoachDesk({ target, onBack }: { target: DeskTarget; onBa
                   <h2>{selected.name || selected.email}</h2>
                   <p className="ec-muted">{[selected.programme, selected.organisation, selected.email].filter(Boolean).join(' · ')}</p>
                 </section>
-                <MissedLectures key={`lectures:${selected.email}`} learner={selected} target={target} coachName={coachName} onSaved={onSaved} />
+                <MissedLectures key={`lectures:${selected.email}`} learner={selected} target={target} coachName={coachName}
+                  files={data.evidence.set_up} onSaved={onSaved} />
                 <AuthorisedAbsences key={`absences:${selected.email}`} learner={selected} target={target} days={data.absences.days}
                   reasons={data.absences.reasons} setUp={data.absences.set_up} notSetUp={data.absences.not_set_up}
-                  error={data.absences.error} onSaved={onSaved} />
+                  error={data.absences.error} files={data.evidence.set_up} onSaved={onSaved} />
                 <CallPause key={`calls:${selected.email}`} learner={selected} target={target} setUp={data.do_not_call.set_up}
-                  notSetUp={data.do_not_call.not_set_up} reasons={data.do_not_call.reasons} onSaved={onSaved} />
+                  notSetUp={data.do_not_call.not_set_up} reasons={data.do_not_call.reasons}
+                  files={data.evidence.set_up} onSaved={onSaved} />
               </div>
             )}
           </div>

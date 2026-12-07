@@ -62,10 +62,12 @@ urlpatterns = [
     path('coach/caught-up/', coach_views.coach_caught_up),
     path('coach/do-not-call/', coach_views.coach_do_not_call),
     path('coach/absence/', coach_views.coach_absence),
+    path('coach/evidence/<int:evidence_id>/', coach_views.coach_evidence_file),
     path('coaches/', coach_views.coaches),
     path('coaches/log/', coach_views.coach_log),
     path('coaches/desk/', coach_views.coach_desk),
     path('coaches/desk/caught-up/', coach_views.coach_desk_caught_up),
     path('coaches/desk/do-not-call/', coach_views.coach_desk_do_not_call),
     path('coaches/desk/absence/', coach_views.coach_desk_absence),
+    path('coaches/desk/evidence/<int:evidence_id>/', coach_views.coach_desk_evidence),
 ]
