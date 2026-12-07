@@ -266,19 +266,43 @@ def send(ticket_id, user, sender, data, acting_agent=None):
     return delivery_result(delivery)
 
 
+def _start(booked):
+    start = booked['start'].astimezone(LONDON)
+    return start, f"{start:%A} {start.day} {start:%B %Y} at {start:%H:%M}"
+
+
+def _join_url(booked):
+    return booked['join_url'] if str(booked.get('join_url') or '').startswith('https://') else ''
+
+
 def confirmation(booked, session_type, lecture=''):
     """(subject, text, html) telling the learner what was booked from the Engagement Centre: with whom and when."""
     title = TITLES[session_type]
-    start = booked['start'].astimezone(LONDON)
-    when = f"{start:%A} {start.day} {start:%B %Y} at {start:%H:%M}"
+    start, when = _start(booked)
     subject = f'Your {title.lower()} with {booked["coach"]} is booked'
     about = f' for {lecture}' if lecture else ''
     message = (f'Your {title.lower()}{about} with {booked["coach"]} is booked for {when} (UK time). '
                f'It lasts {DURATION} minutes.\n\nThe Microsoft Teams invitation has been sent to this email address. '
                f'If the time no longer works, please contact {booked["coach"]} before the session starts.')
-    url = booked['join_url'] if str(booked.get('join_url') or '').startswith('https://') else ''
     first = (booked.get('learner_name') or '').split(' ')[0] or 'there'
-    text, html = layout(subject, first, message, '', 'Join the Teams meeting', url)
+    text, html = layout(subject, first, message, '', 'Join the Teams meeting', _join_url(booked))
+    return subject, text, html
+
+
+def coach_notice(booked, session_type, lecture='', who=''):
+    """(subject, text, html) telling the coach a session was booked for them from the Engagement Centre: Outlook
+    never emails the organiser, so without this the meeting only appears in their calendar."""
+    title = TITLES[session_type]
+    start, when = _start(booked)
+    learner = booked.get('learner_name') or booked.get('learner_email') or 'A learner'
+    subject = f'Booked: {learner} – {title.lower()} {start:%a %d %b %H:%M}'
+    about = f' for {lecture}' if lecture else ''
+    by = f' by {who}' if who else ''
+    message = (f'{learner}’s {title.lower()}{about} was booked{by} from the Engagement Centre for {when} (UK time). '
+               f'It lasts {DURATION} minutes.\n\nThe Teams meeting is in your Outlook calendar, and the learner has '
+               'been sent the invitation.')
+    first = (booked.get('coach') or '').split(' ')[0] or 'there'
+    text, html = layout(subject, first, message, '', 'Join the Teams meeting', _join_url(booked))
     return subject, text, html
 
 
@@ -288,8 +312,28 @@ def send_confirmation(ticket_id, booked, session_type, agent=None, actor=None):
     Runs after the booking is saved, so it can never undo or block it: the result is returned as a status and any
     problem is recorded on the delivery. Dry run records the email without sending it.
     """
-    key = f'booking-confirmation:{booked["event_key"]}'
-    recipient = email_key(booked.get('learner_email'))
+    def build(ticket):
+        return confirmation(booked, session_type, _lecture(ticket, session_type))
+    return _send_once(ticket_id, f'booking-confirmation:{booked["event_key"]}', booked.get('learner_email'),
+                      'booking_confirmation', 'No valid learner email on the booking.', build, agent, actor)
+
+
+def send_coach_notice(ticket_id, booked, session_type, who='', agent=None, actor=None):
+    """Email the coach that a session was booked for them, once per booking, and record it on the case. Like
+    send_confirmation, it never undoes or blocks the booking."""
+    def build(ticket):
+        return coach_notice(booked, session_type, _lecture(ticket, session_type), who)
+    return _send_once(ticket_id, f'booking-coach-notice:{booked["event_key"]}', booked.get('coach_email'),
+                      'booking_coach_notice', 'No valid coach email on the booking.', build, agent, actor)
+
+
+def _lecture(ticket, session_type):
+    return str(_data(ticket).get('module') or '').strip() if session_type == 'catch-up' else ''
+
+
+def _send_once(ticket_id, key, recipient, kind, no_recipient, build, agent, actor):
+    """Send ``build(ticket)``'s email to ``recipient`` once per ``key``, recorded on the case as ``kind``."""
+    recipient = email_key(recipient)
     with transaction.atomic(using=DB):
         ticket = CaseTicket.objects.select_for_update().get(pk=ticket_id)
         previous = EmailDelivery.objects.filter(dedupe_key=key).first()
@@ -298,21 +342,20 @@ def send_confirmation(ticket_id, booked, session_type, agent=None, actor=None):
         try:
             validate_email(recipient)
         except ValidationError:
-            return {'status': 'skipped', 'recipient': recipient, 'error': 'No valid learner email on the booking.'}
-        lecture = str(_data(ticket).get('module') or '').strip() if session_type == 'catch-up' else ''
-        subject, text, html = confirmation(booked, session_type, lecture)
+            return {'status': 'skipped', 'recipient': recipient, 'error': no_recipient}
+        subject, text, html = build(ticket)
         mode = email_settings.current()['email_mode']
         if mode == 'live' and not mailer.configured():
             mode = 'dry_run'
         try:
             with transaction.atomic(using=DB):
                 delivery = EmailDelivery.objects.create(
-                    ticket=ticket, dedupe_key=key, recipient=recipient, kind='booking_confirmation', mode=mode,
+                    ticket=ticket, dedupe_key=key, recipient=recipient, kind=kind, mode=mode,
                     status='dry_run' if mode == 'dry_run' else 'sending', subject=subject, html=html, text=text)
         except IntegrityError:
             return delivery_result(EmailDelivery.objects.get(dedupe_key=key))
         event(ticket, 'email_dry_run' if mode == 'dry_run' else 'email_requested',
-              {'delivery_id': delivery.pk, 'stage': 'booking_confirmation', 'recipient': recipient, 'mode': mode},
+              {'delivery_id': delivery.pk, 'stage': kind, 'recipient': recipient, 'mode': mode},
               agent, actor)
     if mode == 'dry_run':
         return delivery_result(delivery)
@@ -326,6 +369,6 @@ def send_confirmation(ticket_id, booked, session_type, agent=None, actor=None):
     with transaction.atomic(using=DB):
         delivery.save(update_fields=['status', 'sent_at', 'error'])
         event(ticket, 'email_' + delivery.status,
-              {'delivery_id': delivery.pk, 'stage': 'booking_confirmation', 'recipient': recipient, 'mode': mode},
+              {'delivery_id': delivery.pk, 'stage': kind, 'recipient': recipient, 'mode': mode},
               agent, actor)
     return delivery_result(delivery)

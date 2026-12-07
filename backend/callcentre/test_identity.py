@@ -447,7 +447,7 @@ class IdentityWorkflowTests(TestCase):
         self.assertEqual(case.status, 'new')
         self.assertIsNone(case.resolved_at)
 
-    def test_booking_emails_the_learner_once_with_the_coach_and_time(self):
+    def test_booking_emails_the_learner_and_the_coach_once_with_the_time(self):
         import json
         from datetime import datetime
         from django.test import RequestFactory
@@ -465,7 +465,7 @@ class IdentityWorkflowTests(TestCase):
         request.user = user
         request._dont_enforce_csrf_checks = True
         result = {'event_key': 'student-support:1:1:2026-10-27', 'start': start, 'coach': 'Casey Coach',
-                  'join_url': 'https://teams.example.org/join', 'report_id': None, 'link_warning': '',
+                  'coach_email': 'Casey@KBC.example', 'join_url': 'https://teams.example.org/join', 'report_id': None, 'link_warning': '',
                   'learner_name': 'Sam Learner', 'learner_email': 'Sam@Example.org', 'replayed': False}
         live = {'email_mode': 'live'}
         with patch('callcentre.views.operating_agent', return_value=None), patch('callcentre.views.can_work'), \
@@ -476,18 +476,27 @@ class IdentityWorkflowTests(TestCase):
             response = booking(request, case.pk)
             self.assertEqual(response.status_code, 201)
             self.assertEqual(json.loads(response.content)['confirmation']['status'], 'accepted')
-            # A replay of the same booking does not email the learner again.
+            self.assertEqual(json.loads(response.content)['coach_notice']['status'], 'accepted')
+            # A replay of the same booking emails neither of them again.
             self.assertEqual(booking(request, case.pk).status_code, 201)
-        send.assert_called_once()
-        recipient, subject, html = send.call_args.args
+        self.assertEqual(send.call_count, 2)
+        recipient, subject, html = send.call_args_list[0].args
         # The address the LMS booking (and its Teams invitation) used, not the case's alias.
         self.assertEqual(recipient, 'sam@example.org')
         self.assertEqual(subject, 'Your student support with Casey Coach is booked')
         self.assertIn('Tuesday 27 October 2026 at 14:00 (UK time)', html)
         self.assertIn('https://teams.example.org/join', html)
-        delivery = EmailDelivery.objects.get(ticket=case)
-        self.assertEqual((delivery.kind, delivery.status), ('booking_confirmation', 'accepted'))
+        delivery = EmailDelivery.objects.get(ticket=case, kind='booking_confirmation')
+        self.assertEqual(delivery.status, 'accepted')
         self.assertEqual(case.events.filter(kind='email_accepted', data__stage='booking_confirmation').count(), 1)
+        # The coach is told too: Outlook never emails the organiser of the meeting it puts in their calendar.
+        recipient, subject, html = send.call_args_list[1].args
+        self.assertEqual(recipient, 'casey@kbc.example')
+        self.assertEqual(subject, 'Booked: Sam Learner – student support Tue 27 Oct 14:00')
+        self.assertIn('Hello Casey,', html)
+        self.assertIn('was booked by confirm-manager from the Engagement Centre for Tuesday 27 October 2026 at 14:00', html)
+        self.assertIn('https://teams.example.org/join', html)
+        self.assertEqual(EmailDelivery.objects.get(ticket=case, kind='booking_coach_notice').status, 'accepted')
 
         # A mail failure is recorded, and the booking still reports as made.
         other = CaseTicket.objects.create(source_type='otj', learner_email='other@example.org',
@@ -500,6 +509,7 @@ class IdentityWorkflowTests(TestCase):
             response = booking(request, other.pk)
         self.assertEqual(response.status_code, 201)
         self.assertEqual(json.loads(response.content)['confirmation']['status'], 'failed')
+        self.assertEqual(json.loads(response.content)['coach_notice']['status'], 'failed')
         self.assertEqual(other.events.filter(kind='session_booked').count(), 1)
 
     def test_satisfaction_refresh_keeps_case_and_cycle_when_email_changes(self):

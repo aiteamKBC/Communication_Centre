@@ -27,7 +27,8 @@ from .cycle_requests import request_call_sync
 from .allocation import learner_owner, manager_owners, owners
 from .employer_desk import optional, specialists
 from .booking_email import (NO_BOOKING_EMAIL, employer_signature_missing, readiness as booking_email_readiness,
-                            recipient_for, render as render_booking_email, send as send_booking_email, send_confirmation)
+                            recipient_for, render as render_booking_email, send as send_booking_email, send_coach_notice,
+                            send_confirmation)
 from .booking_links import booking_links
 from .call_log import call_log, call_snapshot
 from .db import DB
@@ -713,8 +714,15 @@ def booked_response(request, pk, data, agent, booked):
         logger.exception('Booking confirmation email failed for case %s', pk)
         confirmation = {'status': 'failed', 'recipient': booked.get('learner_email', ''),
                         'error': 'Something went wrong while sending it.'}
+    try:
+        who = agent.display_name if agent else request.user.get_username()
+        coach_notice = send_coach_notice(pk, booked, data['session_type'], who, agent, actor)
+    except Exception:
+        logger.exception('Booking email to the coach failed for case %s', pk)
+        coach_notice = {'status': 'failed', 'recipient': booked.get('coach_email', ''),
+                        'error': 'Something went wrong while sending it.'}
     return JsonResponse({'booking': record, 'warning': booked['link_warning'] or booked.get('option_warning', ''),
-                         'confirmation': confirmation}, status=201)
+                         'confirmation': confirmation, 'coach_notice': coach_notice}, status=201)
 
 
 @authenticated
