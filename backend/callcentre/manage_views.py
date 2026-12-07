@@ -25,7 +25,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import attendance_edits, booking_links, delegation, do_not_call, phone_numbers, email_settings, employer_desk, event_emails, mailer, zoom_accounts, zoom_lines
+from . import attendance_edits, booking_links, email_log, delegation, do_not_call, phone_numbers, email_settings, employer_desk, event_emails, mailer, zoom_accounts, zoom_lines
 from .access import is_director
 from .allocation import owners
 from .call_scope import system_calls
@@ -415,6 +415,28 @@ def attendance_edits_view(request):
     if not 1 <= days <= 365:
         raise ValueError('Choose a period of 1 to 365 days.')
     return JsonResponse(attendance_edits.listing(days, ai_state))
+
+
+@authenticated
+@require_GET
+def email_log_view(request):
+    """Director's Emails page: the booking, catch-up and cancellation emails, sent and not sent."""
+    require_manager(request.user)
+    days = int(request.GET.get('days') or 30)
+    if not 1 <= days <= 365:
+        raise ValueError('Choose a period of 1 to 365 days.')
+    group, status = request.GET.get('group', ''), request.GET.get('status', '')
+    if group and group not in email_log.GROUPS or status and status not in email_log.STATUSES:
+        raise ValueError('Unknown filter.')
+    return JsonResponse(email_log.listing(days, group, status, request.GET.get('q', '')[:200]))
+
+
+@authenticated
+@require_GET
+def email_log_preview(request, delivery_id):
+    """One booking or catch-up email as it was sent, for the Emails page."""
+    require_manager(request.user)
+    return JsonResponse(email_log.preview(delivery_id))
 
 
 @authenticated

@@ -54,6 +54,8 @@ urlpatterns = [
     path('do-not-call/', manage_views.do_not_call_view),
     path('phone-numbers/', manage_views.phone_numbers_view),
     path('attendance-edits/', manage_views.attendance_edits_view),
+    path('email-log/', manage_views.email_log_view),
+    path('email-log/<int:delivery_id>/', manage_views.email_log_preview),
     path('phone-lines/', manage_views.phone_lines),
     path('zoom-accounts/', manage_views.zoom_account_list),
     path('delegation/', manage_views.task_delegation),

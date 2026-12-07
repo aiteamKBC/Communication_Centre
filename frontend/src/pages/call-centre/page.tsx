@@ -15,6 +15,7 @@ import Desk from './engagement/Desk';
 import { CallsPage, ScorecardsPage } from './engagement/Director';
 import DirectorHome from './engagement/DirectorHome';
 import DoNotCall from './engagement/DoNotCall';
+import EmailLog from './engagement/EmailLog';
 import PhoneNumbers from './engagement/PhoneNumbers';
 import EmployerSpecialists from './engagement/EmployerSpecialists';
 import EventAllocation from './engagement/EventAllocation';
@@ -44,7 +45,7 @@ import './styles/full-case.css';
 const DIRECTOR_NAV: [string, [string, string, string][]][] = [
   ['Monitor', [['director', 'Overview', 'grid'], ['specialists', 'Specialists', 'people'], ['coaches', 'Coaches', 'people'],
     ['scorecards', 'Scorecards', 'chart'], ['satisfaction', 'Satisfaction', 'star'],
-    ['meetings', 'Review meetings', 'calendar'], ['outcomes', 'Review outcomes', 'check']]],
+    ['meetings', 'Review meetings', 'calendar'], ['outcomes', 'Review outcomes', 'check'], ['emails', 'Emails', 'message']]],
   ['Calls', [['calls', 'Calls', 'clock'], ['missed', 'Missed calls & voicemails', 'message'], ['attendance', 'Attendance edits', 'check'],
     ['delegation', 'Task delegation', 'people'],
     ['operator', 'Calling desk', 'phone']]],
@@ -55,7 +56,7 @@ const TITLES: Record<string, string> = {
   director: 'Overview', specialists: 'Specialists', specialist: 'Specialists', coaches: 'Coaches', scorecards: 'Scorecards', satisfaction: 'Learner satisfaction', calls: 'Calls',
   bookings: 'Coach booking links', allocations: 'Learner allocation', 'event-allocation': 'Event allocation',
   phone: 'Zoom Phone', settings: 'Settings', meetings: 'Review meetings', outcomes: 'Review outcomes', missed: 'Missed calls & voicemails',
-  delegation: 'Task delegation', attendance: 'Attendance edits',
+  delegation: 'Task delegation', attendance: 'Attendance edits', emails: 'Emails',
 };
 // Pages folded into another: Import & export and Connections & rules sit in Settings, call quality in Calls.
 const MOVED: Record<string, string> = { imports: 'settings', connections: 'settings', quality: 'calls', cases: 'director' };
@@ -257,6 +258,7 @@ export default function CallCentrePage() {
                   : view === 'outcomes' ? <ReviewOutcomes today={overview.today} csrf={config.data?.csrf_token || ''} />
                   : view === 'delegation' ? <TaskDelegation overview={overview} csrf={config.data?.csrf_token || ''} onChanged={refresh} notify={notify} />
                   : view === 'missed' ? <MissedCalls session={session} revision={overview.generated_at} onOpenCase={openCase} />
+                  : view === 'emails' ? <EmailLog onOpenCase={openCase} />
                   : view === 'attendance' ? <AttendanceEdits session={session} notify={notify} onOpenCase={openCase} />
                   : view === 'calls' ? <CallsPage overview={overview} session={session} onOpenCase={openCase} onChanged={refresh} notify={notify} />
                     : <DirectorHome overview={overview} live={live} now={now} go={go} onMonth={value => setParam({ month: value })} />}
