@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import Dialog from './Dialog';
-import { when } from './model';
+import { longDate, when } from './model';
 
 type Email = {
   id: string; at: string; group: string; what: string; recipient: string; subject: string; status: string; error: string;
   learner: string; case_id: number | null; by: string; preview: number | null;
 };
-type Listing = { groups: Record<string, string>; statuses: Record<string, string>; totals: Record<string, number>; emails: Email[] };
+type Listing = { starts: string; groups: Record<string, string>; statuses: Record<string, string>; totals: Record<string, number>; emails: Email[] };
 type Preview = { subject: string; recipient: string; html: string };
 
 const TONE: Record<string, string> = { sent: 'green', failed: 'red', uncertain: 'amber', dry_run: 'amber', sending: '', skipped: 'amber' };
@@ -53,6 +53,7 @@ export default function EmailLog({ onOpenCase }: { onOpenCase: (id: number) => v
           <p className="ec-muted">Booking, catch-up and cancellation emails from the Engagement Centre: to learners when a
             session is booked or a booking link is sent, to coaches when a session is booked for them or a review meeting
             is cancelled or moved. Each shows whether it was sent, and why not when it was not.</p>
+          {data && <p className="ec-muted">Listed from {longDate(data.starts)}; earlier emails are in each case’s history.</p>}
         </div>
         <div className="ec-buttons">
           <label>Type

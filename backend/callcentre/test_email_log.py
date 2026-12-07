@@ -29,7 +29,8 @@ class EmailLogTests(SimpleTestCase):
         changed = MagicMock()
         changed.order_by.return_value.values.return_value = changes
         events.filter.side_effect = lambda **kw: noted if kw.get('kind') == 'coach_note' else changed
-        with patch('callcentre.email_log.EmailDelivery.objects', emails), \
+        with patch('callcentre.email_log.STARTS', datetime(2026, 1, 1, tzinfo=tz.utc)), \
+                patch('callcentre.email_log.EmailDelivery.objects', emails), \
                 patch('callcentre.email_log.ReviewMeetingEvent.objects', events):
             result = email_log.listing(30, **filters)
         return result, emails
@@ -66,3 +67,14 @@ class EmailLogTests(SimpleTestCase):
         self.assertEqual(result['totals']['failed'], 1)   # totals are before the result filter
         result, _ = self.listing(deliveries, [], [], search='subject 2')
         self.assertEqual([row['id'] for row in result['emails']], ['case-2'])
+
+    def test_the_page_starts_on_the_chosen_day(self):
+        emails = MagicMock()
+        emails.filter.return_value.select_related.return_value.order_by.return_value.__getitem__.return_value = []
+        events = MagicMock()
+        events.filter.return_value.select_related.return_value.order_by.return_value.__getitem__.return_value = []
+        with patch('callcentre.email_log.EmailDelivery.objects', emails), \
+                patch('callcentre.email_log.ReviewMeetingEvent.objects', events):
+            result = email_log.listing(365)
+        self.assertEqual(emails.filter.call_args.kwargs['created_at__gte'], email_log.STARTS)
+        self.assertEqual(result['starts'], '2026-12-07')

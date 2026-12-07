@@ -6,14 +6,16 @@ ones it did not send, in one list.
 * Cancellation: the note to the coach when a review meeting was cancelled or moved from the Engagement Centre
   (callcenter_review_meeting_event ``coach_note``).
 
-Automatic reminders, satisfaction emails and Events' recording emails are not shown here.
+Automatic reminders, satisfaction emails and Events' recording emails are not shown here. The page starts on
+``STARTS``: earlier emails stay in their cases' history but are not listed.
 """
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.utils import timezone
 
 from .models import EmailDelivery, ReviewMeetingEvent
 from .review_meetings import LABELS
+from .rules import LONDON
 
 BOOKING_KINDS = {
     'booking_manual': 'Booking link to the learner',
@@ -30,6 +32,8 @@ DELIVERY_STATUS = {'accepted': 'sent', 'failed': 'failed', 'unknown': 'uncertain
 DRY_RUN_NOTE = 'Email is in dry-run mode.'
 CHANGES = {'cancelled_by_specialist': 'cancelled', 'rescheduled_by_specialist': 'moved'}
 LIMIT = 1000
+# The director chose to start the page fresh on this day (2026-12-07).
+STARTS = datetime(2026, 12, 7, tzinfo=LONDON)
 
 
 def _case_emails(since):
@@ -80,7 +84,7 @@ def _cancellation_notes(since):
 
 def listing(days=30, group='', status='', search=''):
     """Booking, catch-up and cancellation emails of the last ``days`` days, newest first, with totals per status."""
-    since = timezone.now() - timedelta(days=days)
+    since = max(timezone.now() - timedelta(days=days), STARTS)
     rows = _case_emails(since) + _cancellation_notes(since)
     if group:
         rows = [row for row in rows if row['group'] == group]
@@ -92,7 +96,7 @@ def listing(days=30, group='', status='', search=''):
         rows = [row for row in rows if any(needle in str(row[key] or '').lower()
                                            for key in ('recipient', 'subject', 'learner', 'what', 'by'))]
     rows.sort(key=lambda row: row['at'], reverse=True)
-    return {'groups': GROUPS, 'statuses': STATUSES, 'totals': totals, 'emails': rows[:LIMIT]}
+    return {'starts': STARTS.date().isoformat(), 'groups': GROUPS, 'statuses': STATUSES, 'totals': totals, 'emails': rows[:LIMIT]}
 
 
 def preview(delivery_id):
