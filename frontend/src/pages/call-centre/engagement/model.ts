@@ -185,7 +185,10 @@ export const shortDate = (value: string | null | undefined) => (value
   : 'Not set');
 export const when = (value: string | null | undefined) => (value
   ? displayDate(value).toLocaleString('en-GB', { timeZone: 'Europe/London' }) : 'Not yet');
-export const duration = (seconds: number | null | undefined) => `${Math.floor((Number(seconds) || 0) / 3600)}h ${Math.floor(((Number(seconds) || 0) % 3600) / 60)}m`;
+export const duration = (seconds: number | null | undefined) => {
+  const total = Math.floor(Number(seconds) || 0);
+  return `${Math.floor(total / 3600)}h ${Math.floor((total % 3600) / 60)}m ${total % 60}s`;
+};
 
 // Review cases name their LMS review type; the two kinds of progress review are told apart this way.
 const REVIEW_CASES = new Set(['pr', 'mcm', 'pr_missed', 'mcm_missed', 'signature']);
