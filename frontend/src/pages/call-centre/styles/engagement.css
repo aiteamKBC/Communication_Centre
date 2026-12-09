@@ -255,3 +255,55 @@
 .ed-email-tools{align-items:flex-end}
 .ec .ed-email-tools select,.ec .ed-email-tools input,.ec .ed-email-tools button{height:44px}
 .ec .ed-email-tools input{width:min(340px, 100%)}
+
+.kbc-portals .workspace-app .workspace-signout:hover,.kbc-portals.voices-staff .workspace-app .workspace-signout:hover{background:var(--workspace-purple);color:#fff}
+
+/* Event allocation: keep each specialist and shared total visually distinct. */
+.ec .ec-allocation-intro .ec-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 1rem;
+}
+.ec .ec-allocation-intro .ec-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 1.1rem;
+  border: 1px solid #e5deed;
+  border-radius: 10px;
+  background: #faf8fc;
+}
+.ec .ec-allocation-intro .ec-stat > span:first-child {
+  color: #49365f;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.ec .ec-allocation-intro .ec-stat strong {
+  color: #2f2540;
+  margin: .55rem 0 .35rem;
+}
+.ec .ec-allocation-intro .ec-stat > span:not(:first-child) { line-height: 1.5; }
+.ec .ec-allocation-intro .ec-stat button { margin-top: 1rem; }
+.ec .ec-allocation-intro .ec-allocation-summary {
+  background: #f3eff8;
+  border-color: #ded2eb;
+}
+.ec .ec-allocation-intro .ec-allocation-unallocated {
+  background: #fffaf1;
+  border-color: #eeddbb;
+}
+.ec .ec-allocation-intro .ec-allocation-handover {
+  align-items: end;
+  gap: .75rem;
+  margin: 1.4rem 0 0;
+  padding: 1rem;
+  border: 1px solid #e5deed;
+  border-radius: 10px;
+  background: #faf8fc;
+}
+.ec .ec-allocation-handover label { display: flex; flex-direction: column; gap: .35rem; }
+.ec .ec-allocation-handover label select { margin-top: 0; }
+@media (max-width: 700px) {
+  .ec .ec-allocation-intro .ec-allocation-handover { align-items: stretch; }
+  .ec .ec-allocation-handover label, .ec .ec-allocation-handover select { width: 100%; max-width: none; }
+}

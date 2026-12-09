@@ -1,0 +1,54 @@
+/* The calling desk keeps the person, reasons and actions in distinct sections. */
+.kbc-portals .dk .ed-next {
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+  border: 1px solid #e5deed;
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(48, 29, 68, .06);
+}
+.kbc-portals .ed-next .ed-next-filters {
+  padding-bottom: .9rem;
+  margin-bottom: 1.2rem;
+  border-bottom: 1px solid #eee9f3;
+}
+.kbc-portals .ed-next .ed-next-filters summary { font-weight: 700; }
+.kbc-portals .ed-next .ed-next-status {
+  margin: 0 0 .65rem;
+  color: #70558f;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .025em;
+}
+.ed-next-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.3rem;
+  border-bottom: 1px solid #eee9f3;
+}
+.kbc-portals .ed-next .ed-next-name { margin: 0 0 .3rem; color: #241a30; font-size: clamp(1.45rem, 2vw, 1.8rem); line-height: 1.2; }
+.kbc-portals .ed-next .ed-next-person-details { margin: 0; color: #686172; font-size: .9rem; overflow-wrap: anywhere; }
+.ed-next-person-details span { padding: 0 .2rem; color: #b5a9c1; }
+.kbc-portals .workspace-app .ec .ed-next button.ed-next-all-cases {
+  flex-shrink: 0; padding: .6rem .9rem; border: 1px solid #d9cce7; border-radius: 8px;
+  background: #f8f4fc; color: #593382; font-size: .85rem; font-weight: 700; text-decoration: none;
+}
+.ed-next-reasons-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1.35rem 0 .75rem; }
+.kbc-portals .ed-next .ed-next-reasons-heading h3 { margin: 0; color: #2f223d; font-size: 1.05rem; }
+.ed-next-reasons-heading > span { color: #756a80; font-size: .8rem; font-weight: 600; }
+.kbc-portals .ed-next .ed-next-issues { display: grid; gap: .75rem; margin: 0 0 1.2rem; padding: 0; list-style: none; }
+.ed-next-issues > li { min-width: 0; padding: 1rem 1.15rem; border: 1px solid #e7e0ee; border-radius: 10px; background: #fcfafe; }
+.ed-next-issue-title { color: #37264b; font-size: .95rem; line-height: 1.45; overflow-wrap: anywhere; }
+.ed-next-issue-title strong { color: #291b39; }
+.ed-next .ed-ticket-dates { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .6rem 0; color: #70677a; font-size: .8rem; }
+.ed-next-purpose { color: #51485b; font-size: .9rem; line-height: 1.55; overflow-wrap: anywhere; }
+.kbc-portals .ed-next .ed-next-tools { align-items: center; margin: .75rem 0 0; }
+.ed-next-tools .ed-meeting { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.kbc-portals .ed-next .ed-next-call { min-height: 52px; border-radius: 9px; font-size: 1rem; font-weight: 700; }
+.kbc-portals .ed-next .ed-next-navigation { margin-top: .85rem; gap: .5rem; }
+@media (max-width: 600px) {
+  .ed-next-person { align-items: flex-start; flex-direction: column; }
+  .ed-next-issues > li { padding: .85rem; }
+  .ed-next .ed-ticket-dates { display: grid; gap: .15rem; }
+  .kbc-portals .ed-next .ed-next-navigation button { flex: 1 1 auto; }
+}

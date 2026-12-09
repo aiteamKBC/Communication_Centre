@@ -1,3 +1,4 @@
+import { Phone } from 'lucide-react';
 import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useMemo, useState } from 'react';
 import { api, post } from '../api';
@@ -84,7 +85,7 @@ export default function CallLearner({ overview, session, notify, onRefresh }: {
           <>
             <p className="ec-muted">An optional call: it is on nobody’s list and is never overdue. Saving the call closes it.</p>
             <button type="button" className="primary ed-next-call" disabled={busy || !chosen.phone || session.preview || !session.canAct}
-              onClick={() => void dial()}>{busy ? 'Opening Zoom…' : '📞 Call'}</button>
+              onClick={() => void dial()}>{busy ? 'Opening Zoom…' : <><Phone size={16} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '0.4em' }} /> Call</>}</button>
             <div className="ec-buttons" style={{ marginTop: '1rem' }}>
               <button type="button" disabled={busy} onClick={() => setChosen(null)}>Back to the learners</button>
             </div>

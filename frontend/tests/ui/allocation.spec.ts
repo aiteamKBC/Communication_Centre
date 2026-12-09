@@ -49,6 +49,14 @@ test('the director transfers the whole shared queue to one specialist', async ({
     return json({});
   });
   await page.goto('/dashboard/call-centre?view=allocations');
+  const settingsCard = page.locator('section.ec-settings').filter({ has: page.getByRole('heading', { name: 'Do not call' }) });
+  await expect(settingsCard).toHaveCSS('display', 'block');
+  await page.getByRole('combobox', { name: 'Show' }).selectOption('shared');
+  const roster = page.locator('.ec-allocation-roster');
+  await expect(roster).toContainText('Cal');
+  await expect(roster).toContainText('Amy');
+  await expect(roster).not.toContainText('Dee');
+  await page.getByRole('combobox', { name: 'Show' }).selectOption('all');
   const shared = page.locator('.ec-stat', { has: page.getByRole('button', { name: 'Transfer to a specialist…' }) });
   await expect(shared.locator('strong')).toHaveText('3');
   await shared.getByRole('button', { name: 'Transfer to a specialist…' }).click();

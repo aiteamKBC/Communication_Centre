@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Check, ExternalLink, X } from 'lucide-react';
 import type { CallFlag, Overview, OverviewCase } from '../api';
 import { caseAction } from './actions';
 import type { Session } from './actions';
@@ -8,6 +9,7 @@ import { monthTotals } from './dashboard';
 import Dialog from './Dialog';
 import { Scorecard, TranscriptSearch } from './Scorecard';
 import { downloadBlob, duration, issueLabel, longDate, when } from './model';
+import './manager-review.css';
 
 type Notify = (message: string, error?: boolean) => void;
 
@@ -51,7 +53,7 @@ function WaitingForManager({ cases, session, onOpenCase, onChanged, notify }: {
     <section className="ec-card">
       <h2>Cases waiting for a manager ({cases.length})</h2>
       <p className="ec-muted">The AI read the call and suggests the case is done. Check its summary, then approve (the case closes) or reject (it goes back to the list).</p>
-      <div className="ec-table-wrap">
+      <div className="ec-table-wrap manager-review">
         <table>
           <thead><tr><th>Learner</th><th>AI summary</th><th>Your reason</th><th /></tr></thead>
           <tbody>
@@ -59,13 +61,13 @@ function WaitingForManager({ cases, session, onOpenCase, onChanged, notify }: {
               <tr key={c.id}>
                 <td><strong>{c.learner_name}</strong><small>{issueLabel(c)}</small></td>
                 <td>{c.ai_summary || 'No summary recorded.'}<small>Confidence {Math.round((c.ai_confidence || 0) * 100)}%</small></td>
-                <td><textarea rows={2} maxLength={5000} aria-label={`Reason for ${c.learner_name}`} value={notes.get(c.id) || ''}
+                <td><textarea rows={1} maxLength={5000} aria-label={`Reason for ${c.learner_name}`} value={notes.get(c.id) || ''}
                   onChange={event => setNotes(current => new Map(current).set(c.id, event.target.value))} /></td>
                 <td>
-                  <div className="ec-buttons">
-                    <button type="button" className="primary" disabled={busy !== null} onClick={() => void decide(c, true)}>Approve and resolve</button>
-                    <button type="button" disabled={busy !== null} onClick={() => void decide(c, false)}>Reject</button>
-                    <button type="button" onClick={() => onOpenCase(c.id)}>Open case</button>
+                  <div className="manager-review-actions">
+                    <button type="button" className="primary" aria-label="Approve and resolve" title="Approve and resolve" disabled={busy !== null} onClick={() => void decide(c, true)}><Check size={18} aria-hidden="true" /></button>
+                    <button type="button" aria-label="Reject" title="Reject" disabled={busy !== null} onClick={() => void decide(c, false)}><X size={18} aria-hidden="true" /></button>
+                    <button type="button" aria-label="Open case" title="Open case" onClick={() => onOpenCase(c.id)}><ExternalLink size={18} aria-hidden="true" /></button>
                   </div>
                 </td>
               </tr>

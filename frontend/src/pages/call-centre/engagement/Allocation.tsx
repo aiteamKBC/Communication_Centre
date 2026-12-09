@@ -75,7 +75,7 @@ export default function Allocation({ csrf, employerSpecialists = [], onWorkspace
   const operators = useMemo(() => data?.operators || [], [data]);
   const specialistNames = operators.filter(p => employerSpecialists.includes(p.id)).map(p => p.display_name).join(', ') || 'the employer specialists';
   const optionLabel = (p: Operator) => (employerSpecialists.includes(p.id) ? `${p.display_name} (employer specialist: shared queue for now)` : p.display_name);
-  const inSharedQueue = (owner: number | null) => owner === null || employerSpecialists.includes(owner);
+  const inSharedQueue = useCallback((owner: number | null) => owner === null || employerSpecialists.includes(owner), [employerSpecialists]);
   const rows = useMemo(() => employerRows(learners), [learners]);
   const byEmail = useMemo(() => new Map(learners.map(l => [l.email, l])), [learners]);
   const ownerOf = useCallback((email: string) => (picks.has(email) ? picks.get(email) ?? null : byEmail.get(email)?.agent_id ?? null), [picks, byEmail]);
@@ -91,9 +91,9 @@ export default function Allocation({ csrf, employerSpecialists = [], onWorkspace
     const query = search.trim().toLowerCase();
     const agent = show.startsWith('agent:') ? Number(show.slice(6)) : null;
     return rows.filter(r => (show === 'all' || (agent !== null ? r.emails.some(email => ownerOf(email) === agent)
-      : show === 'split' ? splitKeys.has(r.key) : r.emails.some(email => ownerOf(email) === null)))
+      : show === 'split' ? splitKeys.has(r.key) : r.emails.some(email => inSharedQueue(ownerOf(email)))))
       && (!query || [r.name, r.detail, ...r.learners.flatMap(l => [l.name, l.email, l.coach])].join(' ').toLowerCase().includes(query)));
-  }, [rows, show, search, splitKeys, ownerOf]);
+  }, [rows, show, search, splitKeys, ownerOf, inSharedQueue]);
 
   const inactive = data?.inactive || [];
   const sharedCount = learners.filter(l => inSharedQueue(ownerOf(l.email))).length;

@@ -1,6 +1,10 @@
 .ed-history { display: grid; gap: 1rem; }
 .ed-history .ec-head { align-items: center; }
 .ed-history .ec-head h2 { margin: .25rem 0; }
+.engagement-portal .workspace-app #engagement-centre .call-log-filters { align-items: flex-end; }
+.engagement-portal .workspace-app #engagement-centre .call-log-filters label,
+.engagement-portal .workspace-app #engagement-centre .call-log-filters select,
+.engagement-portal .workspace-app #engagement-centre .call-log-filters button { font-weight: 400; }
 .ed-history-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; }
 .ed-history-totals article { padding: 1.15rem; border: 1px solid var(--line); border-radius: 10px; background: #faf8fd; }
 .ed-history-totals article:first-child { background: var(--purple); color: #fff; }
@@ -63,4 +67,21 @@
 .ed-log-box dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .2rem .75rem; margin: 0; }
 .ed-log-box dt { color: var(--muted); }
 .ed-log-box dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+/* Let case cards use the available call width. */
+.cl-body .ed-log-cases {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: .75rem;
+  margin-top: 0;
+}
+.cl-body .ed-log-case { padding: .8rem 1rem; }
+.cl-body .ed-log-case-head { align-items: flex-start; gap: .5rem .75rem; }
+.cl-body .ed-log-case-head .ec-tag { max-width: 100%; }
+.cl-body .ed-log-box { margin-top: .8rem; padding: .8rem .9rem; }
+.cl-body .ed-log-box dl { gap: .35rem .9rem; }
+.cl-body > p.ec-muted { margin: .25rem 0 0; font-size: .85rem; }
+@media (max-width: 600px) {
+  .cl-body .ed-log-box dl { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+  .cl-body .ed-log-box dd + dt { margin-top: .4rem; }
+}
 @media (max-width: 900px) { .ed-log-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

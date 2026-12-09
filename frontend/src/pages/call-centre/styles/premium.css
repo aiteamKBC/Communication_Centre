@@ -86,6 +86,8 @@
 .engagement-portal #engagement-centre > .ec-head.coaches-intro .ec-muted { color: #51465f; }
 .engagement-portal .workspace-app .ec .coaches-intro-actions button.primary { background: #60408d; border-color: #60408d; color: #fff; }
 .engagement-portal .workspace-app .ec .coaches-intro-actions button:not(.primary) { background: #fff; border-color: #d7cce2; color: #513672; }
+.engagement-portal .workspace-app #engagement-centre .coaches-index .coaches-intro-actions button:not(.primary) { background: transparent; border-color: #ffffff70; color: #fff; }
+.engagement-portal .workspace-app #engagement-centre .coaches-index .coaches-intro-actions button:not(.primary):hover { background: #ffffff20; }
 .engagement-portal .coaches-summary > div, .engagement-portal .coaches-summary > div.amber, .engagement-portal .coaches-summary > div.rose { background: #fff; border-color: var(--ec-border); box-shadow: none; }
 .engagement-portal .coaches-directory-heading h2 { font-family: var(--portal-font-body); font-size: 1.2rem; }
 .engagement-portal .rm-controls { padding: 1.2rem; }
@@ -156,9 +158,16 @@
 .engagement-portal .ec-settings .ec-choice { accent-color: #60408d; }
 
 @media (min-width: 900px) {
-  .engagement-portal .ec-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .engagement-portal form.ec-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .engagement-portal .ec-settings > .ec-alert { grid-column: 1 / -1; }
 }
+
+.engagement-portal .ec-learner-allocation { display: grid; gap: 1rem; }
+.engagement-portal .ec-learner-allocation .ec-allocation-intro,
+.engagement-portal .ec-learner-allocation .ec-allocation-history { margin: 0; }
+.engagement-portal .ec-learner-allocation .ec-settings fieldset > label { margin-bottom: .75rem; }
+.engagement-portal .ec-learner-allocation .ec-settings [role="radiogroup"] label { display: inline-flex; align-items: center; gap: .4rem; }
+.engagement-portal .ec-learner-allocation .ec-settings input[type="radio"] { width: auto; margin: 0; accent-color: var(--purple); }
 @media (max-width: 700px) {
   .engagement-portal .sat .sat-bar { padding-inline: .65rem; }
   .engagement-portal .sat .sat-hero { padding: 1.1rem 1.2rem; }

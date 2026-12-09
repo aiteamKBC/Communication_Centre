@@ -227,7 +227,7 @@ export default function TaskDelegation({ overview, csrf, onChanged, notify }: Pr
         </header>
         <div className="td-step">
           <label>Whose list
-            <select value={deskKey} onChange={event => chooseDesk(event.target.value)}>
+            <select className="td-desk-select" value={deskKey} onChange={event => chooseDesk(event.target.value)}>
               <option value="">Choose…</option>
               {desks.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}
             </select>
@@ -332,7 +332,7 @@ export default function TaskDelegation({ overview, csrf, onChanged, notify }: Pr
 
       <section className="dd-section" aria-labelledby="td-history">
         <header className="dd-section-head"><div><p className="dd-eyebrow">Every change, by whom</p><h2 id="td-history">History</h2></div></header>
-        <ol className="rm-history">
+        <ol className="rm-history td-history" tabIndex={0} aria-label="Delegation history">
           {(data?.history || []).map(item => (
             <li key={item.id}>
               <strong>{ACTIONS[item.action] || item.action}</strong>
@@ -345,7 +345,7 @@ export default function TaskDelegation({ overview, csrf, onChanged, notify }: Pr
               <small>{item.actor} · {when(item.created_at)}</small>
             </li>
           ))}
-          {!data?.history.length && <li className="ec-muted">Nothing delegated yet.</li>}
+          {!data?.history.length && <li className="ec-muted td-history-empty">Nothing delegated yet.</li>}
         </ol>
       </section>
 

@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+html.using-pointer :focus {
+  outline: none !important;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+}
+
 /* Keep the browser's select semantics while giving its popup the same finish
    across the application. Browsers without customizable selects keep their
    native picker. Multi-selects and listboxes retain their existing layout. */

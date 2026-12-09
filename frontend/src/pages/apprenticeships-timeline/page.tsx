@@ -1661,7 +1661,7 @@ function MonthlyModuleSummaryModal({ summary, mode = 'monthly', onClose, onBack 
               </span>
             </div>
             <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-1">
-              <p className="truncate text-2xl font-black text-gray-900">{summary.moduleName}</p>
+              <p className="truncate text-2xl font-bold text-gray-900">{summary.moduleName}</p>
               <p className="pb-1 text-sm font-bold text-slate-500">{summary.dateRange}</p>
             </div>
             <p className="mt-1 flex min-w-0 flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
@@ -2591,7 +2591,7 @@ function ModuleOverviewStudentsTab({
                     </td>
                     <td className="min-w-0 px-3 py-3 align-top">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-black text-gray-900" title={name}>{name}</p>
+                        <p className="truncate text-sm font-bold text-gray-900" title={name}>{name}</p>
                         <p className="mt-0.5 truncate text-xs font-semibold text-slate-500" title={email || undefined}>{email || 'No learner email'}</p>
                         {learner.missingFromAptem && (
                           <span className="mt-1.5 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-700">

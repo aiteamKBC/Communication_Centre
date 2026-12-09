@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, post } from '../api';
 import type { Session } from './actions';
 import { lectureDay, when } from './model';
+import './attendance-edits.css';
 
 type Edit = {
   id: number; ticket_id: number; learner_email: string; learner_name: string; record_ref: string; session_date: string | null;
@@ -61,7 +62,7 @@ export default function AttendanceEdits({ session, notify, onOpenCase }: {
           <p className="ec-muted">Lectures marked attended or absent, or deleted, on missed-lecture calls. Each one changed the
             learner’s register in the LMS. After the call the AI reads the transcript and says whether the learner confirmed it.</p>
         </div>
-        <div className="ec-buttons">
+        <div className="ec-buttons attendance-edits-filters">
           <label>AI check
             <select value={aiState} onChange={event => setAiState(event.target.value)}>
               <option value="">All</option>

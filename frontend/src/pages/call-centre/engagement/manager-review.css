@@ -1,0 +1,28 @@
+.ec .manager-review td {
+  vertical-align: middle;
+}
+
+.ec .manager-review textarea {
+  min-width: 8rem;
+  height: 40px;
+  min-height: 40px;
+  display: block;
+  resize: vertical;
+}
+
+.manager-review-actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  white-space: nowrap;
+}
+
+.ec .manager-review-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  flex: none;
+}

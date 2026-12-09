@@ -1,0 +1,60 @@
+.kbc-portals #engagement-centre:not(.ed) > .missed-calls-page-head h1 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+
+.kbc-portals #engagement-centre > .missed-calls-page-head .ec-eyebrow {
+  font-weight: 500;
+}
+
+.engagement-portal .workspace-app #engagement-centre .missed-calls-filters {
+  align-items: flex-end;
+}
+
+.engagement-portal .workspace-app #engagement-centre .missed-calls-filters label,
+.engagement-portal .workspace-app #engagement-centre .missed-calls-filters select,
+.engagement-portal .workspace-app #engagement-centre .missed-calls-filters button {
+  font-weight: 400;
+}
+
+.engagement-portal .workspace-app #engagement-centre .missed-calls-filters button.primary {
+  font-weight: 500;
+}
+
+.engagement-portal .workspace-app #engagement-centre .missed-calls-actions {
+  flex-wrap: nowrap;
+  align-items: center;
+  min-width: 480px;
+}
+
+.engagement-portal .workspace-app #engagement-centre .missed-calls-actions > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.engagement-portal .workspace-app #engagement-centre .missed-calls-done {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.engagement-portal .workspace-app #engagement-centre .missed-calls-done input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+}
+
+.engagement-portal .workspace-app #engagement-centre .missed-calls-done input:focus-visible {
+  outline: none;
+  border-color: #7955a4;
+}
+
+.engagement-portal .workspace-app #engagement-centre .missed-calls-done button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.engagement-portal .workspace-app #engagement-centre .missed-calls-totals {
+  margin-bottom: 1.5rem;
+}

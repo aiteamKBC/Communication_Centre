@@ -10,8 +10,23 @@
 }
 
 .kbc-portals .workspace-app :is(h1, h2, h3) {
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   letter-spacing: -0.015em;
+}
+
+.kbc-portals .workspace-app .ec {
+  --dd-serif: Georgia, serif;
+}
+
+.kbc-portals .workspace-app :is(
+  #engagement-centre:not(.ed) > .ec-head h1,
+  .ed-head h1, .dk-section-head h2, .dd-board h2, .dd-section-head h2,
+  .dd-person-title h2, .dd-welcome h1, .dd-home .dd-needs h2,
+  .coaches-intro h1, .coaches-intro h2, .coaches-directory-heading h2,
+  .coaches-index .cc-log h2, .sat-panel h3, .lf-who h2, .lf-record h3,
+  .lf-case-head h3, .cs-case-head h3
+) {
+  font-weight: 400 !important;
 }
 
 .kbc-portals .workspace-brand-text strong {

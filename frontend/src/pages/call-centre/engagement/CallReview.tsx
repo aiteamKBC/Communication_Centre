@@ -4,6 +4,7 @@ import { RATING_LABELS, RATING_RULES, api, request } from '../api';
 import type { CallFlag, CallRating, CallReview } from '../api';
 import Dialog from './Dialog';
 import { ratedCalls, when } from './model';
+import './rating-rules.css';
 
 const RATING_TONES: Record<CallRating, string> = { excellent: 'green', good: 'amber', bad: 'red', not_rated: '' };
 
@@ -14,10 +15,10 @@ export function RatingTag({ rating }: { rating: CallRating | null | undefined })
 
 export function RatingRules() {
   return (
-    <details>
+    <details className="ec-rating-rules">
       <summary>How the AI rates calls</summary>
-      <ul className="ec-script">
-        {RATING_RULES.map(([rating, rule]) => <li key={rating}><RatingTag rating={rating} /> {rule}</li>)}
+      <ul>
+        {RATING_RULES.map(([rating, rule]) => <li key={rating}><RatingTag rating={rating} /><span>{rule}</span></li>)}
       </ul>
     </details>
   );

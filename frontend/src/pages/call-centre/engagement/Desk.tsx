@@ -319,7 +319,7 @@ export default function Desk({ overview, agent, session, section, page, lists, r
         </div>
       </header>
       {pageTabs && (
-        <div className="dk-tabs" role="tablist" aria-label={page === 'lists' ? 'Your call lists' : 'How you are doing'}>
+        <div className={`dk-tabs${page === 'lists' ? ' dk-list-tabs' : ''}`} role="tablist" aria-label={page === 'lists' ? 'Your call lists' : 'How you are doing'}>
           {pageTabs.map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={key === section} onClick={() => onSection(key)}>{label}</button>
           ))}

@@ -68,7 +68,7 @@ export default function EmailLog({ onOpenCase }: { onOpenCase: (id: number) => v
           </select>
         </label>
         <label>Result
-          <select value={status} onChange={event => setStatus(event.target.value)}>
+          <select className="email-log__result-filter" value={status} onChange={event => setStatus(event.target.value)}>
             <option value="">All</option>
             {Object.entries(data?.statuses || {}).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>

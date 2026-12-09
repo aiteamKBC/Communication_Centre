@@ -230,9 +230,9 @@ export default function EventAllocation({ csrf, onWorkspace }: { csrf: string; o
               </div>
             );
           })}
-          <div className="ec-stat"><span>All specialists</span><strong>{events.filter(event => planned(event).all_agents).length}</strong>
+          <div className="ec-stat ec-allocation-summary"><span>All specialists</span><strong>{events.filter(event => planned(event).all_agents).length}</strong>
             <span>events every specialist calls</span></div>
-          <div className="ec-stat"><span>Not allocated</span><strong>{unallocated.length}</strong>
+          <div className="ec-stat ec-allocation-summary ec-allocation-unallocated"><span>Not allocated</span><strong>{unallocated.length}</strong>
             <span>events hidden from specialists{openUnallocated.length ? `, ${openUnallocated.length} with calls open now` : ''}</span>
             <button type="button" disabled={busy || !unallocated.length} onClick={() => { setFrom(NOBODY); setTo(''); }}>Give to a specialist…</button></div>
         </div>
@@ -248,7 +248,7 @@ export default function EventAllocation({ csrf, onWorkspace }: { csrf: string; o
             {' '}<button type="button" disabled={busy} onClick={() => { setFrom(String(agent.id)); setTo(''); }}>Hand over their events</button>
           </p>
         ))}
-        <div className="ec-tools" aria-label="Hand over events">
+        <div className="ec-tools ec-allocation-handover" aria-label="Hand over events">
           <label>Hand over all events of
             <select value={from} onChange={event => setFrom(event.target.value)}>
               <option value="">Choose a specialist…</option>

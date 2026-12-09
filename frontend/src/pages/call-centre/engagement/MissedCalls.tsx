@@ -7,6 +7,7 @@ import type { Problem } from './formErrors';
 import { when } from './model';
 import { DONE, RESULTS, ROLES, waited } from './inbound';
 import type { InboundItem, InboundListing } from './inbound';
+import './missed-calls.css';
 
 type Kind = 'callback' | 'enquiry' | 'voicemail';
 const TABS: [Kind, string][] = [['callback', 'Call-backs'], ['enquiry', 'Enquiries'], ['voicemail', 'Voicemails']];
@@ -53,7 +54,7 @@ export default function MissedCalls({ session, revision, onOpenCase, agentId }: 
               ? 'Numbers we do not know that rang and nobody answered: usually people asking about apprenticeships. Who rang, when, and what their voicemail said.'
               : 'Every voicemail left on the team’s lines, from learners, line managers and numbers we do not know: who rang, when, the transcript, and a Play button.'}</p>
         </div>
-        <div className="ec-buttons">
+        <div className="ec-buttons missed-calls-filters">
           <div className="ec-buttons" role="tablist" aria-label="Which missed calls">
             {TABS.map(([value, label]) => (
               <button key={value} type="button" role="tab" aria-selected={kind === value} className={kind === value ? 'primary' : ''}
@@ -77,7 +78,7 @@ export default function MissedCalls({ session, revision, onOpenCase, agentId }: 
       {error && <p className="ec-alert" role="alert">{error}</p>}
       <ErrorNotice problem={problem} />
       {summary && (
-        <div className="ed-log-totals">
+        <div className="ed-log-totals missed-calls-totals">
           <article><span>Still to call back</span><strong>{summary.open}</strong><small>All time</small></article>
           <article><span>Missed</span><strong>{summary.received}</strong><small>In the period</small></article>
           <article><span>Called back</span><strong>{summary.done}</strong><small>{summary.within_hour} within an hour</small></article>
@@ -112,14 +113,14 @@ export default function MissedCalls({ session, revision, onOpenCase, agentId }: 
                     : <>{DONE[item.done_how] || item.done_how}<small>{item.done_by}{item.done_at ? ` · ${when(item.done_at)}` : ''} · after {waited(item.waited_minutes)}</small></>}
                     {item.note && <small className="ed-log-note">“{item.note}”</small>}</td>
                   <td>
-                    <div className="ec-buttons">
+                    <div className="ec-buttons missed-calls-actions">
                       {item.case_id && <button type="button" className="primary" onClick={() => onOpenCase(item.case_id!)}>Open case to call back</button>}
                       {item.status === 'open' ? (
-                        <>
+                        <div className="missed-calls-done">
                           <input aria-label={`What happened with ${item.caller_name || item.caller_number}`} placeholder="What happened (to mark done)"
                             maxLength={2000} value={notes[item.id] || ''} onChange={event => setNotes(current => ({ ...current, [item.id]: event.target.value }))} />
                           <button type="button" disabled={busy !== null || !(notes[item.id] || '').trim()} onClick={() => void act(item, 'done')}>Mark done</button>
-                        </>
+                        </div>
                       ) : <button type="button" disabled={busy !== null} onClick={() => void act(item, 'reopen')}>Reopen</button>}
                     </div>
                   </td>

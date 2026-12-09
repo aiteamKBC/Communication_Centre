@@ -209,7 +209,7 @@ export default function CallCentrePage() {
   } else {
     content = (
       <div id="engagement-centre" className="ec">
-        {!(view === 'coaches' && !caseId && !params.get('coach')) && !(view === 'director' && !caseId) && <div className={`ec-head${['scorecards', 'satisfaction', 'meetings'].includes(view) && !caseId ? ' coaches-intro' : ''}`}>
+        {!(view === 'coaches' && !caseId && !params.get('coach')) && !(view === 'director' && !caseId) && <div className={`ec-head${view === 'missed' && !caseId ? ' missed-calls-page-head' : ''}${['scorecards', 'satisfaction', 'meetings'].includes(view) && !caseId ? ' coaches-intro' : ''}`}>
           <div>
             <div className={`ec-eyebrow${['scorecards', 'satisfaction', 'meetings'].includes(view) && !caseId ? ' coaches-kicker' : ''}`}>Kent Business College · Engagement{director ? ' · Director' : ''}</div>
             <h1>{caseId ? 'Learner call workspace' : TITLES[view] || 'Make every conversation count'}</h1>
@@ -228,12 +228,12 @@ export default function CallCentrePage() {
             <LearnerWorkspace key={caseId} id={caseId} overview={overview} session={session}
               onSaved={text => { notify(text); refresh(); }} notify={notify} onRefresh={refresh} />
           ) : view === 'allocations' ? (
-            <>
+            <div className="ec-learner-allocation">
               <EmployerSpecialists session={session} onChanged={refresh} notify={notify} />
               <DoNotCall session={session} onChanged={refresh} notify={notify} />
               <PhoneNumbers session={session} onChanged={refresh} notify={notify} />
               <Allocation csrf={config.data?.csrf_token || ''} employerSpecialists={team} onWorkspace={id => setParam({ view: 'operator', operator: String(id) })} />
-            </>
+            </div>
           ) : view === 'event-allocation' ? (
             <EventAllocation csrf={config.data?.csrf_token || ''} onWorkspace={id => setParam({ view: 'operator', operator: String(id) })} />
           ) : view === 'phone' ? (

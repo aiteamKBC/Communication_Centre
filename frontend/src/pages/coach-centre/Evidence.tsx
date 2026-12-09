@@ -1,3 +1,4 @@
+import { Paperclip } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { evidenceUrl } from './desk';
 import type { EvidenceFile } from './types';
@@ -43,7 +44,7 @@ export function EvidencePicker({ on, file, onChange }: { on: boolean; file: File
       <label htmlFor={id}>Evidence (optional)</label>
       {file ? (
         <div className="cc-evidence-chosen">
-          <span>📎 {file.name} <span className="ec-muted">· {fileSize(file.size)}</span></span>
+          <span><Paperclip size={16} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> {file.name} <span className="ec-muted">· {fileSize(file.size)}</span></span>
           <button type="button" className="ed-sheet-link" onClick={clear}>Remove</button>
         </div>
       ) : (
@@ -61,7 +62,7 @@ export function EvidenceLink({ director, file, label = 'Evidence' }: { director:
   if (!file) return null;
   return (
     <a className="cc-evidence-link" href={evidenceUrl(director, file.id)} download={file.name} title={`${label}: ${file.name}`}>
-      📎 {file.name} <span className="ec-muted">({fileSize(file.size)})</span>
+      <Paperclip size={16} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> {file.name} <span className="ec-muted">({fileSize(file.size)})</span>
     </a>
   );
 }

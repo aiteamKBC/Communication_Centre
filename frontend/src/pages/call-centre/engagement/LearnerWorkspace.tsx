@@ -1,3 +1,4 @@
+import { Phone, RefreshCw } from 'lucide-react';
 import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useState } from 'react';
 import type { Overview, OverviewCase } from '../api';
@@ -99,7 +100,7 @@ export default function LearnerWorkspace({ id, overview, session, onSaved, notif
               <button type="button" className={`lf-call-button${recall ? ' ed-recall' : ''}`} disabled={busy || !!reason || (!!recall && !recall.left)}
                 title={reason || (recall ? (recall.left ? `Call again now: try ${recall.used + 1} of ${recall.max}` : `All ${recall.max} recalls used`) : undefined)}
                 onClick={() => void call()}>
-                {busy ? 'Opening Zoom…' : `${recall ? '↻ Recall' : '📞 Call'} · ${calling} ${calling === 1 ? 'case' : 'cases'}`}
+                {busy ? 'Opening Zoom…' : <>{recall ? <RefreshCw size={16} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> : <Phone size={16} aria-hidden="true" style={{ verticalAlign: 'middle' }} />} {recall ? 'Recall' : 'Call'} · {calling} {calling === 1 ? 'case' : 'cases'}</>}
               </button>
               {recall && <RecallTries recall={recall} />}
               {reason ? <p>{reason}</p> : recall && <p>{recallHint(recall, callFrom.next_followup_at)}</p>}

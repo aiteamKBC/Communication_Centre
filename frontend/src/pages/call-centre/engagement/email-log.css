@@ -8,6 +8,7 @@
 .email-log .ed-email-tools label { display: grid; gap: .3rem; color: #51465f; font-size: .78rem; font-weight: 700; }
 .ec .email-log .ed-email-tools select, .ec .email-log .ed-email-tools input { background: #fff; min-width: 0; }
 .ec .email-log .ed-email-tools input { flex: 1 1 16rem; width: auto; }
+.engagement-portal .workspace-app #engagement-centre .email-log .ed-email-tools input:focus-visible { outline: none; border-color: #7955a4; }
 .email-log .ed-email-tools button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; white-space: nowrap; }
 .kbc-portals .workspace-app .ec .email-log .email-log__search { background: var(--workspace-purple); color: #fff; border-color: var(--workspace-purple); }
 .email-log .ed-log-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin-bottom: 1.5rem; }
@@ -40,3 +41,9 @@ html[data-theme='dark'] .email-log .ed-email-tools, html[data-theme='dark'] .ema
 html[data-theme='dark'] .email-log .ed-log-totals article, html[data-theme='dark'] .email-log__activity { background: #1e293b; border-color: #484054; }
 html[data-theme='dark'] .email-log .ed-log-totals strong { color: #f1edf5; }
 html[data-theme='dark'] .email-log .ed-log-totals article > span:not(.email-log__metric-icon), html[data-theme='dark'] .email-log .ed-log-totals small, html[data-theme='dark'] .email-log__activity-heading p, html[data-theme='dark'] .email-log__activity-heading > span, html[data-theme='dark'] .email-log .ed-email-tools label { color: #c3b9cc; }
+/* Show the complete result list when it fits on screen. */
+@supports (appearance: base-select) {
+  select.email-log__result-filter:not([multiple]):not([size])::picker(select) {
+    max-height: calc(100vh - 2rem);
+  }
+}

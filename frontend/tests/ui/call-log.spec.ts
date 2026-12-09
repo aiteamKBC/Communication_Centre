@@ -132,6 +132,16 @@ test('a specialist sees their last calls with every outcome, booking and satisfa
   expect(writes).toEqual([]);
 });
 
+test('a recording explains why playback failed and can be retried', async ({ page }) => {
+  await open(page, false);
+  const call = page.getByRole('article', { name: 'Call to Akmal Learner' });
+  const player = call.getByRole('group', { name: 'Recording of the call to Akmal Learner' });
+  await player.getByRole('button', { name: 'Play recording' }).click();
+  await expect(player.getByRole('status')).toHaveText('Zoom has no audio for this recording any more.');
+  await player.getByRole('button', { name: 'Play recording' }).click();
+  await expect(player.getByRole('status')).toHaveText('Zoom has no audio for this recording any more.');
+});
+
 test('the director monitors every specialist’s calls on the Call monitor page', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
   const { requests } = await open(page, true);

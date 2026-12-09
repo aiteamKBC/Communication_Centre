@@ -1,3 +1,4 @@
+import { Phone } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { Overview, OverviewCase } from '../api';
 import { caseAction, callDisabledReason, loadCase, requestCallSync } from './actions';
@@ -15,6 +16,7 @@ import CaseDates from './CaseDates';
 import CaseFilters, { EMPTY_CASE_FILTERS, matchesCaseFilters } from './CaseFilters';
 import { orderTickets, TICKET_ORDERS, type TicketOrder } from './ticketOrder';
 import { TASK, activeCase, appointmentTime, callable, callsOnDesk, casePurpose, categoryFor, contactKey, dueForCall, issueLabel, promiseLabel, shortDate, uniqueLearners, when } from './model';
+import './next-call.css';
 
 type Props = { overview: Overview; session: Session; onRefresh: () => void; notify: (message: string, error?: boolean) => void; onOpen: (id: number) => void;
   /** The desk's topics in calling order, when the director has given it tasks: learners are taken topic by topic. */
@@ -157,30 +159,33 @@ export default function NextCall({ overview, session, onRefresh, notify, onOpen,
   return (
     <section className="ec-card ed-next">
       {filters}
-      <p className="ec-muted">{calling ? (calling.ended ? 'Call ended: record what happened' : 'On the call') : `Next call · learner ${at + 1} of ${queue.length} · ${TICKET_ORDERS[order]}`}</p>
+      <p className="ed-next-status">{calling ? (calling.ended ? 'Call ended: record what happened' : 'On the call') : `Next call · learner ${at + 1} of ${queue.length} · ${TICKET_ORDERS[order]}`}</p>
       <Dialog open={emailFor !== null} onClose={() => setEmailFor(null)}>
         {emailFor !== null && <BookingEmail key={emailFor} caseId={emailFor} session={session} />}
       </Dialog>
       <Dialog open={satisfactionEmailFor !== null} onClose={() => setSatisfactionEmailFor(null)}>
         {satisfactionEmailFor !== null && <SatisfactionEmail key={satisfactionEmailFor} caseId={satisfactionEmailFor} session={session} />}
       </Dialog>
-      <h2 className="ed-next-name">{current.learner_name}</h2>
-      <p className="ec-muted">{current.programme || 'Programme not recorded'} · Coach: {current.coach || 'not recorded'} · {current.learner_phone}</p>
+      <div className="ed-next-person">
+        <div>
+          <h2 className="ed-next-name">{current.learner_name}</h2>
+          <p className="ed-next-person-details">{current.programme || 'Programme not recorded'} <span>·</span> Coach: {current.coach || 'not recorded'} <span>·</span> {current.learner_phone}</p>
+        </div>
+        <button type="button" className="ed-sheet-link ed-next-all-cases" onClick={() => onOpen(current.id)}>All cases ({allCases}{overview.cases_truncated ? '+' : ''})</button>
+      </div>
       {current.called_back_at && <p className="ec-tag red">Rang us {when(current.called_back_at)} and nobody answered: call back now</p>}
       {current.missed_call && <p className="ec-tag">Missed call · {current.attempts} unanswered</p>}
       {current.promise_missed && <p className="ec-tag">Promise missed: call again</p>}
-      <button type="button" className="ed-sheet-link" onClick={() => onOpen(current.id)}>All cases ({allCases}{overview.cases_truncated ? '+' : ''})</button>
-
       {!calling?.ended ? (
         <>
-          <h3>Why you are calling</h3>
-          <ul>
+          <div className="ed-next-reasons-heading"><h3>Why you are calling</h3><span>{issues.length} {issues.length === 1 ? 'case' : 'cases'}</span></div>
+          <ul className="ed-next-issues">
             {issues.map(c => (
               <li key={c.id}>
-                <strong>{issueLabel(c)}</strong>{c.source_type === 'attendance' && c.issue_date ? ` · ${shortDate(c.issue_date)}` : ''}
-                {c.source_type === 'reminder' && c.booking_at ? ` · ${c.issue_name} · ${appointmentTime(c.booking_at)}` : ''}
+                <div className="ed-next-issue-title"><strong>{issueLabel(c)}</strong>{c.source_type === 'attendance' && c.issue_date ? ` · ${shortDate(c.issue_date)}` : ''}
+                {c.source_type === 'reminder' && c.booking_at ? ` · ${c.issue_name} · ${appointmentTime(c.booking_at)}` : ''}</div>
                 <CaseDates ticket={c} />
-                <div className="ec-muted">{Object.keys(c.promises).length ? `Ask them to: ${Object.keys(c.promises).map(promiseLabel).join(' or ')}` : casePurpose(c)}</div>
+                <div className="ed-next-purpose">{Object.keys(c.promises).length ? `Ask them to: ${Object.keys(c.promises).map(promiseLabel).join(' or ')}` : casePurpose(c)}</div>
                 {tools(c)}
               </li>
             ))}
@@ -198,10 +203,10 @@ export default function NextCall({ overview, session, onRefresh, notify, onOpen,
           ) : (
             <>
               <button type="button" className="primary ed-next-call" disabled={busy || !!reason} title={reason || undefined} onClick={() => void call()}>
-                {busy ? 'Opening Zoom…' : '📞 Call'}
+                {busy ? 'Opening Zoom…' : <><Phone size={16} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '0.4em' }} /> Call</>}
               </button>
               {reason && <p className="ec-muted">{reason}</p>}
-              <div className="ec-buttons" style={{ marginTop: '1rem' }}>
+              <div className="ec-buttons ed-next-navigation">
                 <button type="button" disabled={at === 0} onClick={() => setPosition(at - 1)}>Back</button>
                 <button type="button" disabled={at >= queue.length - 1} onClick={() => setPosition(at + 1)}>Next</button>
                 <button type="button" className="ed-sheet-link" onClick={() => onOpen(current.id)}>Full case</button>

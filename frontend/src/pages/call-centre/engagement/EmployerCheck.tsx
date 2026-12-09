@@ -1,3 +1,4 @@
+import { Phone } from 'lucide-react';
 import { useState } from 'react';
 import type { EmployerCheck as Check } from '../api';
 import { caseAction } from './actions';
@@ -62,7 +63,7 @@ export default function EmployerCheck({ c, session, notify, onChanged }: {
       {check.result && <small>{check.by}{check.at ? ` · ${when(check.at)}` : ''}{check.note ? ` · “${check.note}”` : ''}{check.tries > 1 ? ` · ${check.tries} tries` : ''}</small>}
       {!check.done && (
         <div className="ed-employer-record">
-          {check.manager_phone && <button type="button" className="primary" disabled={disabled} onClick={() => void call()}>📞 Call employer</button>}
+          {check.manager_phone && <button type="button" className="primary" disabled={disabled} onClick={() => void call()}><Phone size={16} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> Call employer</button>}
           <select aria-label={`What the employer said about ${c.learner_name}’s review`} value={result} disabled={disabled}
             onChange={event => setResult(event.target.value as Check['result'])}>
             <option value="">What did the employer say…</option>

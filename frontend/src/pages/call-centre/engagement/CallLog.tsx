@@ -154,7 +154,7 @@ function CallRow({ call, manager, onOpen, onReview }: {
   const who = call.learner_name || call.number;
   return (
     <article className={`cl-call${open ? ' open' : ''}`} aria-label={`Call to ${who}`}>
-      <div className="cl-head">
+      <div className={`cl-head${recordings.length ? '' : ' cl-head-no-recording'}`}>
         <button type="button" className="cl-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
           <span className="cl-chevron" aria-hidden="true">›</span>
           <span className="cl-who">
@@ -236,7 +236,7 @@ export default function CallLog({ agentId, manager = false, revision, onOpen }: 
             <p className="ec-muted">Every call started with Call, and what it did to each case: the outcome, cases closed, sessions booked and
               satisfaction feedback. A call made from the Zoom app directly is not here.</p>
           </div>
-          <div className="ec-buttons">
+          <div className="ec-buttons call-log-filters">
             {manager && agentId === null && (
               <label>Specialist
                 <select value={who} onChange={event => { setWho(event.target.value); setPage(1); }}>

@@ -4738,13 +4738,13 @@ function TimelineCanvas({
         >
           <div className="bg-white rounded-xl border border-gray-200 shadow-lg overflow-hidden" style={{ width: 304, maxWidth: 'calc(100vw - 16px)' }}>
             <div className="px-3 py-2 flex items-center gap-2" style={{ background: holidayTip.h.color }}>
-              <i className="ri-calendar-close-line text-sm" style={{ color: '#000' }} />
-              <span className="font-extrabold text-sm" style={{ color: '#000' }}>{holidayTip.h.label}</span>
+              <i className="ri-calendar-close-line text-sm" style={{ color: '#334155' }} />
+              <span className="font-extrabold text-sm" style={{ color: '#334155' }}>{holidayTip.h.label}</span>
             </div>
             <div className="px-3 py-2 flex flex-col gap-1">
               <div className="flex items-center gap-1.5">
                 <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ background: holidayTip.h.color }} />
-                <span className="text-xs" style={{ color: '#000' }}>{holidayTip.h.type}</span>
+                <span className="text-xs" style={{ color: '#334155' }}>{holidayTip.h.type}</span>
               </div>
               {holidayTip.h.sourceHolidays?.length ? <>
                 <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-violet-700">Actual holiday{holidayTip.h.sourceHolidays.length > 1 ? 's' : ''}</p>
@@ -4756,7 +4756,7 @@ function TimelineCanvas({
                   <p className="font-bold">Week off (Monday–Friday)</p>
                   <p>{holidayDateLabel(holidayTip.h.startDate)} → {holidayDateLabel(holidayTip.h.endDate)}</p>
                 </div>
-              </> : <p className="text-xs font-semibold" style={{ color: '#000' }}>
+              </> : <p className="text-xs font-semibold" style={{ color: '#334155' }}>
                 {new Date(holidayTip.h.startDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                 {' → '}
                 {new Date(holidayTip.h.endDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
