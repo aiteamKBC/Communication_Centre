@@ -22,6 +22,7 @@
   background: radial-gradient(120% 140% at 100% 0%, #3b2058 0%, var(--dd-aubergine) 55%);
   color: #efe9f7; border-radius: 16px; padding: 1.2rem 1.3rem .6rem; box-shadow: 0 10px 30px rgba(41, 22, 61, .18);
 }
+.kbc-portals .dd-specialist .dd-board { background: linear-gradient(110deg, #251534 0%, #4d2868 100%); }
 .kbc-portals .dd-board > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: .5rem; }
 .kbc-portals .dd-board h2 { font-family: var(--dd-serif); font-weight: 400; font-size: 1.55rem; margin: 0; color: #fff; }
 .kbc-portals .dd-board header p { margin: .1rem 0 0; font-size: .85rem; color: var(--dd-lilac); }
@@ -155,6 +156,16 @@
 .kbc-portals .dd-team-quality .dd-quality-strip { height: 14px; }
 .kbc-portals .dd-team-quality small { font-size: .9rem; }
 .kbc-portals .dd-muted.dd-quality, .kbc-portals span.dd-muted { font-size: .85rem; color: var(--dd-muted); }
+.kbc-portals .dd-quality-panel { display: flex; flex-direction: column; }
+.kbc-portals .dd-quality-chart { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; flex: 1; min-height: 190px; margin: 1rem 0; }
+.kbc-portals .dd-quality-column { display: flex; flex-direction: column; align-items: center; min-width: 0; gap: .25rem; text-align: center; }
+.kbc-portals .dd-quality-plot { display: flex; align-items: end; justify-content: center; width: 100%; flex: 1; min-height: 120px; border-bottom: 1px solid var(--dd-line); }
+.kbc-portals .dd-quality-bar { width: min(65%, 64px); border-radius: 6px 6px 0 0; }
+.kbc-portals .dd-quality-bar.excellent { background: var(--dd-teal); }
+.kbc-portals .dd-quality-bar.good { background: #a98bd6; }
+.kbc-portals .dd-quality-bar.bad { background: #c4505c; }
+.kbc-portals .dd-quality-column strong { color: var(--dd-ink); font-size: 1.15rem; }
+.kbc-portals .dd-quality-column span { color: var(--dd-muted); font-size: .8rem; text-transform: capitalize; }
 
 /* The team table. */
 .kbc-portals .dd-table td, .kbc-portals .dd-table th { vertical-align: middle; }
@@ -582,7 +593,7 @@
   padding: 1.35rem 1.5rem;
   border: 1px solid #442f55;
   border-radius: 12px;
-  background: #442f55;
+  background: linear-gradient(90deg, rgba(48, 32, 71, .96) 0%, rgba(48, 32, 71, .88) 48%, rgba(48, 32, 71, .68) 100%), url('/events-conference.png') center 45% / cover no-repeat;
 }
 .kbc-portals .dd-home .dd-welcome-path { color: #e4d9eb; font-size: .72rem; letter-spacing: .05em; }
 .kbc-portals .dd-home .dd-welcome h1 { color: #fff; font: 700 1.75rem/1.15 var(--portal-font-body); letter-spacing: -.035em; }

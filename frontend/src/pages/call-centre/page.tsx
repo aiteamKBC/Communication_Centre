@@ -209,7 +209,7 @@ export default function CallCentrePage() {
   } else {
     content = (
       <div id="engagement-centre" className="ec">
-        {!(view === 'coaches' && !caseId && !params.get('coach')) && !(view === 'director' && !caseId) && <div className={`ec-head${view === 'missed' && !caseId ? ' missed-calls-page-head' : ''}${['scorecards', 'satisfaction', 'meetings'].includes(view) && !caseId ? ' coaches-intro' : ''}`}>
+        {!(view === 'coaches' && !caseId && !params.get('coach')) && !(view === 'director' && !caseId) && <div data-banner={caseId ? 'case' : view} className={`ec-head${view === 'missed' && !caseId ? ' missed-calls-page-head' : ''}${['scorecards', 'satisfaction', 'meetings'].includes(view) && !caseId ? ' coaches-intro' : ''}`}>
           <div>
             <div className={`ec-eyebrow${['scorecards', 'satisfaction', 'meetings'].includes(view) && !caseId ? ' coaches-kicker' : ''}`}>Kent Business College · Engagement{director ? ' · Director' : ''}</div>
             <h1>{caseId ? 'Learner call workspace' : TITLES[view] || 'Make every conversation count'}</h1>

@@ -120,6 +120,10 @@
   display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 7px; color: #fff; font-size: .88rem; font-weight: 700; flex-shrink: 0;
 }
 .kbc-portals .sat-list, .kbc-portals .sat-quotes { list-style: none; margin: 0; padding: 0; display: grid; gap: .1rem; }
+.kbc-portals .sat-follow-up-list { max-height: 15rem; overflow-y: auto; align-content: start; scrollbar-width: thin; }
+@media (min-width: 1240px) {
+  .kbc-portals .sat-findings.action, .kbc-portals .sat-follow-up { align-self: stretch; }
+}
 .kbc-portals .workspace-app .ec .sat .sat-list button, .kbc-portals .workspace-app .ec .sat .sat-quotes button {
   display: flex; align-items: flex-start; gap: .7rem; width: 100%; margin: 0; padding: .5rem .45rem; border: 0; border-radius: 8px;
   background: transparent; text-align: left; font: inherit; font-weight: 400; color: inherit;
@@ -177,7 +181,9 @@
 .kbc-portals .sat-findings.issue { border-top-color: #bb8a32; }
 .kbc-portals .sat-findings.pro { border-top-color: var(--sat-good); }
 .kbc-portals .sat-findings.con { border-top-color: var(--sat-bad); }
-.kbc-portals .sat-findings > ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.kbc-portals .sat-findings:not(.action) { height: 22rem; display: flex; flex-direction: column; }
+.kbc-portals .sat-findings > ul { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; min-height: 0; max-height: 20rem; overflow-y: auto; scrollbar-width: thin; }
+.kbc-portals .sat-findings:not(.action) > ul { flex: 1; }
 .kbc-portals .workspace-app .ec .sat .sat-more { display: block; margin-top: .25rem; font-size: .82rem; }
 .kbc-portals .sat-findings > ul > li { padding: .6rem 0; border-top: 1px solid var(--sat-line); }
 .kbc-portals .sat-findings > ul > li:first-child { border-top: 0; padding-top: .1rem; }

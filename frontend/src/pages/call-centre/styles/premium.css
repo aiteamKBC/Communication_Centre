@@ -42,10 +42,27 @@
 .engagement-portal .workspace-topbar { border: 1px solid var(--ec-border); box-shadow: 0 2px 12px rgba(35, 24, 49, .04); }
 
 .engagement-portal #engagement-centre { --dd-ink: var(--ec-ink); --dd-muted: var(--ec-muted); --dd-line: var(--ec-border); --dd-purple: var(--ec-brand); }
-.engagement-portal #engagement-centre > .ec-head { padding: 1.25rem 1.4rem; border: 1px solid #ded5e9; border-radius: var(--ec-radius); background: #f2edf7; }
-.engagement-portal #engagement-centre > .ec-head h1 { color: var(--ec-ink); font-family: var(--portal-font-body); font-size: clamp(1.55rem, 2vw, 1.85rem); line-height: 1.2; letter-spacing: -.035em; }
-.engagement-portal .workspace-app #engagement-centre.ed > .ec-head h1 { color: var(--ec-ink); font-family: var(--portal-font-body); font-size: clamp(1.55rem, 2vw, 1.85rem); letter-spacing: -.035em; }
+.engagement-portal #engagement-centre > .ec-head { padding: 1.25rem 1.4rem; border: 1px solid #442f55; border-radius: var(--ec-radius); background: linear-gradient(90deg, rgba(48, 32, 71, .96), rgba(48, 32, 71, .72)), var(--page-banner, url('/events-conference.png')) center 45% / cover no-repeat; }
+.engagement-portal [data-banner='scorecards'] { --page-banner: url('/banners/ab727551.jpg'); }
+.engagement-portal [data-banner='satisfaction'] { --page-banner: url('/banners/23d4d72b.jpg'); }
+.engagement-portal [data-banner='meetings'] { --page-banner: url('/banners/f6843fda.jpg'); }
+.engagement-portal [data-banner='outcomes'] { --page-banner: url('/banners/4150e199.jpg'); }
+.engagement-portal [data-banner='emails'] { --page-banner: url('/banners/bcf6a726.jpg'); }
+.engagement-portal [data-banner='calls'] { --page-banner: url('/banners/56d71936.jpg'); }
+.engagement-portal [data-banner='missed'] { --page-banner: url('/banners/40ed8cc9.jpg'); }
+.engagement-portal [data-banner='attendance'] { --page-banner: url('/banners/7607e787.jpg'); }
+.engagement-portal [data-banner='delegation'] { --page-banner: url('/banners/8014637e.jpg'); }
+.engagement-portal [data-banner='phone'] { --page-banner: url('/banners/358faaeb.jpg'); }
+.engagement-portal [data-banner='allocations'] { --page-banner: url('/banners/388d7bcb.jpg'); }
+.engagement-portal [data-banner='event-allocation'] { --page-banner: url('/banners/731dc3ca.jpg'); }
+.engagement-portal [data-banner='bookings'] { --page-banner: url('/banners/f08c8971.jpg'); }
+.engagement-portal [data-banner='settings'] { --page-banner: url('/banners/fbb34880.jpg'); }
+.engagement-portal [data-banner='case'] { --page-banner: url('/banners/0e0f884a.jpg'); }
+.engagement-portal .workspace-app #engagement-centre > .ec-head h1 { color: #fff; font-family: var(--portal-font-body); font-size: clamp(1.55rem, 2vw, 1.85rem); line-height: 1.2; letter-spacing: -.035em; }
 .engagement-portal #engagement-centre .ec-muted { color: var(--ec-muted); }
+.engagement-portal .workspace-app #engagement-centre > .ec-head :is(.ec-eyebrow, .ec-muted) { color: #eee7f4; }
+.engagement-portal .workspace-app #engagement-centre > .ec-head .ec-buttons button:not(.primary) { background: transparent; border-color: #ffffff70; color: #fff; }
+.engagement-portal .workspace-app #engagement-centre > .ec-head .ec-buttons button:not(.primary):hover { background: #ffffff20; }
 .engagement-portal #engagement-centre :is(.ec-card, .dd-panel, .rm-controls) {
   border-color: var(--ec-border);
   border-radius: var(--ec-radius);
@@ -77,13 +94,10 @@
 .engagement-portal #engagement-centre :is(.ec-tag, .sat-badge) { border-radius: 999px; }
 
 /* The coaches and meetings views have dedicated layouts; align their surfaces with the shared system. */
-.engagement-portal .coaches-intro { background: #442f55; border: 1px solid #442f55; border-radius: var(--ec-radius); color: #fff; }
+.engagement-portal .coaches-intro { background: linear-gradient(90deg, rgba(48, 32, 71, .96), rgba(48, 32, 71, .68)), url('/banners/2b65de97.jpg') center 45% / cover no-repeat; border: 1px solid #442f55; border-radius: var(--ec-radius); color: #fff; }
 .engagement-portal .coaches-intro .coaches-kicker { color: #e4d9eb; }
 .engagement-portal .coaches-intro h1, .engagement-portal .coaches-intro h2 { color: #fff; font-family: var(--portal-font-body); letter-spacing: -.035em; }
 .engagement-portal .coaches-intro p, .engagement-portal #engagement-centre .coaches-intro .ec-muted { color: #eee7f4; }
-/* Shared page headers use a light surface, unlike the coaches banner. */
-.engagement-portal #engagement-centre > .ec-head.coaches-intro .coaches-kicker { color: #60408d; }
-.engagement-portal #engagement-centre > .ec-head.coaches-intro .ec-muted { color: #51465f; }
 .engagement-portal .workspace-app .ec .coaches-intro-actions button.primary { background: #60408d; border-color: #60408d; color: #fff; }
 .engagement-portal .workspace-app .ec .coaches-intro-actions button:not(.primary) { background: #fff; border-color: #d7cce2; color: #513672; }
 .engagement-portal .workspace-app #engagement-centre .coaches-index .coaches-intro-actions button:not(.primary) { background: transparent; border-color: #ffffff70; color: #fff; }
@@ -114,7 +128,7 @@
 .engagement-portal .workspace-app .ec .sat .sat-tabs button[aria-selected='true'] { color: #553479; border-bottom-color: #69479a; }
 .engagement-portal .sat .sat-hero { position: relative; overflow: hidden; padding: 1.45rem 1.55rem; border-color: #ddd2e9; background: #f4eff9; }
 .engagement-portal .sat .sat-hero::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: #7650a3; }
-.engagement-portal .sat .sat-hero-number strong { color: #543279; font-size: clamp(3rem, 5vw, 4rem); letter-spacing: -.055em; }
+.engagement-portal .sat .sat-hero-number strong { color: #543279; font-size: clamp(2rem, 3vw, 2.6rem); letter-spacing: -.055em; }
 .engagement-portal .sat .sat-headline { background: #fff; border-left-color: #7451a1; }
 .engagement-portal .sat :is(.sat-panel, .sat-tile) { border-color: #e4dfea; border-radius: 10px; box-shadow: 0 2px 10px rgba(38, 24, 53, .035); }
 .engagement-portal .workspace-app .ec .sat button.sat-tile { border-radius: 10px; transition: border-color .2s ease, transform .2s ease, background-color .2s ease; }

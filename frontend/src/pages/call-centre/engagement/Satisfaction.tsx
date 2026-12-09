@@ -413,7 +413,7 @@ function Findings({ title, note, items, empty, tone, pick, onLens, className = '
   const open = (item: Finding) => onLens({ title: item.title, note: item.detail, ids: item.review_ids, pick });
   return (
     <Panel title={title} note={note} className={`sat-findings ${tone} ${className}`}>
-      {!items?.length ? <p className="sat-empty">{empty}</p> : <ul>{items.map(item => <Finding key={item.title} item={item} onLens={open} />)}</ul>}
+      {!items?.length ? <p className="sat-empty">{empty}</p> : <ul tabIndex={0} aria-label={title}>{items.map(item => <Finding key={item.title} item={item} onLens={open} />)}</ul>}
     </Panel>
   );
 }
@@ -607,9 +607,9 @@ function Analysis({ data, reviews, csrf, onAsked, onOpen, onLens }: {
           <Findings title="Biggest pros" tone="pro" items={insight.strengths} empty="No strength stands out." pick={{ kind: 'praise' }} onLens={onLens} />
           <Findings title="Biggest cons" tone="con" items={insight.weaknesses} empty="No weakness stands out." pick={{ kind: 'concerns' }} onLens={onLens} />
           <Findings title="Recommended actions" tone="action" items={insight.recommendations} empty="No action recommended." pick={{ kind: 'concerns' }} onLens={onLens} className="sat-span-2" />
-          <Panel title="Learners to follow up" note="Picked by the AI from their reviews.">
+          <Panel title="Learners to follow up" note="Picked by the AI from their reviews." className="sat-follow-up">
             {!insight.watch_list?.length ? <p className="sat-empty">Nobody needs a follow-up.</p> : (
-              <ul className="sat-list">
+              <ul className="sat-list sat-follow-up-list" tabIndex={0} aria-label="Learners to follow up">
                 {insight.watch_list.map(item => (
                   <li key={item.review_id}>
                     <button type="button" onClick={() => onOpen(item.review_id)}>

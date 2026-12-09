@@ -145,13 +145,19 @@ export default function DeskToday({ overview, agent, session, live, now, rang, l
     <div className="dk">
       {fresh.length > 0 && (
         <section className="dk-new-tasks" aria-label="New tasks from the director">
+          <header className="dk-new-tasks-head">
+            <div><p className="dd-eyebrow">Assigned to you</p><h2 id="dk-new-tasks-title">Tasks from the director</h2></div>
+            <span>{fresh.length} new {fresh.length === 1 ? 'task' : 'tasks'}</span>
+          </header>
+          <div className="dk-new-tasks-list">
           {fresh.map(task => (
             <p key={task.id}>
-              <strong>New task from the director:</strong> {listCount(overview, taskKey(task), session.agentId)} of {taskLabel(task)}
-              {task.catch_new ? ' (and its new learners)' : ''}, {placed(task.after_topic)}.
+              <span><strong>New task from the director:</strong> {listCount(overview, taskKey(task), session.agentId)} of {taskLabel(task)}
+              {task.catch_new ? ' (and its new learners)' : ''}, {placed(task.after_topic)}.</span>
               <button type="button" className="primary" onClick={() => onSection(taskKey(task))}>Open</button>
             </p>
           ))}
+          </div>
         </section>
       )}
       <EventCallsSection />

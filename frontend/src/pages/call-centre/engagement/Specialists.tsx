@@ -4,7 +4,7 @@ import { useCallCentre } from '../api';
 import { CallReviewDialog } from './CallReview';
 import DeskProgress from './DeskProgress';
 import CallLog from './CallLog';
-import { Bars, CallsByDay, QualityStrip, TalkByDay } from './charts';
+import { Bars, CallsByDay, QualityChart, TalkByDay } from './charts';
 import { byReason, caseload, firstName, monthTotals, ranked, rate } from './dashboard';
 import { Figure } from './DirectorHome';
 import type { Go } from './DirectorHome';
@@ -41,7 +41,7 @@ export function SpecialistPage({ overview, agentId, live, now, go, onOpenCase, o
   const name = firstName(agent.display_name);
 
   return (
-    <div className="dd">
+    <div className="dd dd-specialist">
       <nav className="dd-crumbs" aria-label="Specialists">
         <button type="button" onClick={() => go('director')}>← Overview</button>
         <span className="dd-crumbs-others">
@@ -116,9 +116,9 @@ export function SpecialistPage({ overview, agentId, live, now, go, onOpenCase, o
               { key: 'promises', label: 'Promise broken', value: load.promises },
             ]} />
           </article>
-          <article className="dd-panel">
+          <article className="dd-panel dd-quality-panel">
             <h3>Call quality this month</h3>
-            <div className="dd-team-quality"><QualityStrip counts={overview.call_reviews?.agents[agent.id]} /></div>
+            <QualityChart counts={overview.call_reviews?.agents[agent.id]} />
             {flags.length > 0 ? (
               <ul className="dd-flags">
                 {flags.slice(0, 4).map(item => (

@@ -80,7 +80,7 @@ export default function AttendanceEdits({ session, notify, onOpenCase }: {
       {data?.not_set_up && <p className="ec-alert">{data.not_set_up}</p>}
       {error && <p className="ec-alert" role="alert">{error}</p>}
       {data?.set_up && (
-        <div className="ed-log-totals">
+        <div className="ed-log-totals attendance-edits-totals">
           <article><span>Corrections</span><strong>{Object.values(data.summary).reduce((a, b) => a + b, 0)}</strong><small>In the period</small></article>
           <article><span>Confirmed on the call</span><strong>{data.summary.confirmed || 0}</strong><small>By the AI</small></article>
           <article><span>To review</span><strong>{review}</strong><small>Not confirmed, unclear or no call</small></article>
@@ -89,8 +89,8 @@ export default function AttendanceEdits({ session, notify, onOpenCase }: {
       )}
       {!data && !error && <p role="status"><LoadingBars inline /></p>}
       {data?.set_up && (
-        <div className="ec-table-wrap">
-          <table>
+        <div className="ec-table-wrap attendance-edits-table-wrap">
+          <table className="attendance-edits-table">
             <thead><tr><th>When</th><th>Learner</th><th>Lecture</th><th>Change and reason</th><th>AI check</th><th /></tr></thead>
             <tbody>
               {data.edits.map(edit => (

@@ -121,3 +121,22 @@ export function QualityStrip({ counts }: { counts: { excellent: number; good: nu
     </span>
   );
 }
+
+/** Call ratings as a full-height chart for a specialist's quality card. */
+export function QualityChart({ counts }: { counts: { excellent: number; good: number; bad: number } | undefined }) {
+  if (!counts || !(counts.excellent + counts.good + counts.bad)) return <p className="dd-empty">No rated calls</p>;
+  const max = Math.max(counts.excellent, counts.good, counts.bad);
+  return (
+    <div className="dd-quality-chart" aria-label={`Call ratings: ${counts.excellent} excellent, ${counts.good} good, ${counts.bad} bad`}>
+      {(['excellent', 'good', 'bad'] as const).map(key => (
+        <div className="dd-quality-column" key={key}>
+          <div className="dd-quality-plot" aria-hidden="true">
+            <div className={`dd-quality-bar ${key}`} style={{ height: `${(counts[key] / max) * 100}%` }} />
+          </div>
+          <strong>{counts[key]}</strong>
+          <span>{key}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
