@@ -13,7 +13,7 @@ from django.db.models import Q
 from django.test import RequestFactory, SimpleTestCase, override_settings
 
 from . import events_hub, events_views
-from .access import AGENT_GROUP, DIRECTOR_GROUP
+from .access import AGENT_GROUP, DIRECTOR_GROUP, EVENTS_DASHBOARD_GROUP
 
 URL = 'https://events.example.test'
 KEY = 'test-integration-key'
@@ -137,6 +137,11 @@ class EntryPassTests(SimpleTestCase):
         self.assertEqual(first['role'], 'director')
         self.assertNotEqual(first['jti'], second['jti'])
 
+    def test_an_events_dashboard_user_enters_as_director(self):
+        with no_profile():
+            data = self.read(events_hub.entry_url(user(EVENTS_DASHBOARD_GROUP)))
+        self.assertEqual(data['role'], 'director')
+
     def test_unsafe_next_paths_are_dropped(self):
         with no_profile():
             for unsafe in ('//evil.example', 'https://evil.example', 'javascript:alert(1)'):
@@ -171,6 +176,13 @@ class EventsViewTests(SimpleTestCase):
     def test_accounts_without_engagement_centre_access_are_refused(self):
         self.assertEqual(self.get(events_views.events_open, user()).status_code, 403)
         self.assertEqual(self.get(events_views.events_my_calls, user()).status_code, 403)
+
+    def test_events_dashboard_users_open_events_and_nothing_else(self):
+        with no_profile():
+            reply = self.get(events_views.events_open, user(EVENTS_DASHBOARD_GROUP))
+        self.assertEqual(reply.status_code, 302)
+        for view in (events_views.events_my_calls, events_views.events_summary, events_views.events_allocations):
+            self.assertEqual(self.get(view, user(EVENTS_DASHBOARD_GROUP)).status_code, 403, view.__name__)
 
     def test_my_calls_asks_events_for_this_account(self):
         tasks = [{'event_id': 'e1', 'event_name': 'Open Day', 'phase': 'confirmation', 'to_call': 4}]
@@ -445,3 +457,7 @@ class RecordingAudioTests(SimpleTestCase):
         self.assertEqual(self.play(user(AGENT_GROUP), self.token(), on_call=me, me=me).status_code, 200)
         self.assertEqual(self.play(user(AGENT_GROUP), self.token(), on_call=SimpleNamespace(pk=2), me=me).status_code, 403)
         self.assertEqual(self.play(user(), self.token()).status_code, 403)
+
+    def test_plays_to_events_dashboard_users_as_to_directors(self):
+        reply = self.play(user(EVENTS_DASHBOARD_GROUP), self.token())
+        self.assertEqual((reply.status_code, reply['Content-Type']), (200, 'audio/mpeg'))

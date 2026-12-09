@@ -15,6 +15,8 @@ ACCESS_GROUPS: dict[str, str] = {
     'access_call_centre_director': 'Call Centre Director Access',
     # The coaches' screen of the Engagement Centre (callcentre/coach_centre.py): not implied by any other access.
     'access_call_centre_coach': 'Call Centre Coach Access',
+    # The Events hub's director view, from the internal dashboard, without the Engagement Centre (callcentre/access.py).
+    'access_events_dashboard': 'Events Dashboard Access',
 }
 # The single "Call Centre Access" group became the agent group; renaming it keeps its members.
 LEGACY_CALL_CENTRE_GROUP = 'Call Centre Access'
@@ -64,6 +66,8 @@ def get_user_access_payload(user) -> dict:
     call_centre_director_access = bool(user.is_superuser) or ACCESS_GROUPS['access_call_centre_director'] in group_names
     call_centre_agent_access = ACCESS_GROUPS['access_call_centre_agent'] in group_names
     call_centre_coach_access = ACCESS_GROUPS['access_call_centre_coach'] in group_names
+    # Call-centre directors open the Events hub as directors too.
+    events_dashboard_access = call_centre_director_access or ACCESS_GROUPS['access_events_dashboard'] in group_names
 
     return {
         'adminAccess': admin_access,
@@ -77,6 +81,7 @@ def get_user_access_payload(user) -> dict:
         'callCentreAgentAccess': call_centre_agent_access,
         'callCentreDirectorAccess': call_centre_director_access,
         'callCentreCoachAccess': call_centre_coach_access,
+        'eventsDashboardAccess': events_dashboard_access,
         'isSuperuser': bool(user.is_superuser),
         'permissions': sorted(permissions),
         'canManageEvents': can_manage('events'),

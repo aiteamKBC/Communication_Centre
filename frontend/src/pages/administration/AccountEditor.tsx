@@ -155,8 +155,11 @@ export default function AccountEditor({ user: originalUser, roles, session, djan
             const inherited = role.section === 'communication' && role.id !== 'access_admin' && adminSelected;
             const ownAdmin = ownAccount && role.id === 'access_admin' && user?.roles.includes('access_admin');
             const superDirector = form.isSuperuser && !form.roles.includes('access_call_centre_agent') && role.id === 'access_call_centre_director';
+            // Directors open the Events hub as directors already.
+            const directorEvents = role.id === 'access_events_dashboard' && (form.roles.includes('access_call_centre_director')
+              || (form.isSuperuser && !form.roles.includes('access_call_centre_agent')));
             const assignmentProtected = role.canAssign === false || (Boolean(role.unmanagedPermissions?.length) && !session.canManagePrivilegedAccounts);
-            return { ...role, included: inherited || superDirector, locked: Boolean(ownAdmin || assignmentProtected), note: ownAdmin ? 'Your own administrator access is protected' : inherited ? 'Included with Admin' : superDirector ? 'Included with super administrator access' : assignmentProtected ? 'A super administrator manages this role' : undefined };
+            return { ...role, included: inherited || superDirector || directorEvents, locked: Boolean(ownAdmin || assignmentProtected), note: ownAdmin ? 'Your own administrator access is protected' : inherited ? 'Included with Admin' : superDirector ? 'Included with super administrator access' : directorEvents ? 'Included with Director' : assignmentProtected ? 'A super administrator manages this role' : undefined };
           })} />
           {adminSelected && <p className="adm-inline-note"><Info size={16} /><span>Admin includes Events, Operations, IT, Marketing, Support and Coach. Engagement roles can be selected separately.</span></p>}
         </section>

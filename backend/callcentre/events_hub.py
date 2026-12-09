@@ -38,7 +38,7 @@ from django.db import IntegrityError, ProgrammingError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from .access import is_director
+from .access import is_events_director
 from .db import DB
 from .models import Agent, CallMatch, EventsHubCall, ZoomPhoneCall, ZoomPhoneRecording
 from .rules import normalize_phone
@@ -363,7 +363,7 @@ def entry_url(user, next_path=''):
     email, name = identity(user, Agent.objects.filter(user=user).first())
     if not email:
         raise EventsHubError('Your account has no email address, which the Events hub needs. Ask an administrator to add it.')
-    payload = {'sub': user.pk, 'email': email, 'name': name, 'role': 'director' if is_director(user) else 'agent',
+    payload = {'sub': user.pk, 'email': email, 'name': name, 'role': 'director' if is_events_director(user) else 'agent',
                'jti': secrets.token_urlsafe(24)}
     if next_path and SAFE_NEXT.match(next_path):
         payload['next'] = next_path

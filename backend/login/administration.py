@@ -46,6 +46,8 @@ ROLE_DETAILS = {
     'access_call_centre_agent': ('Specialist', 'Work from their own Engagement Centre calling desk.', 'engagement'),
     'access_call_centre_director': ('Director', 'Manage desks, allocation and settings.', 'engagement'),
     'access_call_centre_coach': ('Engagement coach', 'View and support their assigned learners.', 'engagement'),
+    'access_events_dashboard': ('Events dashboard', 'Open the Events hub with the director view, recordings included.',
+                                'engagement'),
 }
 USER_FIELDS = {
     'username': 'username', 'email': 'email', 'firstName': 'first_name', 'lastName': 'last_name',

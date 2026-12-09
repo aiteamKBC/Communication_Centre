@@ -20,6 +20,7 @@ const UserActivityPage = lazy(() => import("../pages/user-activity/page"));
 const AdministrationPage = lazy(() => import("../pages/administration/page"));
 const CallCentrePage = lazy(() => import("../pages/call-centre/page"));
 const CoachCentrePage = lazy(() => import("../pages/coach-centre/page"));
+const EventsHubPage = lazy(() => import("../pages/events-hub/page"));
 
 function RouteFallback() {
   return (
@@ -60,6 +61,10 @@ const routes: RouteObject[] = [
   {
     path: "/dashboard/coach-centre",
     element: routeElement(CoachCentrePage),
+  },
+  {
+    path: "/dashboard/events-hub",
+    element: routeElement(EventsHubPage),
   },
   {
     path: "/user-activity",

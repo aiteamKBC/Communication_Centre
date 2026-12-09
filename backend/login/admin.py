@@ -60,6 +60,10 @@ class AccessCheckboxForm(forms.ModelForm):
 		required=False, label='Engagement Centre coach',
 		help_text='The coaches’ screen of the Engagement Centre, nothing else: the coach sees only the learners whose coach email in the LMS is this account’s email.',
 	)
+	access_events_dashboard = forms.BooleanField(
+		required=False, label='Events dashboard',
+		help_text='The Events hub with the director view (recordings included), opened from the internal dashboard. Gives no Engagement Centre access. Call centre directors have it already.',
+	)
 
 	class Meta:
 		model = get_user_model()
@@ -115,6 +119,7 @@ class LoginDBUserAdmin(LoginDBAdminMixin, UserAdmin):
 					'access_call_centre_agent',
 					'access_call_centre_director',
 					'access_call_centre_coach',
+					'access_events_dashboard',
 					'groups',
 					'user_permissions',
 				)

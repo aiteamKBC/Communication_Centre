@@ -27,6 +27,8 @@ type DashboardLink = {
   engagementCentre?: boolean;
   /** The coaches' screen of the Engagement Centre: only accounts with Engagement Centre coach. */
   coachCentre?: boolean;
+  /** The Events hub: only Events dashboard users and call-centre directors. */
+  eventsHub?: boolean;
   /** Who can see the card when it comes from the API (replaces the three flags above for saved cards). */
   audience?: CardAudience;
   /** Sent by the API: whether the signed-in user may open this card. */
@@ -39,7 +41,7 @@ type DashboardLink = {
   sortOrder?: number;
 };
 
-type CardAudience = 'everyone' | 'admins' | 'admins_and_call_centre' | 'call_centre' | 'coaches';
+type CardAudience = 'everyone' | 'admins' | 'admins_and_call_centre' | 'call_centre' | 'coaches' | 'events_dashboard';
 
 type DashboardDraft = Omit<DashboardLink, 'id' | 'accent' | 'soft' | 'text' | 'audience'> & {
   audience: CardAudience;
@@ -146,6 +148,17 @@ const dashboardLinks: DashboardLink[] = [
     soft: 'bg-[#f3eff8]',
     text: 'text-[#4f2d7f]',
     coachCentre: true,
+  },
+  {
+    title: 'Events Dashboard',
+    internalPath: '/dashboard/events-hub',
+    description: 'Events, bookings, confirmation and feedback calls, attendance and call recordings.',
+    label: 'Events',
+    icon: 'ri-calendar-event-line',
+    accent: 'from-[#0f766e] to-[#134e4a]',
+    soft: 'bg-[#e9fbf7]',
+    text: 'text-[#0f766e]',
+    eventsHub: true,
   },
   {
     title: 'Tutor Dashboard',
@@ -376,6 +389,7 @@ const audienceOptions: { value: CardAudience; label: string }[] = [
   { value: 'admins_and_call_centre', label: 'Admins and call-centre staff' },
   { value: 'call_centre', label: 'Call-centre agents and directors only' },
   { value: 'coaches', label: 'Engagement Centre coaches only' },
+  { value: 'events_dashboard', label: 'Events dashboard users and call-centre directors' },
 ];
 
 // Saved cards carry `audience`; the built-in fallback list still uses the Engagement Centre flags.
@@ -384,11 +398,12 @@ function audienceOf(link?: DashboardLink): CardAudience {
   if (link.audience && audienceOptions.some(option => option.value === link.audience)) return link.audience;
   if (link.engagementCentre) return 'call_centre';
   if (link.coachCentre) return 'coaches';
+  if (link.eventsHub) return 'events_dashboard';
   if (link.adminOnly) return link.callCentre ? 'admins_and_call_centre' : 'admins';
   return 'everyone';
 }
 
-type CardAccess = { adminAccess: boolean; callCentreAccess: boolean; callCentreCoach: boolean };
+type CardAccess = { adminAccess: boolean; callCentreAccess: boolean; callCentreCoach: boolean; eventsDashboard: boolean };
 
 // Mirrors the API's _dashboard_card_visible_to so the fallback list follows the same rules.
 function canSeeCard(link: DashboardLink, access: CardAccess): boolean {
@@ -396,6 +411,7 @@ function canSeeCard(link: DashboardLink, access: CardAccess): boolean {
   const audience = audienceOf(link);
   if (audience === 'call_centre') return access.callCentreAccess;
   if (audience === 'coaches') return access.callCentreCoach;
+  if (audience === 'events_dashboard') return access.eventsDashboard;
   if (audience === 'admins_and_call_centre') return access.adminAccess || access.callCentreAccess;
   if (audience === 'admins') return access.adminAccess;
   return true;
@@ -409,7 +425,7 @@ const statusLabel: Record<NonNullable<DashboardLink['status']>, string> = {
 };
 
 export default function DashboardPage() {
-  const { adminAccess, callCentreAccess, callCentreCoach, can } = useAccessControl();
+  const { adminAccess, callCentreAccess, callCentreCoach, eventsDashboard, can } = useAccessControl();
   const canAddCards = can('add_dashboard_cards');
   const canEditCards = can('change_dashboard_cards');
   const [cards, setCards] = useState<DashboardLink[]>(() => dashboardLinks.map(withVisualDefaults));
@@ -502,7 +518,7 @@ export default function DashboardPage() {
   };
 
   const bySortOrder = (left: DashboardLink, right: DashboardLink) => (left.sortOrder || 0) - (right.sortOrder || 0) || (left.id || 0) - (right.id || 0);
-  const access = { adminAccess, callCentreAccess, callCentreCoach };
+  const access = { adminAccess, callCentreAccess, callCentreCoach, eventsDashboard };
   // While arranging, admins see every card (including ones only call-centre staff or coaches can open) so the order covers them all.
   const activeDashboardLinks = cards.filter(link => link.status !== 'hidden' && (arranging || canSeeCard(link, access))).sort(bySortOrder);
   const hiddenDashboardLinks = canEditCards ? cards.filter(link => link.status === 'hidden').sort(bySortOrder) : [];

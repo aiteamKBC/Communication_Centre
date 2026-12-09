@@ -3192,3 +3192,22 @@ class CohortLearnerTotalsTests(SimpleTestCase):
 		self.assertEqual(sorted(cohorts['c1']), ['a', 'b', 'c'])
 		self.assertEqual(sorted(cohorts['c2']), ['a'])
 		self.assertEqual(cohorts['c3'], {})
+
+
+class EventsDashboardCardTests(SimpleTestCase):
+	"""The Events Dashboard card shows only to accounts that open the Events hub as directors."""
+
+	def test_the_events_dashboard_audience_follows_the_access_flag(self):
+		from dashboard_cards.models import DashboardCard
+		from .views import _dashboard_card_visible_to
+		card = DashboardCard(audience=DashboardCard.AUDIENCE_EVENTS_DASHBOARD)
+		self.assertTrue(_dashboard_card_visible_to(card, {'eventsDashboardAccess': True}))
+		for access in ({}, {'adminAccess': True}, {'callCentreAccess': True}, {'callCentreCoachAccess': True}):
+			self.assertFalse(_dashboard_card_visible_to(card, access), access)
+
+	def test_the_card_is_a_default_for_its_audience(self):
+		from dashboard_cards.models import DashboardCard
+		from .views import DASHBOARD_CARD_DEFAULT_AUDIENCE, DASHBOARD_CARD_DEFAULTS
+		card = next(item for item in DASHBOARD_CARD_DEFAULTS if item[0] == 'Events Dashboard')
+		self.assertEqual(card[4], '/dashboard/events-hub')
+		self.assertEqual(DASHBOARD_CARD_DEFAULT_AUDIENCE['Events Dashboard'], DashboardCard.AUDIENCE_EVENTS_DASHBOARD)

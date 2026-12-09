@@ -22,6 +22,8 @@ export interface AccessControl {
   callCentreAccess: boolean;
   /** The coaches' screen of the Engagement Centre ("Engagement Centre coach" in Django admin); nothing else. */
   callCentreCoach: boolean;
+  /** Opens the Events hub as a director ("Events dashboard", or an Engagement Centre director). */
+  eventsDashboard: boolean;
   /** Django super admin. */
   superuser: boolean;
   sessionInvalid: boolean;
@@ -42,6 +44,7 @@ const EMPTY_ACCESS: AccessControl = {
   callCentreDirector: false,
   callCentreAccess: false,
   callCentreCoach: false,
+  eventsDashboard: false,
   superuser: false,
   sessionInvalid: false,
 };
@@ -92,6 +95,8 @@ function deriveAccessFromUser(user: StoredAuthUser | null | undefined): AccessCo
   const callCentreDirector = typeof access.callCentreDirectorAccess === 'boolean' ? access.callCentreDirectorAccess : superuser
     || (hasGroupData ? groups.has('Call Centre Director Access') : Boolean(access.callCentreDirectorAccess));
   const callCentreCoach = hasGroupData ? groups.has('Call Centre Coach Access') : Boolean(access.callCentreCoachAccess);
+  const eventsDashboard = typeof access.eventsDashboardAccess === 'boolean' ? access.eventsDashboardAccess
+    : callCentreDirector || groups.has('Events Dashboard Access');
 
   // Older cached sessions keep their existing controls until refreshed. Once
   // the server supplies permissions, group names cannot override that list.
@@ -122,6 +127,7 @@ function deriveAccessFromUser(user: StoredAuthUser | null | undefined): AccessCo
     callCentreDirector,
     callCentreAccess: callCentreAgent || callCentreDirector,
     callCentreCoach,
+    eventsDashboard,
     superuser,
     sessionInvalid: false,
   };

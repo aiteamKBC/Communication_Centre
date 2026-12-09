@@ -8,6 +8,8 @@ creates their specialist profile, unticking it switches the profile off (it is n
 history stays).
 Coaches are the accounts with **Engagement Centre coach** ticked: they get the coaches' screen only (coach_centre.py),
 never the director or specialist pages, and see only their own learners.
+Events dashboard users (**Events dashboard** ticked) open the Events hub as directors, and play its call recordings,
+from the internal dashboard; nothing else of the Engagement Centre. Directors open it as directors too.
 """
 from django.http import JsonResponse
 
@@ -19,6 +21,7 @@ from .models import Agent
 AGENT_GROUP = ACCESS_GROUPS['access_call_centre_agent']
 DIRECTOR_GROUP = ACCESS_GROUPS['access_call_centre_director']
 COACH_GROUP = ACCESS_GROUPS['access_call_centre_coach']
+EVENTS_DASHBOARD_GROUP = ACCESS_GROUPS['access_events_dashboard']
 # New specialists dial from the student Zoom account; a director can change it in Engagement Centre settings.
 DEFAULT_ZOOM_ACCOUNT = 'student'
 
@@ -36,6 +39,13 @@ def has_access(user):
     return is_director(user) or user.groups.using(DB).filter(name=AGENT_GROUP).exists()
 
 
+def is_events_director(user):
+    """Opens the Events hub as a director: an Engagement Centre director or an Events dashboard user."""
+    if not user.is_authenticated or not user.is_active:
+        return False
+    return is_director(user) or user.groups.using(DB).filter(name=EVENTS_DASHBOARD_GROUP).exists()
+
+
 def is_coach(user):
     if not user.is_authenticated or not user.is_active:
         return False
@@ -49,6 +59,15 @@ def refused(user):
     return JsonResponse({'detail': 'Your account does not have Call centre access. Ask an administrator to tick '
                                    '“Call centre agent” or “Call centre director” on your account in Django admin.'},
                         status=403)
+
+
+def events_refused(user):
+    """The response for an account that may not open the Events hub, or None when allowed: specialists (as agents),
+    directors and Events dashboard users."""
+    if has_access(user) or is_events_director(user):
+        return None
+    return JsonResponse({'detail': 'Your account does not have the Events dashboard. Ask an administrator to tick '
+                                   '“Events dashboard” on your account.'}, status=403)
 
 
 def coach_refused(user):

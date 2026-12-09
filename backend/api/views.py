@@ -67,6 +67,7 @@ DASHBOARD_CARD_DEFAULTS = [
 	('Coach Engagement Centre', 'Your learners’ missed lectures: mark catch-ups done and pause their calls.', 'Engagement Centre', '', '/dashboard/coach-centre', 'ri-user-heart-line', '#4f2d7f', '#29163d', '#f3eff8', '#4f2d7f', False),
 	('initial assessment', 'Central learning resources, reference material, and operational document access.', 'Resource Library', 'http://initial-assessment.kentbusinesscollege.net/', '', 'ri-book-open-line', '#f43f5e', '#be123c', '#fff1f7', '#be185d', False),
 	('Lecture Intelligence', 'Lecture records, attendance evidence, quality assurance, and positive learner moments.', 'Lecture Operations', 'https://positive-moments.kentbusinesscollege.net/', '', 'ri-presentation-line', '#f97316', '#c2410c', '#fff7ed', '#c2410c', False),
+	('Events Dashboard', 'Events, bookings, confirmation and feedback calls, attendance and call recordings.', 'Events', '', '/dashboard/events-hub', 'ri-calendar-event-line', '#0f766e', '#134e4a', '#e9fbf7', '#0f766e', False),
 ]
 
 # Engagement Centre access rules for the seeded cards (see DashboardCard.audience).
@@ -74,6 +75,7 @@ DASHBOARD_CARD_DEFAULT_AUDIENCE = {
 	'Engagement Centre': DashboardCard.AUDIENCE_CALL_CENTRE,
 	'Coach Engagement Centre': DashboardCard.AUDIENCE_COACHES,
 	'Bulk Attendance': DashboardCard.AUDIENCE_ADMINS_AND_CALL_CENTRE,
+	'Events Dashboard': DashboardCard.AUDIENCE_EVENTS_DASHBOARD,
 }
 
 
@@ -102,6 +104,8 @@ def _dashboard_card_visible_to(card: DashboardCard, access: dict) -> bool:
 		return call_centre
 	if card.audience == DashboardCard.AUDIENCE_COACHES:
 		return bool(access.get('callCentreCoachAccess'))
+	if card.audience == DashboardCard.AUDIENCE_EVENTS_DASHBOARD:
+		return bool(access.get('eventsDashboardAccess'))
 	if card.audience == DashboardCard.AUDIENCE_ADMINS_AND_CALL_CENTRE:
 		return is_admin or call_centre
 	if card.audience == DashboardCard.AUDIENCE_ADMINS or card.is_admin_only:
@@ -191,8 +195,8 @@ def _dashboard_card_payload(payload: dict, card: DashboardCard | None = None) ->
 		audience = card.audience
 	else:
 		audience = DashboardCard.AUDIENCE_EVERYONE
-	if audience not in {choice[0] for choice in DashboardCard.AUDIENCE_CHOICES}:
-		return None, 'Audience must be everyone, admins, admins_and_call_centre, call_centre, or coaches.'
+	if audience not in DashboardCard.AUDIENCES:
+		return None, 'Audience must be everyone, admins, admins_and_call_centre, call_centre, coaches, or events_dashboard.'
 
 	url = value('url', 'url')
 	internal_path = value('internalPath', 'internal_path')

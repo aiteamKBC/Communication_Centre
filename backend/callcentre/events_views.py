@@ -11,16 +11,20 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_http_methods
 
 from . import events_hub
-from .access import is_director
+from .access import events_refused, is_director, is_events_director
 from .models import ZoomPhoneRecording
-from .views import authenticated, body
+from .views import authenticated, body, guarded
+
+# The Events hub's own ways in: specialists, directors and Events dashboard users (who have no other Engagement
+# Centre access). Looked up on each request, like ``authenticated``.
+events_access = guarded(lambda user: events_refused(user))
 
 # Days ahead the allocation page lists; Events allows 1 to 180.
 ALLOCATION_DAYS = (14, 30, 60, 90, 180)
 
 
 @never_cache
-@authenticated
+@events_access
 @require_GET
 def events_open(request):
     """Opens the Events hub signed in as this account. The pass is made at the click and is in the redirect only."""
@@ -45,11 +49,12 @@ def events_my_calls(request):
 
 
 @never_cache
-@authenticated
+@events_access
 @require_GET
 def events_recording_audio(request, token):
     """Play the recording of a call made from the Events hub. The link is signed here when the call is matched
-    (events_hub.recording_link); it plays to a director, or to the specialist whose line made the call."""
+    (events_hub.recording_link); it plays to whoever sees the Events hub as a director (directors and Events dashboard
+    users), or to the specialist whose line made the call."""
     from .services import agent_for, identify_agent
     from .zoom_phone import ZoomError
     from .zoom_recordings import recording_audio
@@ -63,7 +68,7 @@ def events_recording_audio(request, token):
     zoom_call = recording_calls(recording).filter(pk=call_pk).first() if recording else None
     if zoom_call is None:
         return JsonResponse({'detail': 'Recording not found.'}, status=404)
-    if not is_director(request.user):
+    if not is_events_director(request.user):
         agent, on_call = agent_for(request.user), identify_agent(zoom_call)
         if agent is None or on_call is None or on_call.pk != agent.pk:
             raise PermissionDenied('Only directors or the specialist on this call can play its recording.')
