@@ -34,6 +34,8 @@ export type Case = {
   created_at: string; priority_why: string; source_data: Record<string, unknown>;
   /** Manager requests only: why to call and who asked. */
   purpose: string; requested_by: string;
+  /** An extra call's form to fill in on the call (e.g. Zoho Forms); closing the case asks for it ticked as saved. */
+  form_url?: string;
   /** Technical issues only: the ticket in the technical support system and its last known status. */
   helpdesk: { ticket: string; subcategory: string; description: string; raised_by: string; helpdesk_status: string;
     helpdesk_reason: string; helpdesk_checked_at: string | null; helpdesk_error?: string | null } | null;
@@ -64,6 +66,8 @@ export type Issue = Pick<Case, 'id' | 'source_type' | 'status' | 'issue_name' | 
 export type OverviewCase = Omit<Case, 'source_data' | 'priority_why'> & { booking_links: BookingLinks; allocated_agent_id: number | null;
   /** An optional call an employer specialist chose to make (to any learner): theirs only, never a task. */
   optional?: boolean;
+  /** An extra call a director gave to one specialist (allocated_agent_id): on their desk only, an employer specialist's too. */
+  assigned?: boolean;
   /** The specialist whose saved call set the case's current follow-up; null when no call has set one. */
   followup_agent_id: number | null; contact_sources?: Record<string, string>;
   /** A director's task covering this case: on the task's list (`direct`), or another case of a learner it covers. */

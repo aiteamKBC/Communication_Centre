@@ -862,6 +862,83 @@ def zoom_accounts(*accounts):
 
 
 @unittest.skipUnless(connections['default'].vendor == 'sqlite', 'Run with check_isolated_tests.py (in-memory SQLite only).')
+class ExtraCallAssignmentTests(TestCase):
+    """A director gives extra calls to one specialist, or spreads them at random: the call is on that specialist's desk
+    whoever looks after the learner."""
+    databases = {'default', 'login_db'}
+
+    def setUp(self):
+        patches = [mock.patch('callcentre.sources.cached_directory', return_value=Directory()),
+                   mock.patch('callcentre.sources.on_break_emails', return_value=frozenset()),
+                   mock.patch('callcentre.sources.active_case_contacts', return_value=Q())]
+        for patch in patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+        users = get_user_model().objects
+        self.alice = Agent.objects.create(user=users.create_user('alice'), display_name='Alice', zoom_email='alice@kbc.test', zoom_account='student')
+        self.bob = Agent.objects.create(user=users.create_user('bob'), display_name='Bob', zoom_email='bob@kbc.test', zoom_account='student')
+        Allocation.objects.create(learner_email='ann@x.test', agent=self.bob, updated_by='manager')   # Ann is Bob's learner
+
+    def extra(self, agent):
+        data = {'title': 'Check-in', 'purpose': 'Agree the next step.', 'requested_by': 'director'}
+        if agent:
+            data['assigned_agent_id'] = agent.pk
+        return CaseTicket.objects.create(source_type='manual', reason_key=f'manual:ann@x.test:{uuid.uuid4()}', learner_email='ann@x.test',
+                                         learner_name='Ann', learner_phone='+447700900001', due_at=timezone.now() + timedelta(days=1),
+                                         source_data=data)
+
+    def test_a_call_given_to_a_specialist_is_theirs_only(self):
+        case = self.extra(self.alice)
+        self.assertEqual(allocated_owner(case.learner_email, 'manual', source_data=case.source_data), self.alice.pk)
+        with self.assertRaisesMessage(PermissionDenied, 'Alice looks after this learner'):
+            can_work(case, self.bob.user)
+        claim(case.pk, self.alice)
+
+    def test_a_shared_call_follows_the_allocation_and_a_switched_off_receiver_hands_it_back(self):
+        self.assertEqual(allocated_owner('ann@x.test', 'manual', source_data=self.extra(None).source_data), self.bob.pk)
+        case = self.extra(self.alice)
+        Agent.objects.filter(pk=self.alice.pk).update(active=False)
+        self.assertEqual(allocated_owner(case.learner_email, 'manual', source_data=case.source_data), self.bob.pk)
+
+    def test_an_employer_specialist_makes_the_extra_calls_given_to_them(self):
+        from .employer_desk import save
+        save({'enabled': True, 'agent_ids': [self.alice.pk]}, 0, 'Employer calls week', 'director')
+        claim(self.extra(self.alice).pk, self.alice)
+        Allocation.objects.all().delete()   # Ann in the shared queue: still not for an employer specialist
+        with self.assertRaisesMessage(Conflict, 'employer satisfaction calls only'):
+            claim(self.extra(None).pk, self.alice)
+
+    def test_a_call_with_a_form_closes_only_with_the_form_ticked_as_saved(self):
+        from .services import FORM_SAVED, resolve, save_call
+        case = self.extra(self.alice)
+        CaseTicket.objects.filter(pk=case.pk).update(source_data={**case.source_data, 'form_url': 'https://forms.zohopublic.eu/x'})
+        user = self.alice.user
+        with self.assertRaisesMessage(PermissionDenied, 'fill in the form'):
+            resolve(case.pk, user)
+        create_intent(case.pk, self.alice)
+        with self.assertRaisesMessage(ValueError, 'Tick that you saved the form'):
+            one_transaction(case.pk, user, [{'id': case.pk, 'outcome': 'resolve'}], note='Form done on the call.')
+        one_transaction(case.pk, user, [{'id': case.pk, 'outcome': 'resolve', 'form_saved': True}], note='Form done on the call.')
+        self.assertEqual(CaseTicket.objects.get(pk=case.pk).status, 'resolved')
+        self.assertTrue(case.events.filter(kind=FORM_SAVED).exists())
+
+    def test_random_spreads_the_calls_evenly_and_leaves_out_absent_and_employer_specialists(self):
+        from .manage_views import request_receivers
+        from .models import Absence
+        given = request_receivers('random', 4)
+        self.assertEqual(sorted(agent.pk for agent in given), sorted([self.alice.pk, self.bob.pk] * 2))
+        Absence.objects.create(agent=self.bob, started_by='director')
+        self.assertEqual({agent.pk for agent in request_receivers('random', 3)}, {self.alice.pk})
+        self.assertEqual(request_receivers('shared', 2), [None, None])
+        self.assertEqual(request_receivers(self.bob.pk, 2), [self.bob, self.bob])
+        Agent.objects.filter(pk=self.alice.pk).update(active=False)
+        with self.assertRaisesMessage(ValueError, 'No specialist is available'):
+            request_receivers('random', 1)
+        with self.assertRaisesMessage(ValueError, 'Choose an active specialist'):
+            request_receivers(self.alice.pk, 1)
+
+
+@unittest.skipUnless(connections['default'].vendor == 'sqlite', 'Run with check_isolated_tests.py (in-memory SQLite only).')
 class PhoneLineTests(TestCase):
     """The director's Zoom numbers: add them, test them, and see whether each line's calls reach a specialist."""
     databases = {'default', 'login_db'}

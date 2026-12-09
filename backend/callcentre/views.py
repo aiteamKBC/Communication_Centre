@@ -25,7 +25,7 @@ from .access import is_director, refused
 from .ai import ai_enabled, call_reviews
 from .cycle_requests import request_call_sync
 from .allocation import learner_owner, manager_owners, owners
-from .employer_desk import optional, specialists
+from .employer_desk import assigned_agent, optional, specialists
 from .booking_email import (NO_BOOKING_EMAIL, employer_signature_missing, readiness as booking_email_readiness,
                             recipient_for, render as render_booking_email, send as send_booking_email, send_coach_notice,
                             send_confirmation)
@@ -43,7 +43,7 @@ from .case_filters import add_filter_contexts
 from .rules import (LONDON, OPTIONS, PROMISES, REVIEW_CATEGORIES, SPECIALIST_CLOSES, contact_key, contact_keys, days_late, email_key, holidays_from,
                     is_late, late_cutoff, missed_call, next_workday, normalize_phone, parse_moment, priority, promise_missed, same_contact)
 from .recall import states as recall_states
-from .services import NOT_DISCUSSED, Conflict, agent_for, call_contact, can_work, claim, close, create_intent, event, open_call, operating_agent, plan_outcome, record_outcome, release, release_fields, reopen, resolve, save_call
+from .services import NOT_DISCUSSED, Conflict, form_url, agent_for, call_contact, can_work, claim, close, create_intent, event, open_call, operating_agent, plan_outcome, record_outcome, release, release_fields, reopen, resolve, save_call
 
 logger = logging.getLogger(__name__)
 
@@ -260,6 +260,8 @@ def ticket_json(ticket):
         'employer_check': employer_check.state(ticket),
         'purpose': str(ticket.source_data.get('purpose') or '') if isinstance(ticket.source_data, dict) else '',
         'requested_by': str(ticket.source_data.get('requested_by') or '') if isinstance(ticket.source_data, dict) else '',
+        # An extra call's form (e.g. Zoho Forms) the specialist fills in on the call; closing it asks them to tick it saved.
+        'form_url': form_url(ticket),
         'helpdesk': {key: ticket.source_data.get(key) for key in (
             'ticket', 'subcategory', 'description', 'raised_by', 'helpdesk_status', 'helpdesk_reason', 'helpdesk_checked_at',
             'helpdesk_error')} if ticket.source_type == 'tech_support' else None,
@@ -356,6 +358,7 @@ def overview(request):
     employers = manager_owners(allocated)
     # With employer specialists, employer cases are shared between them and their own learners are in the shared queue.
     team = specialists()
+    active = {row['id'] for row in report['agents']}
     cases = []
     listed = tickets[:OVERVIEW_CASE_LIMIT]
     # One contact per person, also when only some of their cases carry the person ID.
@@ -375,13 +378,18 @@ def overview(request):
         item.pop('source_data')
         item.pop('priority_why')
         item['followup_agent_id'] = ticket.followup_agent_id
+        # An extra call a director gave a specialist is on their desk only, whoever looks after the learner.
+        assigned = assigned_agent(ticket.source_type, ticket.source_data, active)
+        item['assigned'] = bool(assigned)
         if item['optional']:
             owner = ticket.source_data.get('agent_id')
+        elif assigned:
+            owner = assigned
         elif ticket.source_type == 'employer_feedback' or employer_signature_missing(ticket):
             owner = None if team else employers.get(ticket.learner_email)
         else:
             owner = learner_owner(ticket.learner_email, allocated)
-        item['allocated_agent_id'] = owner if item['optional'] or owner not in team else None
+        item['allocated_agent_id'] = owner if item['optional'] or assigned or owner not in team else None
         item['cover'] = delegation.cover_json(covers[ticket.pk]) if ticket.pk in covers else None
         item['recall'] = recalls.get(ticket.pk)
         cases.append(item)

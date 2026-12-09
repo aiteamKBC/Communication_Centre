@@ -26,7 +26,7 @@ from . import lms_reviews
 from .ai import ai_enabled, validate_analysis
 from .emails import survey_token
 from .access import AGENT_GROUP, DIRECTOR_GROUP, has_access, is_director, refused
-from .manage_views import allocations, call_requests, phone_keys, require_manager
+from .manage_views import allocations, call_request_match, call_requests, phone_keys, require_manager
 from .models import Agent, CaseTicket
 from .rules import (LONDON, OPTIONS, PROMISES, SPECIALIST_CLOSES, contact_keys, due_at, missed_call, missed_lectures_ready_until, next_workday, normalize_phone,
                     priority, promise_deadline, promise_missed)
@@ -329,12 +329,12 @@ class DirectoryWiringTests(SimpleTestCase):
 
 class CallRequestTests(SimpleTestCase):
     def post(self, user, **payload):
-        values = {'request_key': '6f1c1c4e-2d5b-4b1e-9a55-3f1f0f6c9b10', 'learner_email': 'learner@example.com',
+        values = {'request_key': '6f1c1c4e-2d5b-4b1e-9a55-3f1f0f6c9b10', 'learner_emails': ['learner@example.com'], 'assign': 'shared',
                   'phone': '', 'due_date': date.today().isoformat(), 'title': 'Check-in', 'purpose': 'Agree the next step.', **payload}
         request = RequestFactory().post('/api/callcentre/requests/', data=json.dumps(values), content_type='application/json')
         request._dont_enforce_csrf_checks = True
         request.user = user
-        directory = learners.merge([lms_row()], [])
+        directory = learners.merge([lms_row(), lms_row(id=2, Email='other@example.com', Username='Other Name')], [])
         with mock.patch('callcentre.access.has_access', return_value=True), \
                 mock.patch('callcentre.manage_views.learner_directory', return_value=directory),                 mock.patch('callcentre.manage_views.timezone.now', return_value=datetime(date.today().year, date.today().month, date.today().day, 12, tzinfo=LONDON)):
             response = call_requests(request)
@@ -346,17 +346,70 @@ class CallRequestTests(SimpleTestCase):
         agent = SimpleNamespace(is_authenticated=True, is_active=True, is_staff=False, is_superuser=False, groups=member_of(AGENT_GROUP))
         self.assertEqual(self.post(agent)[0], 403)
 
-    def test_learner_must_be_in_the_directory(self):
-        self.assertEqual(self.post(self.manager, learner_email='nobody@example.com'), (400, {'detail': 'Choose a learner from the directory.'}))
+    def test_learners_must_be_in_the_directory(self):
+        self.assertEqual(self.post(self.manager, learner_emails=['learner@example.com', 'nobody@example.com']),
+                         (400, {'detail': 'Choose the learners from the directory.'}))
+        self.assertEqual(self.post(self.manager, learner_emails=[]), (400, {'detail': 'Choose at least one learner.'}))
 
     def test_a_number_is_required_when_the_learner_has_none(self):
-        self.assertEqual(self.post(self.manager)[1]['detail'], 'This learner has no phone number. Enter the number to call.')
+        self.assertEqual(self.post(self.manager)[1]['detail'], 'No phone number is recorded for Lms Name. Enter the number to call.')
+
+    def test_a_list_names_the_learners_without_a_number_and_takes_no_typed_number(self):
+        both = ['learner@example.com', 'other@example.com']
+        self.assertEqual(self.post(self.manager, learner_emails=both)[1]['detail'],
+                         'No phone number is recorded for Lms Name, Other Name. Remove them from the list.')
+        self.assertEqual(self.post(self.manager, learner_emails=both, phone='07700 900123')[1]['detail'],
+                         'A phone number can be typed for one learner only. Each learner of a list is called on their own number.')
+
+    def test_a_form_link_must_be_a_web_address(self):
+        self.assertEqual(self.post(self.manager, phone='07700 900123', form_url='forms.zoho.eu/abc'),
+                         (400, {'detail': 'Paste the form link as it starts, with https://.'}))
+
+    def test_who_makes_the_calls_must_be_chosen(self):
+        self.assertEqual(self.post(self.manager, phone='07700 900123', assign='someone'), (400, {'detail': 'Choose who makes the calls.'}))
 
     def test_invalid_phone_and_past_dates_are_rejected(self):
         self.assertEqual(self.post(self.manager, phone='call me')[0], 400)
         self.assertEqual(self.post(self.manager, phone='07700 900123', due_date='2020-01-01')[0], 400)
 
 
+
+
+class CallRequestMatchTests(SimpleTestCase):
+    """An imported list is matched to the directory by email (main or Aptem), else by a name only one learner has."""
+
+    def match(self, rows, user=CallRequestTests.manager):
+        request = RequestFactory().post('/api/callcentre/requests/match/', data=json.dumps({'rows': rows}), content_type='application/json')
+        request._dont_enforce_csrf_checks = True
+        request.user = user
+        directory = learners.merge([lms_row(aptem_id='7', Phone_number='07700 900123'),
+                                    lms_row(id=2, Email='twin1@example.com', Username='Sam Twin'),
+                                    lms_row(id=3, Email='twin2@example.com', Username='Sam Twin')],
+                                   [aptem_row(Email='Aptem@Example.com')])
+        with mock.patch('callcentre.access.has_access', return_value=True),                 mock.patch('callcentre.manage_views.learner_directory', return_value=directory):
+            response = call_request_match(request)
+        return response.status_code, json.loads(response.content)
+
+    def test_email_second_email_name_and_problems(self):
+        status, data = self.match([
+            {'name': 'Anyone', 'email': ' LEARNER@example.com '},
+            {'name': '', 'email': 'aptem@example.com'},
+            {'name': '  lms   NAME ', 'email': 'old@example.com'},
+            {'name': 'Sam Twin', 'email': ''},
+            {'name': 'Nobody', 'email': 'nobody@example.com'},
+        ])
+        self.assertEqual(status, 200)
+        rows = data['rows']
+        self.assertEqual([row['how'] for row in rows], ['email', 'second email', 'name', '', ''])
+        self.assertEqual({row['match']['email'] for row in rows[:3]}, {'learner@example.com'})
+        self.assertEqual(rows[0]['match']['phone'], '+447700900123')
+        self.assertIn('2 learners are called Sam Twin', rows[3]['problem'])
+        self.assertIn('Not found', rows[4]['problem'])
+
+    def test_only_managers_and_a_list_is_required(self):
+        agent = SimpleNamespace(is_authenticated=True, is_active=True, is_staff=False, is_superuser=False, groups=member_of(AGENT_GROUP))
+        self.assertEqual(self.match([{'email': 'learner@example.com'}], user=agent)[0], 403)
+        self.assertEqual(self.match([]), (400, {'detail': 'The file has no learners in it.'}))
 
 class AllocationTests(SimpleTestCase):
     manager = CallRequestTests.manager

@@ -45,7 +45,7 @@ function helpFor(choice: string, c: OverviewCase) {
 }
 
 /** Cases that take the same choices under the same name are answered together (five missed lectures: one row). */
-const groupKey = (c: OverviewCase) => (isSatisfaction(c) ? `case:${c.id}` : `${issueLabel(c)}|${choicesFor(c).map(([value]) => value).join()}`);
+const groupKey = (c: OverviewCase) => (isSatisfaction(c) || c.form_url ? `case:${c.id}` : `${issueLabel(c)}|${choicesFor(c).map(([value]) => value).join()}`);
 
 /** Which one of a group a case is: the lecture date, or its own name. */
 const caseDetail = (c: OverviewCase) => (c.issue_date ? shortDate(c.issue_date) : c.issue_name);
@@ -71,6 +71,8 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
   const [picked, setPicked] = useState<Map<number, string>>(new Map());
   const [caseNotes, setCaseNotes] = useState<Map<number, string>>(new Map());
   const [split, setSplit] = useState<Set<string>>(new Set());
+  // Extra calls with a form: closed only once the specialist ticks the form as saved.
+  const [formsSaved, setFormsSaved] = useState<Set<number>>(new Set());
   const [note, setNote] = useState('');
   const [followUp, setFollowUp] = useState('');
   const [busy, setBusy] = useState(false);
@@ -106,6 +108,7 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
     if (!open.length) return '';
     if (!answer) return `Choose whether ${name} answered.`;
     if (missing) return `${missing} ${missing === 1 ? 'case still needs' : 'cases still need'} an outcome.`;
+    if (answered && open.some(c => c.form_url && picked.get(c.id) === RESOLVE && !formsSaved.has(c.id))) return 'Tick that you saved the form, or choose another outcome.';
     if (answer !== 'no_answer' && note.trim().length < 10) return 'Add a short note: what was agreed and the next action (at least 10 characters).';
     if (open.some(c => choiceOf(c) === 'callback') && !followUp) return 'Choose the date and time for the callback.';
     if (followUp && londonInput(followUp).getTime() <= Date.now()) return 'Choose a follow-up time in the future.';
@@ -127,7 +130,7 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
     try {
       const items = open.map(c => {
         const { outcome, option } = splitOutcome(choiceOf(c));
-        return { id: c.id, outcome, option, note: answered ? (caseNotes.get(c.id) || '').trim() : '' };
+        return { id: c.id, outcome, option, note: answered ? (caseNotes.get(c.id) || '').trim() : '', form_saved: formsSaved.has(c.id) };
       });
       await caseAction(session, callFrom, 'save_call', {
         items, note: note.trim(), callback_at: followUp ? londonInput(followUp).toISOString() : null,
@@ -175,6 +178,13 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
           </select>
         </div>
         {choice && !inGroup && <small>{helpFor(choice, c)}</small>}
+        {choice === RESOLVE && c.form_url && (
+          <label className="ed-form-saved">
+            <input type="checkbox" checked={formsSaved.has(c.id)} disabled={busy}
+              onChange={event => { const next = new Set(formsSaved); if (event.target.checked) next.add(c.id); else next.delete(c.id); setFormsSaved(next); }} />
+            {' '}I saved the form (<a href={c.form_url} target="_blank" rel="noopener noreferrer">open it</a>)
+          </label>
+        )}
         <details className="ed-call-more">
           <summary>{actions ? 'Note, booking and email' : 'Note for this case'}</summary>
           <textarea rows={2} maxLength={3500} aria-label={`Note for ${issueLabel(c)}`} placeholder="Only for this case, added to the shared note"

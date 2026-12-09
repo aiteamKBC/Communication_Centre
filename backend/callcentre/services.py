@@ -13,7 +13,7 @@ from .call_scope import system_case_calls, system_matches
 from .db import DB
 from .delegation import cover_of, work_rule
 from .do_not_call import emails as do_not_call_emails
-from .employer_desk import EMPLOYER, SATISFACTION, optional, scope_error, specialists
+from .employer_desk import EMPLOYER, SATISFACTION, assigned_agent, optional, scope_error, specialists
 from .models import Agent, CallIntent, CallMatch, CaseCall, CaseTicket, TicketEvent, ZoomPhoneCall
 from .recall import MAX_RECALLS, can_recall, states as recall_states
 from .rules import (FAILED_RESULTS, LONDON, OPTIONS, PROMISES, SATISFACTION_TYPES, SPECIALIST_CLOSES, waiting_on_support,
@@ -65,6 +65,15 @@ def event(ticket, kind, data=None, agent=None, actor=None, call=None):
     return entry
 
 
+FORM_SAVED = 'form_saved'
+
+
+def form_url(ticket):
+    """The form a director gave an extra call to fill in on the call (``manage_views.call_requests``), or ''."""
+    data = ticket.source_data if isinstance(ticket.source_data, dict) else {}
+    return str(data.get('form_url') or '') if ticket.source_type == 'manual' else ''
+
+
 def release_fields(ticket):
     ticket.claimed_by = None
     ticket.claimed_at = None
@@ -74,9 +83,12 @@ def release_fields(ticket):
 def allocated_owner(learner_email, source_type, team=None, source_data=None):
     """The specialist who looks after this contact, or None for the shared queue. With employer specialists
     (``team``), employer cases are shared between them and a specialist's learners are in the shared queue.
-    An optional call belongs to the specialist who made it."""
+    An optional call belongs to the specialist who made it, an extra call to the specialist a director gave it to."""
     if optional(source_data):
         return source_data.get('agent_id')
+    assigned = assigned_agent(source_type, source_data)
+    if assigned:
+        return assigned
     team = specialists() if team is None else team
     if source_type == EMPLOYER:
         return None if team else manager_owners().get(learner_email)
@@ -270,6 +282,9 @@ def resolve(ticket_id, user=None, evidence=None, note='', option='other', acting
     # Only proof closes a case. A manager may close one by hand; a specialist only closes cases with nothing to prove.
     if user is not None and ticket.source_type not in SPECIALIST_CLOSES and not is_director(user):
         raise PermissionDenied('This case closes when the learner’s action shows up.')
+    if (user is not None and form_url(ticket) and not is_director(user)
+            and not TicketEvent.objects.filter(ticket=ticket, kind=FORM_SAVED).exists()):
+        raise PermissionDenied('Call the learner, fill in the form, then close the case from the call outcome with the form ticked as saved.')
     if user is None:
         from .evidence import valid_evidence
         if not valid_evidence(ticket, evidence):
@@ -623,6 +638,11 @@ def save_call(ticket_id, user, items, note='', callback_at=None, acting_agent=No
                 event(ticket, 'optional_outcome', {'outcome': outcome, 'option': option, 'note': text, 'intent_id': intent.pk}, agent)
                 resolve(ticket.pk, user, note=text or f'Optional call: {outcome.replace("_", " ")}', option='other', acting_agent=agent)
             elif outcome == RESOLVE:
+                if form_url(ticket):
+                    # The form itself is filled in outside (e.g. Zoho Forms): the specialist confirms they saved it.
+                    if item.get('form_saved') is not True:
+                        raise ValueError('Tick that you saved the form, or choose another outcome.')
+                    event(ticket, FORM_SAVED, {'intent_id': intent.pk, 'form_url': form_url(ticket)}, agent)
                 resolve(ticket.pk, user, note=text, option='other', acting_agent=agent)
             elif outcome == NOT_DISCUSSED:
                 locked = CaseTicket.objects.select_for_update().get(pk=ticket.pk)

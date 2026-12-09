@@ -5,10 +5,10 @@ import { longDate, when } from './model';
 
 type Email = {
   id: string; at: string; group: string; what: string; recipient: string; subject: string; status: string; error: string;
-  learner: string; case_id: number | null; by: string; preview: number | null;
+  learner: string; case_id: number | null; by: string; preview: string | null;
 };
 type Listing = { starts: string; groups: Record<string, string>; statuses: Record<string, string>; totals: Record<string, number>; emails: Email[] };
-type Preview = { subject: string; recipient: string; html: string };
+type Preview = { subject: string; recipient: string; html: string; rebuilt: boolean };
 
 const TONE: Record<string, string> = { sent: 'green', failed: 'red', uncertain: 'amber', dry_run: 'amber', sending: '', skipped: 'amber' };
 
@@ -52,7 +52,9 @@ export default function EmailLog({ onOpenCase }: { onOpenCase: (id: number) => v
           <h2>Emails</h2>
           <p className="ec-muted">Booking, catch-up and cancellation emails from the Engagement Centre: to learners when a
             session is booked or a booking link is sent, to coaches when a session is booked for them or a review meeting
-            is cancelled or moved. Each shows whether it was sent, and why not when it was not.</p>
+            is cancelled or moved. Each shows whether it was sent, and why not when it was not. When a review meeting is
+            cancelled or moved, the learner is told by Outlook (the meeting’s update from the organiser’s calendar), so that
+            message is not listed here.</p>
           {data && <p className="ec-muted">Listed from {longDate(data.starts)}; earlier emails are in each case’s history.</p>}
         </div>
         <div className="ec-buttons">
@@ -124,6 +126,7 @@ export default function EmailLog({ onOpenCase }: { onOpenCase: (id: number) => v
           <>
             <h2>{preview.subject}</h2>
             <p className="ec-muted">To {preview.recipient}</p>
+            {preview.rebuilt && <p className="ec-muted">This note was sent before the page kept a copy: it is written again from the change it reported.</p>}
             <iframe className="ed-email-preview" title="Email preview" sandbox="allow-popups allow-popups-to-escape-sandbox"
               srcDoc={preview.html} />
             <div className="ec-buttons"><button type="button" onClick={() => setPreview(null)}>Close</button></div>

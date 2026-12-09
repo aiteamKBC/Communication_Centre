@@ -375,7 +375,7 @@ def _reason(reason, note, allowed):
     if reason not in allowed:
         raise ValueError('Choose why.')
     note = str(note or '').strip()[:2000]
-    return note, f'{CANCEL_REASONS[reason]}{": " + note if note else ""}'
+    return note, reason_text(reason, note)
 
 
 def cancel(meeting_id, reason, note, agent, actor, ticket=None):
@@ -470,11 +470,8 @@ def _in_lms(meeting, event_id, who, moved_to):
         record(meeting, 'lms_cancelled' if moved_to is None else 'lms_moved', {'entries': changed}, who)
 
 
-def _tell_coach(meeting, old, new, because, who):
-    """A note to the coach: the meeting was cancelled (``new`` None) or moved to ``new``. Sent only when email is live."""
-    from . import email_settings, mailer
-    if not meeting.coach_email:
-        return
+def coach_note_email(meeting, old, new, because, who):
+    """(subject, html) of the note to the coach that the meeting was cancelled (``new`` None) or moved to ``new``."""
     was = old.astimezone(LONDON)
     learner = meeting.learner_name or meeting.learner_email or 'The learner'
     label = LABELS[meeting.review_type]
@@ -488,15 +485,31 @@ def _tell_coach(meeting, old, new, because, who):
         what = (f'was moved by {_html(who)} from the Engagement Centre to <strong>{moved:%A %d %B} at {moved:%H:%M}</strong>, '
                 'a time your calendar showed free.</p><p>Outlook has sent the learner the new time.')
     html = f'<p>{_html(learner)}’s {label} on {was:%A %d %B} at {was:%H:%M} {what}</p><p>Reason: {_html(because)}</p>'
+    return subject, html
+
+
+def reason_text(reason, note):
+    """The reason as the coach's note gives it, from a recorded change's ``reason`` and ``note``."""
+    return f'{CANCEL_REASONS.get(reason, "Other")}{": " + note if note else ""}'
+
+
+def _tell_coach(meeting, old, new, because, who):
+    """A note to the coach: the meeting was cancelled (``new`` None) or moved to ``new``. Sent only when email is live.
+    The note is kept with its record, for the Emails page."""
+    from . import email_settings, mailer
+    if not meeting.coach_email:
+        return
+    subject, html = coach_note_email(meeting, old, new, because, who)
+    kept = {'to': meeting.coach_email, 'subject': subject, 'html': html}
     if email_settings.current()['email_mode'] != 'live':
-        record(meeting, 'coach_note', {'to': meeting.coach_email, 'sent': False, 'why': 'Email is in dry-run mode.'}, who)
+        record(meeting, 'coach_note', {**kept, 'sent': False, 'why': 'Email is in dry-run mode.'}, who)
         return
     try:
         mailer.send(meeting.coach_email, subject, html)
     except mailer.MailError as exc:
-        record(meeting, 'coach_note', {'to': meeting.coach_email, 'sent': False, 'why': str(exc)}, who)
+        record(meeting, 'coach_note', {**kept, 'sent': False, 'why': str(exc)}, who)
         return
-    record(meeting, 'coach_note', {'to': meeting.coach_email, 'sent': True}, who)
+    record(meeting, 'coach_note', {**kept, 'sent': True}, who)
 
 
 def _html(value):

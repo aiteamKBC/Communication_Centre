@@ -78,3 +78,34 @@ class EmailLogTests(SimpleTestCase):
             result = email_log.listing(365)
         self.assertEqual(emails.filter.call_args.kwargs['created_at__gte'], email_log.STARTS)
         self.assertEqual(result['starts'], '2026-12-07')
+
+
+class CoachNotePreviewTests(SimpleTestCase):
+    """The note to the coach can be opened on the Emails page: as kept, or written again for a note from before."""
+
+    def preview(self, detail, change=None):
+        meeting = SimpleNamespace(review_type='mcm', coach_email='coach@kbc.uk', learner_name='Ben Jones', learner_email='ben@learners.uk',
+                                  start_at=datetime(2026, 12, 15, 10, tzinfo=tz.utc))
+        events = MagicMock()
+        events.select_related.return_value.get.return_value = SimpleNamespace(pk=5, detail=detail, meeting=meeting, actor='Alice')
+        events.filter.return_value.order_by.return_value.first.return_value = change
+        with patch('callcentre.email_log.ReviewMeetingEvent.objects', events):
+            return email_log.preview('review-5')
+
+    def test_a_kept_note_is_shown_as_sent(self):
+        shown = self.preview({'to': 'coach@kbc.uk', 'subject': 'Cancelled: Ben', 'html': '<p>Kept</p>', 'sent': True})
+        self.assertEqual(shown, {'subject': 'Cancelled: Ben', 'recipient': 'coach@kbc.uk', 'html': '<p>Kept</p>', 'rebuilt': False})
+
+    def test_an_older_note_is_written_again_from_the_move_it_followed(self):
+        change = SimpleNamespace(kind='rescheduled_by_specialist', detail={
+            'from': '2026-12-09T10:00:00+00:00', 'to': '2026-12-16T14:00:00+00:00', 'reason': 'learner_asked', 'note': 'Exams'})
+        shown = self.preview({'to': 'coach@kbc.uk', 'sent': True}, change)
+        self.assertTrue(shown['rebuilt'])
+        self.assertIn('Moved: Ben Jones – monthly coaching meeting to Wed 16 Dec 14:00', shown['subject'])
+        self.assertIn('Wednesday 09 December at 10:00', shown['html'])
+        self.assertIn('The learner asked to cancel: Exams', shown['html'])
+        self.assertIn('was moved by Alice', shown['html'])
+
+    def test_unknown_keys_are_not_found(self):
+        with self.assertRaises(email_log.EmailDelivery.DoesNotExist):
+            email_log.preview('other-1')

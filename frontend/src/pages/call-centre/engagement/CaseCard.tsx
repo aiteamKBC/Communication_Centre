@@ -16,6 +16,7 @@ import SatisfactionEmail from './SatisfactionEmail';
 import SatisfactionFeedback from './SatisfactionFeedback';
 import TechIssue from './TechIssue';
 import { useCase } from './useCase';
+import FormLink from './FormLink';
 
 type Props = {
   id: number; overview: Overview; session: Session; selected: boolean;
@@ -72,6 +73,7 @@ export default function CaseCard({ id, overview, session, selected, onSaved, not
       <div className={attendance ? 'lf-case-split' : undefined}>
         <div className="lf-case-body">
           <p className="lf-purpose">{casePurpose(c)}</p>
+          <FormLink c={c} />
           {late && <p className="lf-warning">This call is {c.sla_days_overdue} {c.sla_days_overdue === 1 ? 'day' : 'days'} late: first check where the learner is now.</p>}
           <CaseDates ticket={c} />
           {c.helpdesk && (

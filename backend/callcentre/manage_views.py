@@ -11,8 +11,10 @@
 """
 from collections import Counter
 import json
+import random
 import uuid
 from datetime import date, datetime, time, timedelta
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -37,6 +39,7 @@ from .services import Conflict, event, expire_claims
 from .sources import coach_email, learner_directory, rows
 from .views import authenticated, body
 
+REQUEST_LIMIT = 300
 AGENT_FIELDS = ('display_name', 'zoom_email', 'zoom_user_id', 'zoom_phone_number', 'zoom_account',
                 'daily_talk_target_minutes', 'active')
 
@@ -231,7 +234,9 @@ def identity_status(request):
 @require_POST
 @csrf_protect
 def call_requests(request):
-    """Add a manager-requested call to the calling register as an open "manual" case."""
+    """Add a manager-requested call for each learner of a list to the calling register as open "manual" cases: on the
+    desk of the learner's own specialist (or the shared queue), given to one specialist, or spread at random across the
+    specialists on learner calls."""
     require_manager(request.user)
     data = body(request)
     try:
@@ -248,27 +253,117 @@ def call_requests(request):
     due = date.fromisoformat(str(data.get('due_date', '')))
     if not today <= due <= today + timedelta(days=365):
         raise ValueError('Choose a due date from today up to a year ahead.')
+    emails = data.get('learner_emails')
+    if not isinstance(emails, list) or not emails:
+        raise ValueError('Choose at least one learner.')
+    emails = list(dict.fromkeys(email_key(item) for item in emails))
+    if len(emails) > REQUEST_LIMIT:
+        raise ValueError(f'Choose at most {REQUEST_LIMIT} learners at a time.')
     people = learner_directory()
-    email = email_key(data.get('learner_email'))
-    if email not in people:
-        raise ValueError('Choose a learner from the directory.')
-    person = people[email]
-    phone = normalize_phone(data.get('phone')) if str(data.get('phone', '')).strip() else person['learner_phone']
-    if str(data.get('phone', '')).strip() and not phone:
+    if any(email not in people for email in emails):
+        raise ValueError('Choose the learners from the directory.')
+    chosen = [people[email] for email in emails]
+    typed = str(data.get('phone', '')).strip()
+    if typed and len(chosen) > 1:
+        raise ValueError('A phone number can be typed for one learner only. Each learner of a list is called on their own number.')
+    phones = {person['learner_email']: normalize_phone(typed) if typed else person['learner_phone'] for person in chosen}
+    if typed and not phones[chosen[0]['learner_email']]:
         raise ValueError('Enter a valid UK or international phone number.')
-    if not phone:
-        raise ValueError('This learner has no phone number. Enter the number to call.')
+    missing = [person['learner_name'] or person['learner_email'] for person in chosen if not phones[person['learner_email']]]
+    if missing:
+        names = ', '.join(missing[:5]) + (f' and {len(missing) - 5} more' if len(missing) > 5 else '')
+        raise ValueError(f'No phone number is recorded for {names}. '
+                         + ('Enter the number to call.' if len(chosen) == 1 else 'Remove them from the list.'))
+    form = str(data.get('form_url') or '').strip()
+    if form and (len(form) > 1000 or urlsplit(form).scheme != 'https' or not urlsplit(form).netloc):
+        raise ValueError('Paste the form link as it starts, with https://.')
+    receivers = request_receivers(data.get('assign'), len(chosen))
     actor = request.user.get_username()
+    created = 0
+    given = Counter()
     with transaction.atomic(using=DB):
-        case, created = CaseTicket.objects.get_or_create(reason_key=f'manual:{person["learner_email"]}:{request_key}', defaults={
-            **person, 'learner_phone': phone, 'source_type': 'manual', 'risk': 'amber', 'last_actor': actor,
-            'due_at': datetime.combine(due, time(17), tzinfo=LONDON),
-            'source_data': {'title': title, 'purpose': purpose, 'requested_by': actor},
-        })
-        if created:
-            event(case, 'created', {'source': 'manual', 'title': title, 'purpose': purpose}, actor=actor)
-    return JsonResponse({'id': case.pk, 'created': created}, status=201 if created else 200)
+        for person, agent in zip(chosen, receivers):
+            details = {'title': title, 'purpose': purpose, 'requested_by': actor}
+            if agent:
+                details['assigned_agent_id'] = agent.pk
+            if form:
+                details['form_url'] = form
+            case, new = CaseTicket.objects.get_or_create(reason_key=f'manual:{person["learner_email"]}:{request_key}', defaults={
+                **person, 'learner_phone': phones[person['learner_email']], 'source_type': 'manual', 'risk': 'amber',
+                'last_actor': actor, 'due_at': datetime.combine(due, time(17), tzinfo=LONDON), 'source_data': details,
+            })
+            if new:
+                created += 1
+                given[agent.display_name if agent else 'their own specialist'] += 1
+                event(case, 'created', {'source': 'manual', 'title': title, 'purpose': purpose, 'form_url': form or None,
+                                        'assigned_to': agent.display_name if agent else None}, actor=actor)
+    return JsonResponse({'created': created, 'already': len(chosen) - created, 'given': dict(given)},
+                        status=201 if created else 200)
 
+
+MATCH_LIMIT = 1000
+
+
+def name_key(value):
+    return ' '.join(str(value or '').lower().split())
+
+
+@authenticated
+@require_POST
+@csrf_protect
+def call_request_match(request):
+    """Match the rows of an imported list (name and email) to learners in the directory, for the request form: by
+    email (main or second email), else by name when only one learner has it. Nothing is saved."""
+    require_manager(request.user)
+    entries = body(request).get('rows')
+    if not isinstance(entries, list) or not entries or not all(isinstance(entry, dict) for entry in entries):
+        raise ValueError('The file has no learners in it.')
+    if len(entries) > MATCH_LIMIT:
+        raise ValueError(f'Import at most {MATCH_LIMIT} learners at a time.')
+    people = learner_directory()
+    named = {}
+    for person in people.values():
+        named.setdefault(name_key(person['learner_name']), []).append(person)
+    results = []
+    for entry in entries:
+        name, email = str(entry.get('name', '')).strip()[:255], email_key(entry.get('email'))[:255]
+        result = {'name': name, 'email': email, 'match': None, 'how': '', 'problem': ''}
+        same_name = named.get(name_key(name), []) if name_key(name) else []
+        if email and email in people:
+            person = people[email]
+            result['how'] = 'email' if person['learner_email'] == email else 'second email'
+        elif len(same_name) == 1:
+            person = same_name[0]
+            result['how'] = 'name'
+        else:
+            person = None
+            result['problem'] = (f'{len(same_name)} learners are called {name}; add their email to the file.' if same_name
+                                 else 'Not found among the active learners (it may be on a break, completed or misspelt).')
+        if person:
+            result['match'] = {'email': person['learner_email'], 'name': person['learner_name'], 'phone': person['learner_phone']}
+        results.append(result)
+    return JsonResponse({'rows': results})
+
+
+def request_receivers(assign, count):
+    """Who gets each of ``count`` extra calls: ``'shared'`` (None each: the learner's own specialist), ``'random'`` (the active
+    specialists on learner calls who are not marked absent, in random order, each getting an even share), or a
+    specialist's id."""
+    if assign == 'shared':
+        return [None] * count
+    if assign == 'random':
+        left_out = set(delegation.open_absences()) | employer_desk.specialists()
+        pool = [agent for agent in Agent.objects.filter(active=True, user__is_active=True) if agent.pk not in left_out]
+        if not pool:
+            raise ValueError('No specialist is available to share the calls between. Choose one, or the shared queue.')
+        random.shuffle(pool)
+        return [pool[index % len(pool)] for index in range(count)]
+    if type(assign) is not int:
+        raise ValueError('Choose who makes the calls.')
+    agent = Agent.objects.filter(pk=assign, active=True, user__is_active=True).first()
+    if not agent:
+        raise ValueError('Choose an active specialist.')
+    return [agent] * count
 
 
 @authenticated
@@ -433,10 +528,10 @@ def email_log_view(request):
 
 @authenticated
 @require_GET
-def email_log_preview(request, delivery_id):
-    """One booking or catch-up email as it was sent, for the Emails page."""
+def email_log_preview(request, key):
+    """One email of the Emails page as it was sent: a booking or catch-up email, or a note to the coach."""
     require_manager(request.user)
-    return JsonResponse(email_log.preview(delivery_id))
+    return JsonResponse(email_log.preview(key))
 
 
 @authenticated

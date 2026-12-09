@@ -25,7 +25,7 @@ from django.utils import timezone
 
 from .allocation import learner_owner, manager_owners, owners
 from .db import DB
-from .employer_desk import EMPLOYER as EMPLOYER_CASE, optional, specialists
+from .employer_desk import EMPLOYER as EMPLOYER_CASE, assigned_agent, optional, specialists
 from .models import (Absence, Agent, CaseTicket, DelegatedLearner, DelegatedTask, DelegationHistory, TicketEvent)
 from .rules import LONDON, email_key, next_workday, same_contact
 
@@ -121,6 +121,9 @@ class Coverage:
             if self._managers is None:
                 self._managers = manager_owners(self.allocated)
             return self._managers.get(ticket.learner_email)
+        assigned = assigned_agent(ticket.source_type, ticket.source_data)
+        if assigned:
+            return assigned
         owner = learner_owner(ticket.learner_email, self.allocated)
         return None if owner in self.team else owner
 

@@ -265,7 +265,7 @@ export default function CallCentrePage() {
         </div>
         {director && (
           <RequestCall
-            open={requesting} csrf={config.data?.csrf_token || ''} today={overview.today} onClose={() => setRequesting(false)}
+            open={requesting} csrf={config.data?.csrf_token || ''} today={overview.today} agents={overview.agents} onClose={() => setRequesting(false)}
             onCreated={text => { notify(text); refresh(); }}
           />
         )}

@@ -11,10 +11,12 @@ Automatic reminders, satisfaction emails and Events' recording emails are not sh
 """
 from datetime import datetime, timedelta
 
+from django.utils.dateparse import parse_datetime
+
 from django.utils import timezone
 
 from .models import EmailDelivery, ReviewMeetingEvent
-from .review_meetings import LABELS
+from .review_meetings import LABELS, coach_note_email, reason_text
 from .rules import LONDON
 
 BOOKING_KINDS = {
@@ -48,7 +50,7 @@ def _case_emails(since):
             'what': BOOKING_KINDS[delivery.kind], 'recipient': delivery.recipient, 'subject': delivery.subject,
             'status': DELIVERY_STATUS.get(delivery.status, delivery.status), 'error': delivery.error,
             'learner': ticket.learner_name or ticket.learner_email, 'case_id': ticket.pk, 'by': '',
-            'preview': delivery.pk,
+            'preview': f'case-{delivery.pk}',
         })
     return rows
 
@@ -72,12 +74,12 @@ def _cancellation_notes(since):
         rows.append({
             'id': f'review-{note.pk}', 'at': note.at.isoformat(), 'group': 'cancellation',
             'what': f'Coach told the {label} was {what}', 'recipient': detail.get('to') or meeting.coach_email,
-            'subject': f'{"Moved" if what == "moved" else "Cancelled"}: {meeting.learner_name or meeting.learner_email} '
-                       f'– {label}',
+            'subject': detail.get('subject') or f'{"Moved" if what == "moved" else "Cancelled"}: '
+                                                f'{meeting.learner_name or meeting.learner_email} – {label}',
             'status': 'sent' if sent else ('dry_run' if why == DRY_RUN_NOTE else 'failed'),
             'error': '' if sent or why == DRY_RUN_NOTE else why[:500],
             'learner': meeting.learner_name or meeting.learner_email, 'case_id': (change or {}).get('detail', {}).get('case_id'),
-            'by': note.actor, 'preview': None,
+            'by': note.actor, 'preview': f'review-{note.pk}' if detail.get('html') or change else None,
         })
     return rows
 
@@ -99,7 +101,26 @@ def listing(days=30, group='', status='', search=''):
     return {'starts': STARTS.date().isoformat(), 'groups': GROUPS, 'statuses': STATUSES, 'totals': totals, 'emails': rows[:LIMIT]}
 
 
-def preview(delivery_id):
-    """The email as it was sent (or would have been): a booking or catch-up email only."""
-    delivery = EmailDelivery.objects.get(pk=delivery_id, kind__in=BOOKING_KINDS)
-    return {'subject': delivery.subject, 'recipient': delivery.recipient, 'html': delivery.html}
+def preview(key):
+    """The email as it was sent (or would have been): ``case-<id>`` a booking or catch-up email, ``review-<id>`` a note
+    to the coach. A note from before notes were kept with their record is written again from the change it followed."""
+    kind, _, pk = str(key).partition('-')
+    if kind == 'case' and pk.isdigit():
+        delivery = EmailDelivery.objects.get(pk=int(pk), kind__in=BOOKING_KINDS)
+        return {'subject': delivery.subject, 'recipient': delivery.recipient, 'html': delivery.html, 'rebuilt': False}
+    if kind != 'review' or not pk.isdigit():
+        raise EmailDelivery.DoesNotExist
+    note = ReviewMeetingEvent.objects.select_related('meeting').get(pk=int(pk), kind='coach_note')
+    detail, meeting = note.detail or {}, note.meeting
+    recipient = detail.get('to') or meeting.coach_email
+    if detail.get('html'):
+        return {'subject': detail.get('subject', ''), 'recipient': recipient, 'html': detail['html'], 'rebuilt': False}
+    change = (ReviewMeetingEvent.objects.filter(meeting=meeting, kind__in=CHANGES, id__lt=note.pk).order_by('-id').first())
+    if not change:
+        raise ReviewMeetingEvent.DoesNotExist
+    moved = change.kind == 'rescheduled_by_specialist'
+    data = change.detail or {}
+    old = parse_datetime(data['from']) if moved and data.get('from') else meeting.start_at
+    new = parse_datetime(data['to']) if moved and data.get('to') else None
+    subject, html = coach_note_email(meeting, old, new, reason_text(data.get('reason'), data.get('note')), note.actor)
+    return {'subject': subject, 'recipient': recipient, 'html': html, 'rebuilt': True}

@@ -17,6 +17,7 @@ import { callResult, casePurpose, feedbackMessage, helpdeskStatus, human, isSati
 import RecallTries from './Recall';
 import RecordingDialog from './Recordings';
 import { useCase } from './useCase';
+import FormLink from './FormLink';
 
 type Props = {
   id: number; overview: Overview; session: Session; hidden: boolean;
@@ -93,6 +94,7 @@ export default function LearnerPanel({ id, overview, session, hidden, onOpen, on
       <div className="ed-phone-line"><strong>{c.learner_phone || 'Phone number not recorded'}</strong>{!employer && <span>Coach: {c.coach || 'Not recorded'}</span>}</div>
       {employer && <p className="ec-muted">Learners: {c.employer_learners?.map(l => l.name).join(', ') || 'None in the directory'}</p>}
       <p className="ed-purpose">{casePurpose(c)}</p>
+      <FormLink c={c} />
       <CaseDates ticket={c} />
       {c.helpdesk && (
         <p className="ec-muted">Ticket {c.helpdesk.ticket} ({c.helpdesk.subcategory}) · {helpdeskStatus(c.helpdesk)} · raised by {c.helpdesk.raised_by}

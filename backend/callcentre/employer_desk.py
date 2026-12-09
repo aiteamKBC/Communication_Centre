@@ -49,14 +49,27 @@ def optional(source_data):
     return isinstance(source_data, dict) and bool(source_data.get('optional'))
 
 
+def assigned_agent(source_type, source_data, active=None):
+    """The specialist a director gave this extra call to (``manage_views.call_requests``), while they are active
+    (``active``: the active specialists' ids, looked up when not given); None for the shared queue."""
+    if source_type != 'manual' or not isinstance(source_data, dict) or type(source_data.get('assigned_agent_id')) is not int:
+        return None
+    pk = source_data['assigned_agent_id']
+    if active is None:
+        return pk if Agent.objects.filter(pk=pk, active=True, user__is_active=True).exists() else None
+    return pk if pk in active else None
+
+
 def scope_error(source_type, agent_id, team, source_data=None):
     """Why this specialist may not work a case of this type ('' when they may). An employer specialist also makes
-    optional calls to any learner, and can complete that learner's satisfaction review on one."""
+    optional calls to any learner, can complete that learner's satisfaction review on one, and makes the extra calls
+    a director gives them."""
     if not team:
         return ''
     if source_type == EMPLOYER and agent_id not in team:
         return 'Employer satisfaction calls are made by the employer specialists.'
-    if agent_id in team and source_type not in (EMPLOYER, SATISFACTION) and not optional(source_data):
+    given = source_type == 'manual' and isinstance(source_data, dict) and source_data.get('assigned_agent_id') == agent_id
+    if agent_id in team and source_type not in (EMPLOYER, SATISFACTION) and not optional(source_data) and not given:
         return 'You make the employer satisfaction calls only.'
     return ''
 

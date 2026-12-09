@@ -476,7 +476,7 @@ export function deskCases<T extends Pick<Overview, 'cases' | 'employer_specialis
   const employerDesk = team.includes(agentId);
   const onThisDesk = (c: OverviewCase) => (!c.allocated_agent_id || c.allocated_agent_id === agentId)
     && (!team.length || (employerDesk
-      ? c.source_type === 'employer_feedback' || !!c.optional || (c.source_type === 'signature' && !!c.employer_signature_missing)
+      ? c.source_type === 'employer_feedback' || !!c.optional || !!c.assigned || (c.source_type === 'signature' && !!c.employer_signature_missing)
       : c.source_type !== 'employer_feedback' && !c.optional
         && (c.source_type !== 'signature' || !!c.learner_signature_missing)));
   const cases = overview.cases.flatMap((c): OverviewCase[] => {
@@ -489,7 +489,7 @@ export function deskCases<T extends Pick<Overview, 'cases' | 'employer_specialis
 /** Whether Call next takes this case on a desk: its own work (employer calls on an employer desk), or a director's task. */
 export const callsOnDesk = (c: OverviewCase, employerDesk: boolean) => c.desk === 'task' || c.desk === 'call'
   || (c.desk !== 'covered' && (employerDesk
-    ? c.source_type === 'employer_feedback' || !!c.optional || (c.source_type === 'signature' && !!c.employer_signature_missing)
+    ? c.source_type === 'employer_feedback' || !!c.optional || !!c.assigned || (c.source_type === 'signature' && !!c.employer_signature_missing)
     : c.source_type !== 'employer_feedback' && !c.optional));
 
 /** A case Call next offers this specialist now: on one of their lists, due, with a number, and not claimed by another. */
