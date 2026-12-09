@@ -1,4 +1,5 @@
-/** Reading an imported learner list: a CSV with a name column and an email column (or first and last name columns). */
+/** Reading an imported learner list: a CSV or Excel file with a name column and an email column (or first and last
+ * name columns). */
 
 export type ImportedRow = { name: string; email: string };
 
@@ -30,6 +31,16 @@ export function parseCsv(text: string): string[][] {
   row.push(cell);
   rows.push(row);
   return rows.filter(cells => cells.some(value => value.trim()));
+}
+
+/** The file's text as CSV: an Excel workbook's first sheet is turned into CSV (the reader loads only when needed). */
+export async function fileText(file: File): Promise<string> {
+  if (!/\.(xlsx|xls|xlsm|ods)$/i.test(file.name)) return file.text();
+  const XLSX = await import('xlsx');
+  const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  if (!sheet) throw new Error('The workbook has no sheets.');
+  return XLSX.utils.sheet_to_csv(sheet, { blankrows: false });
 }
 
 const clean = (value: string) => value.trim().toLowerCase().replace(/[^a-z]/g, '');

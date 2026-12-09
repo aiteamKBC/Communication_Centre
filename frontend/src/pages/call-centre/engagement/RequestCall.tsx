@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { api, post } from '../api';
 import Dialog from './Dialog';
-import { importedLearners } from './csvLearners';
+import { fileText, importedLearners } from './csvLearners';
 
 type Learner = { email: string; name: string; phone: string; programme: string; coach: string; organisation: string };
 type Specialist = { id: number; display_name: string };
@@ -73,7 +73,7 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
     setImporting(true);
     setError('');
     try {
-      const rows = importedLearners(await file.text());
+      const rows = importedLearners(await fileText(file));
       if (!rows.length) throw new Error('The file has no learners in it.');
       const result = await post<{ rows: MatchRow[] }>('requests/match/', csrf, { rows });
       const found = result.rows.flatMap(row => row.match ? [row.match.email] : []);
@@ -132,10 +132,10 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
       <form id="ec-task" className="ec-form" onSubmit={submit}>
         <div className="wide ec-buttons">
           <label className="ec-button">
-            {importing ? 'Matching…' : 'Import a CSV of learners'}
-            <input type="file" accept=".csv,text/csv" className="ed-sr-only" disabled={importing || !learners} onChange={importFile} />
+            {importing ? 'Matching…' : 'Import learners (Excel or CSV)'}
+            <input type="file" accept=".csv,.xlsx,.xls,.xlsm,.ods,text/csv" className="ed-sr-only" disabled={importing || !learners} onChange={importFile} />
           </label>
-          <span className="ec-muted">A Name column and an Email column. Learners are matched by email, or by name when the email is not found.</span>
+          <span className="ec-muted">A Name column and an Email column (in Excel, on the first sheet). Learners are matched by email, or by name when the email is not found.</span>
         </div>
         {imported && <ImportReport file={imported.file} rows={imported.rows} onDismiss={() => setImported(null)} />}
         <label className="wide">Find learners
