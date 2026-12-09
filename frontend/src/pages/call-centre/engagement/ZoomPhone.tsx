@@ -1,3 +1,5 @@
+import DateInput from '../../../components/feature/DateInput';
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { accountLabel, api, londonDay, post, request, useCallCentre } from '../api';
@@ -488,7 +490,7 @@ function Activity() {
               {data?.recent_calls.map(row => (
                 <tr key={row.id}><td>{row.date}</td><td>{row.learner_name || 'Unknown learner'}<small>{row.learner_email}</small></td><td>{row.coach || '—'}</td><td>{row.phone}</td><td><span className={`ec-tag ${row.answered ? 'green' : 'amber'}`}>{row.answered ? 'Answered' : 'Not answered'}</span></td></tr>
               ))}
-              {!data?.recent_calls.length && <tr><td colSpan={5}>{log.loading ? 'Loading…' : 'No learner calls this month.'}</td></tr>}
+              {!data?.recent_calls.length && <tr><td colSpan={5}>{log.loading ? <LoadingBars inline /> : 'No learner calls this month.'}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -615,15 +617,15 @@ export default function ZoomPhone({ overview, csrf, isManager }: { overview: Ove
 
       <section className="ec-card" style={{ marginTop: '1rem' }}>
         <div className="ec-head">
-          <div><h2>Call evidence</h2><p>{report ? `${report.total_records} calls in this range.` : 'Loading calls…'}</p></div>
+          <div><h2>Call evidence</h2><p>{report ? `${report.total_records} calls in this range.` : <LoadingBars inline />}</p></div>
           <div className="ec-buttons">
             {isManager && <button type="button" onClick={() => setTranscripts(true)}>All transcripts</button>}
             <button type="button" disabled={loading} onClick={() => setRevision(value => value + 1)}>Refresh</button>
           </div>
         </div>
         <div className="ec-tools">
-          <label>From <input type="date" value={filters.from} onChange={event => change('from', event.target.value)} /></label>
-          <label>To <input type="date" value={filters.to} onChange={event => change('to', event.target.value)} /></label>
+          <label>From <DateInput  value={filters.from} onChange={event => change('from', event.target.value)} /></label>
+          <label>To <DateInput  value={filters.to} onChange={event => change('to', event.target.value)} /></label>
           <select aria-label="Zoom account" value={filters.account} onChange={event => change('account', event.target.value)}>
             <option value="all">All accounts</option>
             {report?.accounts.map(account => <option key={account.key} value={account.key}>{account.label}</option>)}
@@ -649,7 +651,7 @@ export default function ZoomPhone({ overview, csrf, isManager }: { overview: Ove
                   </tr>
                 );
               })}
-              {!report?.calls.length && <tr><td colSpan={5}><p className="ec-empty">{loading ? 'Loading calls…' : 'No matching calls in this range.'}</p></td></tr>}
+              {!report?.calls.length && <tr><td colSpan={5}><p className="ec-empty">{loading ? <LoadingBars inline /> : 'No matching calls in this range.'}</p></td></tr>}
             </tbody>
           </table>
         </div>

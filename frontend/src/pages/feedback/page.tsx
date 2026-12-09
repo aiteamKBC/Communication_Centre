@@ -98,7 +98,7 @@ export default function FeedbackPage() {
         </div>
       </div>
 
-      <main className="max-w-3xl mx-auto px-4 md:px-6 py-10">
+      <main className="max-w-7xl mx-auto w-full px-4 md:px-6 py-10">
         {submitted ? (
           <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-5">

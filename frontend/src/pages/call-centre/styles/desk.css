@@ -171,3 +171,21 @@
 .kbc-portals .dk-events-numbers dd { margin: .15rem 0 0; font-size: .88rem; }
 .kbc-portals .dk-events-numbers dd b { font-family: var(--dd-serif); font-weight: 400; font-size: 1.25rem; color: var(--dd-purple); }
 @media (max-width: 700px) { .kbc-portals .dk-events-numbers { grid-template-columns: 1fr; } }
+
+/* Compact recording controls and call status chips. */
+.kbc-portals .cl-result .ed-history-result, .kbc-portals .cl-result .ec-tag { border-radius: 8px; font-size: .78rem; font-weight: 600; padding: .35rem .65rem; line-height: 1.2; }
+.kbc-portals .recording-player { display: flex; flex: 1; align-items: center; gap: .55rem; min-width: 0; padding: .35rem .5rem; border: 1px solid #e7dfed; border-radius: 10px; background: #f8f5fb; color: #513675; }
+.kbc-portals .recording-player audio { display: none; }
+.kbc-portals .workspace-app .ec .recording-player button { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 8px; color: #654288; background: transparent; }
+.kbc-portals .workspace-app .ec .recording-player button.recording-play { color: #fff; background: #654288; }
+.kbc-portals .workspace-app .ec .recording-player button:hover { background: #e9e0f2; }
+.kbc-portals .workspace-app .ec .recording-player button.recording-play:hover { background: #4f2d70; }
+.kbc-portals .recording-player button:focus-visible, .kbc-portals .recording-progress:focus-visible { outline: 2px solid #8e6bb2; outline-offset: 2px; }
+.kbc-portals .recording-time { flex: none; color: #51465c; font-size: .72rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kbc-portals .recording-time span { color: #aaa0b2; }
+.kbc-portals .workspace-app .ec .recording-progress { appearance: none; flex: 1; width: 100%; min-width: 30px; height: 4px; margin: 0; padding: 0; border: 0; border-radius: 4px; background-color: #ded5e6; background-image: linear-gradient(#8059a2, #8059a2); background-repeat: no-repeat; cursor: pointer; }
+.kbc-portals .recording-progress::-webkit-slider-thumb { appearance: none; width: 11px; height: 11px; border: 2px solid #fff; border-radius: 50%; background: #8059a2; box-shadow: 0 0 0 1px #8059a2; }
+.kbc-portals .recording-progress::-moz-range-thumb { width: 8px; height: 8px; border: 2px solid #fff; border-radius: 50%; background: #8059a2; box-shadow: 0 0 0 1px #8059a2; }
+.kbc-portals .recording-progress:disabled { cursor: default; }
+.kbc-portals .recording-player.has-error { flex-wrap: wrap; }
+.kbc-portals .recording-error { flex-basis: 100%; padding: 0 .2rem .15rem; color: #963e48; font-size: .72rem; line-height: 1.35; }

@@ -2,6 +2,58 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Keep the browser's select semantics while giving its popup the same finish
+   across the application. Browsers without customizable selects keep their
+   native picker. Multi-selects and listboxes retain their existing layout. */
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]),
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+
+  select:not([multiple]):not([size])::picker(select) {
+    margin: 0.4rem 0;
+    padding: 0.4rem;
+    max-height: min(18rem, 50vh);
+    border: 1px solid #e2e8f0;
+    border-radius: 0.875rem;
+    background: #fff;
+    box-shadow: 0 18px 45px -18px rgba(15, 23, 42, 0.35);
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+
+  select:not([multiple]):not([size]) option {
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.55rem;
+    color: #334155;
+    cursor: pointer;
+  }
+
+  select:not([multiple]):not([size]) option:hover,
+  select:not([multiple]):not([size]) option:focus {
+    background: #f1f5f9;
+    color: #0f172a;
+    outline: none;
+  }
+
+  select:not([multiple]):not([size]) option:checked {
+    background: #f1ebf8;
+    color: #4f2d7f;
+    font-weight: 600;
+  }
+
+  select:not([multiple]):not([size]) option:disabled {
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+
+  select:not([multiple]):not([size]) option::checkmark {
+    margin-inline-end: 0.5rem;
+    color: #6d3e98;
+  }
+}
+
 @layer components {
   .modal-backdrop {
     @apply absolute inset-0 backdrop-blur-lg;

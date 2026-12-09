@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useState } from 'react';
 import { post, useCallCentre } from '../api';
 import type { Session } from './actions';
@@ -83,7 +84,7 @@ export default function MissedCalls({ session, revision, onOpenCase, agentId }: 
           <article><span>Typical wait</span><strong>{summary.median_minutes === null ? '—' : waited(summary.median_minutes)}</strong><small>Until called back</small></article>
         </div>
       )}
-      {loading && !data && <p role="status">Loading missed calls…</p>}
+      {loading && !data && <p role="status"><LoadingBars inline /></p>}
       {data && (
         <div className="ec-table-wrap">
           <table>

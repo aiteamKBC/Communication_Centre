@@ -7,7 +7,7 @@
 .administration-page button:focus-visible, .administration-page a:focus-visible, .administration-page input:focus-visible, .administration-page select:focus-visible, .administration-dialog button:focus-visible, .administration-dialog input:focus-visible { outline:3px solid #d3a647; outline-offset:3px; }
 .administration-page h1, .administration-page h2, .administration-page h3, .administration-page p, .administration-dialog h2, .administration-dialog p { margin:0; }
 .administration-page svg, .administration-dialog svg { flex-shrink:0; }
-.administration-page .adm-shell { display:grid; grid-template-columns:215px minmax(0,1fr); max-width:1440px; min-height:700px; margin:auto; border:1px solid var(--adm-border); border-radius:18px; background:#fff; box-shadow:0 8px 35px -24px #1b2a4a45; overflow:clip; }
+.administration-page .adm-shell { display:grid; grid-template-columns:215px minmax(0,1fr); max-width:1280px; min-height:700px; margin:auto; border:1px solid var(--adm-border); border-radius:18px; background:#fff; box-shadow:0 8px 35px -24px #1b2a4a45; overflow:clip; }
 .administration-page .adm-sidebar { display:flex; flex-direction:column; border-right:1px solid var(--adm-border); padding:27px 15px 22px; background:#fff; }
 .administration-page .adm-workspace-brand { display:flex; align-items:center; gap:10px; padding:0 7px 33px; }
 .administration-page .adm-workspace-brand>span { display:grid; place-items:center; width:38px; height:42px; border-radius:11px; background:var(--adm-navy); color:#fff; }

@@ -40,7 +40,7 @@ export function Line({ agent, live, now, onOpen }: { agent: AgentStats; live: Li
         <strong>{agent.display_name}</strong>
         <span>{doing}{other && <> · {other.name || other.number}{other.role === 'line_manager' ? ' (line manager)' : ''}</>}</span>
       </span>
-      <span className="dd-line-calls"><b>{agent.today.attempts}</b> calls<small>{agent.today.connected} answered</small></span>
+      <span className="dd-line-calls"><span><b>{agent.today.attempts}</b> calls</span><small>{agent.today.connected} answered</small></span>
       <TalkMeter seconds={seconds} eventSeconds={agent.today.event_seconds} target={agent.target_seconds}
         label={`${agent.display_name}: talk time today`} />
       <span className="dd-line-time"><b>{duration(seconds)}</b><small>of {duration(agent.target_seconds)}</small></span>

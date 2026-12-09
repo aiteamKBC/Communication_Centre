@@ -1,0 +1,39 @@
+/* From Uiverse.io by gagan-gv - https://uiverse.io/gagan-gv/massive-goat-19
+MIT License, Copyright (c) gagan-gv (Gagan Chordia) */
+.kbc-portals .sidebar-menu-button {
+  position: relative;
+  width: 150px;
+  height: 50px;
+  flex-shrink: 0;
+  margin: 10px 8px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  background: #040f16;
+  color: #f5f5f5;
+  font: 600 20px Verdana, Geneva, Tahoma, sans-serif;
+  cursor: pointer;
+  transition: all 0.5s ease-in-out;
+}
+.kbc-portals .sidebar-menu-button:hover { box-shadow: 0 0 20px 0 #2e2e2e3a; }
+.kbc-portals .sidebar-menu-button__icon {
+  position: absolute;
+  width: 70px;
+  height: 40px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: all 0.5s;
+}
+.kbc-portals .sidebar-menu-button__icon svg { width: 40px; height: 40px; }
+.kbc-portals .sidebar-menu-button__text { transform: translateX(55px); }
+.kbc-portals .sidebar-menu-button:hover .sidebar-menu-button__icon { width: 175px; }
+.kbc-portals .sidebar-menu-button:hover .sidebar-menu-button__text { transition: all 0.5s; opacity: 0; }
+.kbc-portals .sidebar-menu-button:active .sidebar-menu-button__icon { transform: scale(0.85); }
+.kbc-portals .workspace-collapsed .sidebar-menu-button { width: 40px; margin-inline: 8px; overflow: hidden; }
+.kbc-portals .workspace-collapsed .sidebar-menu-button__icon,
+.kbc-portals .workspace-collapsed .sidebar-menu-button:hover .sidebar-menu-button__icon { width: 60px; }
+.kbc-portals .workspace-collapsed .sidebar-menu-button__text { display: none; }
+.kbc-portals .sidebar-menu-button--mobile { margin: 0; }

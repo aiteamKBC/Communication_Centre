@@ -1,3 +1,4 @@
+import DateInput from '../../../components/feature/DateInput';
 import { useMemo, useState } from 'react';
 import { post, useCallCentre } from '../api';
 import type { DelegatedTask, Overview, OverviewCase } from '../api';
@@ -303,7 +304,7 @@ export default function TaskDelegation({ overview, csrf, onChanged, notify }: Pr
         <header className="dd-section-head">
           <div><p className="dd-eyebrow">What each task did</p><h2 id="td-tasks">Tasks</h2></div>
           <div className="ec-buttons">
-            <label className="dd-month">Day<input type="date" value={day} max={overview.today} onChange={event => event.target.value && setDay(event.target.value)} /></label>
+            <label className="dd-month">Day<DateInput  value={day} max={overview.today} onChange={event => event.target.value && setDay(event.target.value)} /></label>
             <button type="button" onClick={refresh}>Refresh</button>
           </div>
         </header>

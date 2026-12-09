@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Database, GitMerge, Hand, Layers3, LockKeyhole, RefreshCw, TriangleAlert } from 'lucide-react';
 import { kbcSwal } from '@/components/feature/sweetAlert';
@@ -155,7 +156,7 @@ export default function LmsReference({ canCapture, currentProgrammes, customModu
         {!visible && <div className="space-y-4">{children}</div>}
       </div>
       <section id="merged-training-plan-panel" role="tabpanel" aria-labelledby="merged-training-plan-tab" hidden={view !== 'merged'} className="min-w-0 space-y-4">
-        <Suspense fallback={<p role="status" className="px-4 py-6 text-sm text-gray-500">Loading timeline…</p>}>
+        <Suspense fallback={<p role="status" className="px-4 py-6 text-sm text-gray-500"><LoadingBars inline /></p>}>
         {view === 'merged' && reference && <MergedPlanTimeline records={records} currentProgrammes={currentProgrammes}
           onViewModule={onViewMergedModule}
           onSaveManualMerge={onSaveManualMerge}
@@ -178,10 +179,10 @@ export default function LmsReference({ canCapture, currentProgrammes, customModu
             </button>}
           </div>}
         </div>
-        <Suspense fallback={<p role="status" className="px-4 py-6 text-sm text-gray-500">Loading timeline…</p>}>
+        <Suspense fallback={<p role="status" className="px-4 py-6 text-sm text-gray-500"><LoadingBars inline /></p>}>
         {view === 'lms' && reference && <LmsReferenceTimeline rows={records} currentProgrammes={currentProgrammes} currentModules={customModules} holidays={lmsHolidays} renderOverview={renderLmsOverview} onViewModule={onViewLmsModule} />}
         </Suspense>
-        {holidaysBusy && <p role="status" className="px-4 py-2 text-xs text-gray-500">Loading LMS holidays…</p>}
+        {holidaysBusy && <p role="status" className="px-4 py-2 text-xs text-gray-500"><LoadingBars inline /></p>}
         {holidaysError && <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
           <p>{holidaysError}</p>
           <button type="button" disabled={holidaysBusy} onClick={() => void loadHolidays()} className="mt-2 font-bold underline">Retry loading holidays</button>
@@ -192,7 +193,7 @@ export default function LmsReference({ canCapture, currentProgrammes, customModu
         {error && <div role="alert" className="tp-reference-error m-4 rounded-lg border border-red-100 bg-red-50 p-3 text-xs text-red-700">
           <TriangleAlert size={20} aria-hidden="true" /><div><p>{error}</p><button type="button" disabled={busy} onClick={() => void load()} className="mt-2 font-bold underline"><RefreshCw size={13} aria-hidden="true" />Retry loading reference</button></div>
         </div>}
-        {busy && <p role="status" className="px-4 py-6 text-sm text-gray-500">{reference ? 'Loading reference…' : 'Please wait…'}</p>}
+        {busy && <p role="status" className="px-4 py-6 text-sm text-gray-500">{reference ? <LoadingBars inline /> : <LoadingBars inline />}</p>}
         {!busy && loaded && !reference && !error && <div className="px-4 py-8 text-center">
           <p className="text-sm font-semibold text-kbc-navy">No LMS reference has been captured yet.</p>
           <p className="mx-auto mt-2 max-w-xl text-xs text-gray-500">The initial capture saves all authorised LMS modules and their source dates. It cannot be replaced or edited and is a comparison aid, not a full Training Plan backup.</p>

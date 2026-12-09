@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useState } from 'react';
 import { downloadText, request, transcriptStatusLabels } from '../api';
 import type { CallReview } from '../api';
@@ -23,7 +24,7 @@ export default function TranscriptPanel({ recordingId, state, label }: { recordi
     <details className="cl-transcript" onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>{label} <small>{transcriptStatusLabels[state] || human(state)}</small></summary>
       {error && <p className="ec-status danger" role="alert">{error}</p>}
-      {open && !data && !error && <p role="status">Loading the transcript…</p>}
+      {open && !data && !error && <p role="status"><LoadingBars inline /></p>}
       {data && (
         <>
           <CallReviewPanel review={data.review} />

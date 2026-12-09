@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useCallback, useEffect, useState } from 'react';
 import { api, post } from '../api';
 import type { Session } from './actions';
@@ -79,7 +80,7 @@ export default function AttendancePanel({ caseId, open, session, notify, onChang
     return (
       <aside className="lf-attendance" aria-label="Attendance">
         <h4>Attendance</h4>
-        <p className={error ? 'ec-alert' : 'ec-muted'} role={error ? 'alert' : 'status'}>{error || 'Loading the register…'}</p>
+        <p className={error ? 'ec-alert' : 'ec-muted'} role={error ? 'alert' : 'status'}>{error || <LoadingBars inline />}</p>
         {error && <button type="button" onClick={load}>Try again</button>}
       </aside>
     );

@@ -1,3 +1,5 @@
+import DateInput from '../../../components/feature/DateInput';
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, post } from '../api';
@@ -73,9 +75,9 @@ export default function RequestCall({ open, csrf, today, onClose, onCreated }: P
         <label className="wide">Find a learner
           <input type="search" value={search} placeholder="Name, email, programme or coach" onChange={event => setSearch(event.target.value)} />
         </label>
-        <label className="wide">Learner
+        <label className="wide">Learner {!learners && <LoadingBars inline />}
           <select name="learner_email" required value={email} onChange={event => choose(event.target.value)} disabled={!learners}>
-            <option value="">{learners ? `Choose a learner (${shown.length}${shown.length === 200 ? '+' : ''} shown)` : 'Loading learners…'}</option>
+            <option value="">{learners ? `Choose a learner (${shown.length}${shown.length === 200 ? '+' : ''} shown)` : ''}</option>
             {chosen && !shown.includes(chosen) && <option value={chosen.email}>{chosen.name} · {chosen.programme}</option>}
             {shown.map(l => <option key={l.email} value={l.email}>{l.name || l.email} · {l.programme || 'Programme not recorded'}</option>)}
           </select>
@@ -85,7 +87,7 @@ export default function RequestCall({ open, csrf, today, onClose, onCreated }: P
           <input name="phone" type="tel" placeholder="+44…" maxLength={40} value={phone} onChange={event => setPhone(event.target.value)} />
         </label>
         <label>Due date
-          <input name="due_date" type="date" required min={today} value={due} onChange={event => setDue(event.target.value)} />
+          <DateInput name="due_date" required min={today} value={due} onChange={event => setDue(event.target.value)} />
         </label>
         <label className="wide">Call title
           <input name="title" required minLength={3} maxLength={180} placeholder="A supportive check-in" value={title} onChange={event => setTitle(event.target.value)} />

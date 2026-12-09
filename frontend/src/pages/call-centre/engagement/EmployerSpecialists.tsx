@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useCallback, useEffect, useState } from 'react';
 import { api, post } from '../api';
 import type { Session } from './actions';
@@ -59,7 +60,7 @@ export default function EmployerSpecialists({ session, onChanged, notify }: {
   return (
     <section className="ec-card ec-settings">
       <h2>Employer satisfaction</h2>
-      {!data ? <p className="ec-muted">{error || 'Loading…'}</p> : (
+      {!data ? <p className="ec-muted">{error || <LoadingBars inline />}</p> : (
         <>
           <p className="ec-muted">
             {data.values.enabled

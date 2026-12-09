@@ -1,3 +1,5 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { ExternalLink } from 'lucide-react';
 import { useCallCentre } from '../api';
 import type { Overview } from '../api';
 import { CallsByDay, QualityStrip, TalkByDay } from './charts';
@@ -6,12 +8,54 @@ import { eventDay, eventPath, eventsLink } from './events';
 import type { EventsPanelData } from './events';
 import type { Live } from './live';
 import { liveSeconds } from './live';
-import { duration, failingSources } from './model';
+import { duration, failingSources, longDate } from './model';
 import Switchboard from './Switchboard';
 
 export type Go = (view: string, extra?: Record<string, string>) => void;
 
 const monthName = (month: string) => new Date(`${month}-15T12:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+
+function MonthPicker({ value, max, onChange }: { value: string; max: string; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [year, setYear] = useState(Number(value.slice(0, 4)));
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  const maxYear = Number(max.slice(0, 4));
+
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: MouseEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpen(false); trigger.current?.focus(); } };
+    document.addEventListener('mousedown', dismiss);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('mousedown', dismiss); document.removeEventListener('keydown', escape); };
+  }, [open]);
+
+  return <div className="dd-month dd-month-picker" ref={root}>
+    <span>Month</span>
+    <button ref={trigger} type="button" className="dd-month-trigger" aria-label={`Month: ${monthName(value)}`}
+      aria-expanded={open} aria-controls={menuId} onClick={() => { if (!open) setYear(Number(value.slice(0, 4))); setOpen(!open); }}>
+      {monthName(value)}
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>
+    </button>
+    {open && <div className="dd-month-menu" id={menuId} role="group" aria-label="Choose month">
+      <div className="dd-month-year">
+        <button type="button" aria-label="Previous year" disabled={year <= 1} onClick={() => setYear(year - 1)}>‹</button>
+        <strong>{year}</strong>
+        <button type="button" aria-label="Next year" disabled={year >= maxYear} onClick={() => setYear(year + 1)}>›</button>
+      </div>
+      <div className="dd-month-grid">{Array.from({ length: 12 }, (_, index) => {
+        const month = `${String(year).padStart(4, '0')}-${String(index + 1).padStart(2, '0')}`;
+        return <button type="button" key={month} disabled={month > max} aria-pressed={month === value}
+          onClick={() => { onChange(month); setOpen(false); trigger.current?.focus(); }}>
+          {new Date(2000, index, 1).toLocaleDateString('en-GB', { month: 'short' })}
+        </button>;
+      })}</div>
+      <button type="button" className="dd-month-current" onClick={() => { onChange(max); setOpen(false); trigger.current?.focus(); }}>This month</button>
+    </div>}
+  </div>;
+}
 
 /** A figure for the month: the number large, what it counts beneath. */
 export function Figure({ label, value, hint, tone }: { label: string; value: string | number; hint?: string; tone?: 'bad' | 'good' }) {
@@ -26,6 +70,7 @@ export function Figure({ label, value, hint, tone }: { label: string; value: str
 
 /** What needs the director now: each item opens the page where it is dealt with. Hidden when nothing does. */
 function NeedsYou({ overview, go }: { overview: Overview; go: Go }) {
+  const menu = useRef<HTMLDetailsElement>(null);
   const callbacks = useCallCentre<{ summary: { open: number } }>('inbound/?kind=callback&status=open&days=7');
   const changes = useCallCentre<{ changes: { serious: boolean }[] }>('zoom-changes/?days=7');
   const recordings = useCallCentre<{ calls: unknown[] }>('missing-recordings/?days=7');
@@ -33,7 +78,7 @@ function NeedsYou({ overview, go }: { overview: Overview; go: Go }) {
   const items: [number, string, string, Record<string, string>?][] = [
     [load.ai, 'AI suggestions to approve or reject', 'calls'],
     [callbacks.data?.summary.open || 0, 'learners waiting for a call back', 'missed'],
-    [load.late, 'cases past their call date', 'specialists'],
+    [load.late, 'cases past their call date', 'operator'],
     [(overview.call_reviews?.flags || []).length, 'calls rated bad this month', 'calls'],
     [sharedQueueLearners(overview), 'learners in the shared queue', 'allocations'],
     [(changes.data?.changes || []).filter(change => change.serious).length, 'Zoom changes that stop matching or recording', 'phone'],
@@ -42,16 +87,27 @@ function NeedsYou({ overview, go }: { overview: Overview; go: Go }) {
   ];
   const shown = items.filter(([count]) => count > 0);
   return (
+    <details ref={menu} className="dd-priorities" onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) event.currentTarget.open = false;
+    }} onKeyDown={event => {
+      if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); }
+    }}>
+      <summary className="dd-banner-icon" aria-label={`Needs you, ${shown.length} ${shown.length === 1 ? 'item' : 'items'}`} title="Needs you">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+        {shown.length > 0 && <span className="dd-priorities-count" aria-hidden="true">{shown.length}</span>}
+      </summary>
     <section className="dd-needs" aria-label="Needs you">
-      <h2>Needs you</h2>
+      <div className="dd-needs-heading"><div><p className="dd-eyebrow">Your priorities</p><h2>Needs you</h2></div><span>{shown.length} {shown.length === 1 ? 'item' : 'items'}</span></div>
+      <p className="dd-needs-intro">Actions that need your attention.</p>
       {shown.length ? (
         <ul>
           {shown.map(([count, label, view, extra]) => (
-            <li key={label}><button type="button" onClick={() => go(view, extra)}><b>{count}</b>{label}<span aria-hidden="true">→</span></button></li>
+            <li key={label}><button type="button" onClick={() => { if (menu.current) menu.current.open = false; go(view, extra); }}><b>{count}</b>{label}<span aria-hidden="true">→</span></button></li>
           ))}
         </ul>
       ) : <p>Nothing is waiting for you right now.</p>}
     </section>
+    </details>
   );
 }
 
@@ -66,10 +122,10 @@ function EventsPanel() {
   const feedback = summary?.feedback_30_days;
   const calls = summary?.calls_7_days;
   return (
-    <section className="dd-section" aria-labelledby="dd-events">
+    <section className="dd-section dd-event-section" aria-labelledby="dd-events">
       <header className="dd-section-head">
         <div><p className="dd-eyebrow">Events hub · the next 7 days</p><h2 id="dd-events">Event calls</h2></div>
-        {data.can_open && <a className="ec-button" href={eventsLink('/dashboard')} target="_blank" rel="noopener">Open Events dashboard</a>}
+        {data.can_open && <a className="ec-button dd-external-link" href={eventsLink('/dashboard')} target="_blank" rel="noopener noreferrer">Open Events dashboard <ExternalLink size={16} aria-hidden="true" /><span className="dd-sr-only"> (opens in a new tab)</span></a>}
       </header>
       {data.error && <p className="dd-muted">{data.error}</p>}
       {summary && next && feedback && (
@@ -113,7 +169,7 @@ function EventsPanel() {
               {summary.calls_open_now.map(event => (
                 <li key={`c-${event.event_id}`}>
                   <span><strong>{event.event_name}</strong> · {eventDay(event.start_at)} · {event.to_call} of {event.booked} still to call</span>
-                  {data.can_open && <a className="ec-button" href={eventsLink(eventPath(event.event_id))} target="_blank" rel="noopener">Open</a>}
+                  {data.can_open && <a className="ec-button dd-external-link" href={eventsLink(eventPath(event.event_id))} target="_blank" rel="noopener noreferrer">Open <ExternalLink size={16} aria-hidden="true" /><span className="dd-sr-only"> (opens in a new tab)</span></a>}
                 </li>
               ))}
             </ul>
@@ -125,8 +181,9 @@ function EventsPanel() {
 }
 
 /** The director's overview: the board live, what needs attention, events, the month in figures and graphs, and the team ranked. */
-export default function DirectorHome({ overview, live, now, go, onMonth }: {
+export default function DirectorHome({ overview, live, now, go, onMonth, onRequestCall, onRefresh }: {
   overview: Overview; live: Live | null; now: number; go: Go; onMonth: (month: string) => void;
+  onRequestCall: () => void; onRefresh: () => void;
 }) {
   const agents = overview.agents;
   const totals = monthTotals(agents);
@@ -135,20 +192,32 @@ export default function DirectorHome({ overview, live, now, go, onMonth }: {
   const current = overview.month === overview.today.slice(0, 7);
 
   return (
-    <div className="dd">
-      <Switchboard agents={agents} live={live} now={now} onOpen={openSpecialist} />
-      <NeedsYou overview={overview} go={go} />
-      <EventsPanel />
-
-      <section className="dd-section" aria-labelledby="dd-month">
+    <div className="dd dd-home">
+      <section className="dd-welcome" aria-labelledby="dd-welcome-title">
+        <div>
+          <p className="dd-welcome-path">Kent Business College · Engagement · Director</p>
+          <h1 id="dd-welcome-title">Overview</h1>
+          <p className="dd-welcome-meta">{longDate(overview.today)} · {overview.access.display_name}</p>
+          <p>See your team’s live call activity, the actions that need attention, and performance across calls and events.</p>
+        </div>
+        <div className="dd-welcome-actions">
+          <button type="button" className="primary" onClick={onRequestCall}>+ Request a call</button>
+          <NeedsYou overview={overview} go={go} />
+          <button type="button" className="dd-banner-icon" onClick={onRefresh} aria-label="Refresh" title="Refresh">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.7 9a7 7 0 0 1 11.5-2L20 12M4 12l2.8 5a7 7 0 0 0 11.5-2"/></svg>
+          </button>
+        </div>
+      </section>
+      <div className="dd-home-top">
+        <Switchboard agents={agents} live={live} now={now} onOpen={openSpecialist} />
+      </div>
+      <section className="dd-section dd-month-section" aria-labelledby="dd-month">
         <header className="dd-section-head">
           <div>
             <p className="dd-eyebrow">The month in calls{current ? ' so far' : ''}</p>
             <h2 id="dd-month">{monthName(overview.month)}</h2>
           </div>
-          <label className="dd-month">Month
-            <input type="month" value={overview.month} max={overview.today.slice(0, 7)} onChange={event => event.target.value && onMonth(event.target.value)} />
-          </label>
+          <MonthPicker value={overview.month} max={overview.today.slice(0, 7)} onChange={onMonth} />
         </header>
         <div className="dd-figures">
           <Figure label="Calls made" value={totals.attempts} hint={`${totals.connected} answered`} />
@@ -171,6 +240,8 @@ export default function DirectorHome({ overview, live, now, go, onMonth }: {
           </article>
         </div>
       </section>
+
+      <EventsPanel />
 
       <section className="dd-section" aria-labelledby="dd-team">
         <header className="dd-section-head">

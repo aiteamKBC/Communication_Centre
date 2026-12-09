@@ -1,3 +1,5 @@
+import RecordingPlayer from './RecordingPlayer';
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useState } from 'react';
 import type { CaseDetail, ContactHistory, HistoryCall } from '../api';
 import { RatingTag } from './CallReview';
@@ -29,7 +31,7 @@ function CallItem({ call, onOpenCase }: { call: HistoryCall; onOpenCase?: (id: n
         </button>
         <div className="cl-player">
           {call.recordings.length
-            ? <audio controls preload="none" src={`/api/zoom/recordings/${call.recordings[0].id}/audio/`} aria-label={`Recording of the call on ${when(call.started_at)}`} />
+            ? <RecordingPlayer src={`/api/zoom/recordings/${call.recordings[0].id}/audio/`} label={`Recording of the call on ${when(call.started_at)}`} />
             : <small>No recording</small>}
         </div>
       </div>
@@ -47,7 +49,7 @@ function CallItem({ call, onOpenCase }: { call: HistoryCall; onOpenCase?: (id: n
           {call.recordings.slice(1).map((item, index) => (
             <div key={item.id} className="cl-player cl-more">
               <small>Recording {index + 2}</small>
-              <audio controls preload="none" src={`/api/zoom/recordings/${item.id}/audio/`} aria-label={`Recording ${index + 2}`} />
+              <RecordingPlayer src={`/api/zoom/recordings/${item.id}/audio/`} label={`Recording ${index + 2}`} />
             </div>
           ))}
           {call.recordings.map((item, index) => (
@@ -90,7 +92,7 @@ function MissedItem({ item }: { item: ContactHistory['missed_calls'][number] }) 
 export default function CaseHistory({ detail, onOpenCase }: { detail: CaseDetail | null; onOpenCase?: (id: number) => void }) {
   const [tab, setTab] = useState<Tab>('calls');
   const history = detail?.history;
-  if (!detail || !history) return <section className="lf-history"><p role="status">Loading the history…</p></section>;
+  if (!detail || !history) return <section className="lf-history"><p role="status"><LoadingBars inline /></p></section>;
   const tabs: [Tab, string, number][] = [
     ['calls', 'Calls', history.calls.length], ['missed', 'Missed calls & voicemails', history.missed_calls.length],
     ['timeline', 'Timeline', history.events.length], ['emails', 'Emails', detail.emails.length],

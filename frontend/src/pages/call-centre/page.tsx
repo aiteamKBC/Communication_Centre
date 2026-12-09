@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import LoadingBars from '../../components/feature/LoadingBars';
 import { readStoredAuthUser } from '../../utils/authStorage';
 import { useCallCentre } from './api';
 import type { Config, Overview, OverviewCase } from './api';
@@ -33,17 +34,21 @@ import TaskDelegation from './engagement/TaskDelegation';
 import Shell from './engagement/Shell';
 import type { NavGroup } from './engagement/Shell';
 import { MissingRecordings } from './engagement/Scorecard';
-import { SpecialistIndex, SpecialistPage } from './engagement/Specialists';
+import { SpecialistPage } from './engagement/Specialists';
 import ZoomPhone from './engagement/ZoomPhone';
 import { signOut } from './signOut';
 import './styles/engagement.css';
 import './styles/director.css';
 import './styles/desk.css';
 import './styles/full-case.css';
+import './styles/review-meetings.css';
+import './styles/workspace-width.css';
+import './engagement/typography.css';
+import './styles/premium.css';
 
 // The director's dashboard: watching the team, the calls and cases themselves, and setting things up.
 const DIRECTOR_NAV: [string, [string, string, string][]][] = [
-  ['Monitor', [['director', 'Overview', 'grid'], ['specialists', 'Specialists', 'people'], ['coaches', 'Coaches', 'people'],
+  ['Monitor', [['director', 'Overview', 'grid'], ['coaches', 'Coaches', 'people'],
     ['scorecards', 'Scorecards', 'chart'], ['satisfaction', 'Satisfaction', 'star'],
     ['meetings', 'Review meetings', 'calendar'], ['outcomes', 'Review outcomes', 'check'], ['emails', 'Emails', 'message']]],
   ['Calls', [['calls', 'Calls', 'clock'], ['missed', 'Missed calls & voicemails', 'message'], ['attendance', 'Attendance edits', 'check'],
@@ -53,14 +58,14 @@ const DIRECTOR_NAV: [string, [string, string, string][]][] = [
     ['settings', 'Settings', 'check']]],
 ];
 const TITLES: Record<string, string> = {
-  director: 'Overview', specialists: 'Specialists', specialist: 'Specialists', coaches: 'Coaches', scorecards: 'Scorecards', satisfaction: 'Learner satisfaction', calls: 'Calls',
+  director: 'Overview', specialist: 'Specialists', coaches: 'Coaches', scorecards: 'Scorecards', satisfaction: 'Learner satisfaction', calls: 'Calls',
   bookings: 'Coach booking links', allocations: 'Learner allocation', 'event-allocation': 'Event allocation',
   phone: 'Zoom Phone', settings: 'Settings', meetings: 'Review meetings', outcomes: 'Review outcomes', missed: 'Missed calls & voicemails',
   delegation: 'Task delegation', attendance: 'Attendance edits', emails: 'Emails',
 };
 // Pages folded into another: Import & export and Connections & rules sit in Settings, call quality in Calls.
-const MOVED: Record<string, string> = { imports: 'settings', connections: 'settings', quality: 'calls', cases: 'director' };
-const LIVE_VIEWS = new Set(['director', 'specialists', 'specialist']);
+const MOVED: Record<string, string> = { imports: 'settings', connections: 'settings', quality: 'calls', cases: 'director', specialists: 'director' };
+const LIVE_VIEWS = new Set(['director', 'specialist']);
 
 /** The Engagement Centre: the director workspace and each specialist's calling desk. */
 export default function CallCentrePage() {
@@ -151,7 +156,7 @@ export default function CallCentrePage() {
         { title: 'My calling day', items: deskItems },
         { title: 'Engagement', items: [{ key: 'view:phone', label: 'Zoom Phone', icon: 'settings' }] },
       ];
-  const activeKey = inDesk ? `desk:${deskPage}` : `view:${view === 'specialist' ? 'specialists' : view}`;
+  const activeKey = inDesk ? `desk:${deskPage}` : `view:${view === 'specialist' ? 'director' : view}`;
 
   function navigateTo(key: string) {
     if (key === 'exit') setParam({ view: null, operator: null, section: null, case: null });
@@ -180,7 +185,7 @@ export default function CallCentrePage() {
   } else if (!overview) {
     content = overviewState.error
       ? <div role="alert"><p>{overviewState.error}</p><button type="button" onClick={refresh}>Try again</button></div>
-      : <p>Loading your Engagement Centre…</p>;
+      : <div className="flex justify-center py-8"><LoadingBars /></div>;
   } else if (inDesk && deskOverview) {
     content = (
       <div id="engagement-centre" className="ec ed">
@@ -204,19 +209,19 @@ export default function CallCentrePage() {
   } else {
     content = (
       <div id="engagement-centre" className="ec">
-        <div className="ec-head">
+        {!(view === 'coaches' && !caseId && !params.get('coach')) && !(view === 'director' && !caseId) && <div className={`ec-head${['scorecards', 'satisfaction', 'meetings'].includes(view) && !caseId ? ' coaches-intro' : ''}`}>
           <div>
-            <div className="ec-eyebrow">Kent Business College · Engagement{director ? ' · Director' : ''}</div>
+            <div className={`ec-eyebrow${['scorecards', 'satisfaction', 'meetings'].includes(view) && !caseId ? ' coaches-kicker' : ''}`}>Kent Business College · Engagement{director ? ' · Director' : ''}</div>
             <h1>{caseId ? 'Learner call workspace' : TITLES[view] || 'Make every conversation count'}</h1>
             <div className="ec-muted">{longDate(overview.today)} · {overview.access.display_name}</div>
           </div>
-          <div className="ec-buttons">
+          <div className={`ec-buttons${['scorecards', 'satisfaction', 'meetings'].includes(view) && !caseId ? ' coaches-intro-actions' : ''}`}>
             {caseId && <button type="button" onClick={() => setParam({ case: null })}>← Back</button>}
             {!director && <button type="button" onClick={() => setParam({ view: null })}>← Calling workspace</button>}
             {director && <button type="button" className="primary" onClick={() => setRequesting(true)}>+ Request a call</button>}
             <button type="button" onClick={refresh}>Refresh</button>
           </div>
-        </div>
+        </div>}
         {status}
         <div id="ec-body">
           {caseId ? (
@@ -244,10 +249,10 @@ export default function CallCentrePage() {
                   <Connections overview={overview} />
                   <Imports overview={overview} onAllocate={() => go('allocations')} />
                 </>
-              ) : view === 'specialists' ? <SpecialistIndex overview={overview} live={live} now={now} go={go} />
-                : view === 'coaches' ? (
+              ) : view === 'coaches' ? (
                   <Coaches coach={params.get('coach')} onOpen={email => setParam({ coach: email, learner: null })}
-                    onBack={() => setParam({ coach: null, learner: null })} />
+                    onBack={() => setParam({ coach: null, learner: null })} onRequestCall={() => setRequesting(true)}
+                    onRefresh={refresh} date={longDate(overview.today)} name={overview.access.display_name} />
                 )
                 : view === 'specialist' && specialistId ? (
                   <SpecialistPage overview={overview} agentId={specialistId} live={live} now={now} go={go}
@@ -261,7 +266,8 @@ export default function CallCentrePage() {
                   : view === 'emails' ? <EmailLog onOpenCase={openCase} />
                   : view === 'attendance' ? <AttendanceEdits session={session} notify={notify} onOpenCase={openCase} />
                   : view === 'calls' ? <CallsPage overview={overview} session={session} onOpenCase={openCase} onChanged={refresh} notify={notify} />
-                    : <DirectorHome overview={overview} live={live} now={now} go={go} onMonth={value => setParam({ month: value })} />}
+                    : <DirectorHome overview={overview} live={live} now={now} go={go} onMonth={value => setParam({ month: value })}
+                      onRequestCall={() => setRequesting(true)} onRefresh={refresh} />}
         </div>
         {director && (
           <RequestCall
@@ -274,7 +280,7 @@ export default function CallCentrePage() {
   }
 
   return (
-    <div className="kbc-portals">
+    <div className="kbc-portals engagement-portal">
       <Shell
         title="Engagement Centre" email={email} groups={groups}
         active={activeKey}

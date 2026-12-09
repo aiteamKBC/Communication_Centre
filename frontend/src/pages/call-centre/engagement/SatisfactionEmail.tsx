@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useRef, useState } from 'react';
 import { api, post } from '../api';
 import type { Session } from './actions';
@@ -53,7 +54,7 @@ export default function SatisfactionEmail({ caseId, session, employer = false }:
 
   return <>
     <h2>{employer ? 'Employer satisfaction email' : 'Learner satisfaction email'}</h2>
-    {!draft && !status && <p>Loading email settings…</p>}
+    {!draft && !status && <p><LoadingBars inline /></p>}
     {draft && <div className="ec-form">
       <p className="ec-muted wide">From: {draft.sender}. The greeting and college sign-off are added automatically.</p>
       {!draft.can_send && <p className="ec-alert wide">{draft.reason}</p>}

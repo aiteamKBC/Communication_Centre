@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useState } from 'react';
 import type { Overview, OverviewCase } from '../api';
 import { callDisabledReason, caseAction, recallFor, recallHint } from './actions';
@@ -75,7 +76,7 @@ export default function LearnerWorkspace({ id, overview, session, onSaved, notif
     document.getElementById(`ed-case-${caseId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  if (!person) return error ? <p role="alert">{error} <button type="button" onClick={refresh}>Try again</button></p> : <p role="status">Loading…</p>;
+  if (!person) return error ? <p role="alert">{error} <button type="button" onClick={refresh}>Try again</button></p> : <p role="status"><LoadingBars inline /></p>;
   const flags = personFlags(listed, person.learner_name);
   const phone = person.learner_phone;
   const managerPhone = detail?.ticket.manager_phone || '';

@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useState } from 'react';
 import type { Overview } from '../api';
 import { callDisabledReason, caseAction, recallFor, recallHint } from './actions';
@@ -41,7 +42,7 @@ export default function LearnerPanel({ id, overview, session, hidden, onOpen, on
 
   const className = 'ec-card ed-learner';
   if (error) return <article className={className} id={`ed-case-${id}`} hidden={hidden}><p role="alert">{error}</p></article>;
-  if (!detail) return <article className={className} id={`ed-case-${id}`} hidden={hidden}><p role="status">Loading the case…</p></article>;
+  if (!detail) return <article className={className} id={`ed-case-${id}`} hidden={hidden}><p role="status"><LoadingBars inline /></p></article>;
   const c = detail.ticket;
   const employer = c.source_type === 'employer_feedback';
   const listed = overview.cases.find(item => item.id === c.id);

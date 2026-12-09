@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, post } from '../api';
 import type { Session } from './actions';
@@ -80,7 +81,7 @@ export default function PhoneNumbers({ session, onChanged, notify }: {
   return (
     <section className="ec-card ec-settings" aria-labelledby="ec-phone-numbers">
       <h2 id="ec-phone-numbers">Phone numbers</h2>
-      {!data ? <p className="ec-muted">{error || 'Loading…'}</p> : (
+      {!data ? <p className="ec-muted">{error || <LoadingBars inline />}</p> : (
         <>
           <p className="ec-muted">
             Change the number the call centre rings for any learner or line manager. Calls, the employer check, incoming-call

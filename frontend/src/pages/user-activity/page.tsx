@@ -1,3 +1,4 @@
+import LoadingBars from '../../components/feature/LoadingBars';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TopNav from '../../components/feature/TopNav';
 import Footer from '../../components/feature/Footer';
@@ -2606,7 +2607,7 @@ export default function UserActivityPage() {
             </div>
 
             {loading ? (
-              <div className="px-4 py-10 text-center text-sm font-semibold text-gray-400">Loading activity...</div>
+              <div className="px-4 py-10 text-center text-sm font-semibold text-gray-400"><LoadingBars inline /></div>
             ) : visibleSessions.length === 0 ? (
               <div className="px-4 py-10 text-center text-sm font-semibold text-gray-400">No sessions match this view.</div>
             ) : (
@@ -2722,7 +2723,7 @@ export default function UserActivityPage() {
               </div>
 
               {auditLoading ? (
-                <div className="px-4 py-10 text-center text-sm font-semibold text-gray-400">Loading audit logs...</div>
+                <div className="px-4 py-10 text-center text-sm font-semibold text-gray-400"><LoadingBars inline /></div>
               ) : visibleAuditLogs.length === 0 ? (
                 <div className="px-4 py-10 text-center text-sm font-semibold text-gray-400">No audit logs found.</div>
               ) : (

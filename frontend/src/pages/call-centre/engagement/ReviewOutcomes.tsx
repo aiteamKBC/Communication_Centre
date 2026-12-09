@@ -1,4 +1,7 @@
+import DateInput from '../../../components/feature/DateInput';
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useMemo, useState } from 'react';
+import { ClipboardCheck } from 'lucide-react';
 import { post, useCallCentre } from '../api';
 import Dialog from './Dialog';
 import { csvText, downloadBlob, when } from './model';
@@ -157,9 +160,9 @@ export default function ReviewOutcomes({ today, csrf }: { today: string; csrf: s
               {data?.sync.last_success_at ? ` Teams last read ${when(data.sync.last_success_at)}.` : ''}
             </p>
           </div>
-          <div className="ec-buttons">
-            <label className="dd-month">From<input type="date" value={from} max={to} onChange={event => event.target.value && setFrom(event.target.value)} /></label>
-            <label className="dd-month">To<input type="date" value={to} min={from} max={today} onChange={event => event.target.value && setTo(event.target.value)} /></label>
+          <div className="ec-buttons review-outcomes-controls">
+            <label className="dd-month">From<DateInput  value={from} max={to} onChange={event => event.target.value && setFrom(event.target.value)} /></label>
+            <label className="dd-month">To<DateInput  value={to} min={from} max={today} onChange={event => event.target.value && setTo(event.target.value)} /></label>
             <button type="button" onClick={refresh}>Refresh</button>
             <button type="button" disabled={!shown.length} onClick={download}>Download CSV</button>
           </div>
@@ -176,12 +179,12 @@ export default function ReviewOutcomes({ today, csrf }: { today: string; csrf: s
             ))}
           </div>
         )}
-        <input type="search" className="rm-search" aria-label="Find a meeting" placeholder="Find a learner, coach or title…"
+        <input type="search" className="rm-search review-outcomes-search" aria-label="Find a meeting" placeholder="Find a learner, coach or title…"
           value={query} onChange={event => setQuery(event.target.value)} />
-        {loading && !data && <p role="status">Loading the meetings…</p>}
+        {loading && !data && <p role="status"><LoadingBars inline /></p>}
         {data && (
           <div className="ec-table-wrap dd-panel dd-flush">
-            <table className="rm-table">
+            <table className="rm-table rm-outcomes-table">
               <thead><tr><th>When</th><th>Meeting</th><th>Learner</th><th>Coach</th><th>Outcome</th><th>Rebooked</th><th>Decision</th><th /></tr></thead>
               <tbody>
                 {visible.map(item => (
@@ -195,8 +198,8 @@ export default function ReviewOutcomes({ today, csrf }: { today: string; csrf: s
                     <td>{item.rebooked_at ? <><span className="ec-tag green">Rebooked</span><small>{london(item.rebooked_at)} {clock(item.rebooked_at)}</small></>
                       : item.outcome === 'held' ? '' : <small>No</small>}</td>
                     <td>{item.decision ? <>{item.decision_label}<small>{item.reviewed_by}</small></> : <small>Not reviewed</small>}</td>
-                    <td><button type="button" className="ed-sheet-link" onClick={() => setOpenId(item.id)}
-                      aria-label={`Review ${item.learner_name || item.subject}`}>Review</button></td>
+                    <td><button type="button" className="rm-history-button" onClick={() => setOpenId(item.id)}
+                      aria-label={`Review ${item.learner_name || item.subject}`} title="Review outcome"><ClipboardCheck size={18} aria-hidden="true" /></button></td>
                   </tr>
                 ))}
                 {!shown.length && <tr><td colSpan={8}>No meetings match.</td></tr>}

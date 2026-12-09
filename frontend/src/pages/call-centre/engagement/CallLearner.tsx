@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useMemo, useState } from 'react';
 import { api, post } from '../api';
 import type { Overview } from '../api';
@@ -93,7 +94,7 @@ export default function CallLearner({ overview, session, notify, onRefresh }: {
             {!call.saved && (optionalCase ? (
               <CallOutcome key={call.caseId} callFrom={call.caseId} name={chosen.name} issues={[optionalCase]} session={session} notify={notify}
                 saveLabel="Save the call" onSaved={message => { notify(message); setCall({ ...call, saved: true }); onRefresh(); }} />
-            ) : <p role="status">Loading the call…</p>)}
+            ) : <p role="status"><LoadingBars inline /></p>)}
             {call.saved && <p className="ec-tag">Call saved.</p>}
             {call.feedback && <p className="ec-tag">Satisfaction feedback saved.</p>}
 
@@ -128,7 +129,7 @@ export default function CallLearner({ overview, session, notify, onRefresh }: {
       <input type="search" aria-label="Search learners" placeholder="Learner, email, employer, line manager or coach" value={search}
         onChange={event => setSearch(event.target.value)} />
       {error && <p className="ec-alert" role="alert">{error}</p>}
-      {!learners && !error && <p role="status">Loading learners…</p>}
+      {!learners && !error && <p role="status"><LoadingBars inline /></p>}
       {learners && (
         <>
           <p className="ec-muted">{shown.length < (learners.length) ? `Showing ${shown.length} of ${learners.length} learners: search to narrow down.` : `${shown.length} learners`}</p>

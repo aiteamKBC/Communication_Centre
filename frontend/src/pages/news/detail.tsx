@@ -26,7 +26,7 @@ export default function NewsDetailPage() {
     return (
       <div className="min-h-screen bg-gray-50 font-sans flex flex-col">
         <TopNav />
-        <main className="flex-1 max-w-4xl mx-auto w-full px-4 md:px-6 py-12">
+        <main className="flex-1 max-w-7xl mx-auto w-full px-4 md:px-6 py-12">
           <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center">
             <i className="ri-newspaper-line text-4xl text-gray-300 mb-4 block" />
             <h1 className="text-xl font-bold text-kbc-navy mb-2">Article not found</h1>
@@ -53,7 +53,7 @@ export default function NewsDetailPage() {
       <TopNav />
 
       <div className="bg-white border-b border-gray-200 px-4 md:px-6 py-4">
-        <div className="max-w-5xl mx-auto">
+        <div className="max-w-7xl mx-auto">
           <div className="flex items-center gap-2 text-gray-400 text-xs mb-2">
             <Link to="/" className="hover:text-kbc-navy cursor-pointer">Home</Link>
             <span>/</span>
@@ -73,7 +73,7 @@ export default function NewsDetailPage() {
         </div>
       </div>
 
-      <main className="flex-1 max-w-5xl mx-auto w-full px-4 md:px-6 py-8">
+      <main className="flex-1 max-w-7xl mx-auto w-full px-4 md:px-6 py-8">
         <article className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
           <div className="p-6 md:p-8">
             <div className="flex flex-wrap items-center gap-2 mb-4">

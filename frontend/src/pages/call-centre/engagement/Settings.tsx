@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ApiError, post } from '../api';
@@ -120,7 +121,7 @@ export default function Settings({ csrf }: { csrf: string }) {
   const pending = data && next ? changes(data.values, next, types) : [];
 
   if (loadError) return <section className="ec-card"><h2>Settings</h2><p className="ec-alert" role="alert">{loadError}</p><button type="button" onClick={() => void load()}>Try again</button></section>;
-  if (!data || !draft || !next) return <section className="ec-card"><p role="status">Loading settings…</p></section>;
+  if (!data || !draft || !next) return <section className="ec-card"><p role="status"><LoadingBars inline /></p></section>;
 
   const update = (patch: Partial<Values>) => { setDraft({ ...draft, ...patch }); setSaved(''); setError(''); };
   const readOnly = !data.set_up;

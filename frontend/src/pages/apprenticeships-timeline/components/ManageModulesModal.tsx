@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
@@ -1110,8 +1111,7 @@ export default function ManageModulesModal({ canAdd = true, canEdit = true, canD
                     </div>
                     {(aptemLoading || aptemLearnersLoading) && (
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-bold text-gray-500">
-                        <i className="ri-loader-4-line animate-spin" />
-                        Loading
+                        <LoadingBars inline />
                       </span>
                     )}
                   </div>

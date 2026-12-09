@@ -621,7 +621,7 @@ test('dashboard link stays available and the one-step back button is removed', a
   await expect(page.getByRole('button', { name: 'Go back one step', exact: true })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Due (1)', exact: true }).click();
   await expect(page).toHaveURL(/section=due/);
-  await page.getByRole('link', { name: 'Back to dashboard', exact: true }).click();
+  await page.getByRole('link', { name: 'Back to Communication Centre Leave this dashboard', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 });
 

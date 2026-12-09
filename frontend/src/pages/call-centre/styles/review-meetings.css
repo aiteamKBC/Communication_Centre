@@ -1,0 +1,51 @@
+.kbc-portals .rm-section { display: grid; gap: 1rem; }
+.kbc-portals .rm-controls {
+  padding: 1.5rem;
+  border: 1px solid #e7e1ef;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(41, 22, 61, .05);
+}
+.kbc-portals .rm-overview { padding-bottom: 1.25rem; border-bottom: 1px solid #eeeaf3; }
+.kbc-portals .rm-overview .dd-eyebrow { margin: 0 0 .35rem; }
+.kbc-portals .rm-overview h2 { margin: 0 0 .4rem; color: #292139; font-size: 1.65rem; font-weight: 600; line-height: 1.2; }
+.kbc-portals .rm-overview .dd-muted { margin: 0; max-width: 55rem; line-height: 1.55; }
+.kbc-portals .rm-toolbar { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding: 1.15rem 0; }
+.kbc-portals .rm-date-controls, .kbc-portals .rm-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; }
+.kbc-portals .rm-date-controls .dd-month { gap: .4rem; color: #5f5870; font-weight: 600; }
+.kbc-portals .workspace-app .ec .rm-date-controls input { min-height: 42px; min-width: 150px; border: 1px solid #ddd6e7; border-radius: 8px; background: #faf9fc; color: #292139; }
+.kbc-portals .workspace-app .ec .rm-actions button { min-height: 42px; padding: .55rem 1rem; border: 1px solid #d9d0e5; border-radius: 8px; background: #fff; color: #4f2d7f; font-weight: 600; }
+.kbc-portals .workspace-app .ec .rm-actions button:hover:not(:disabled) { border-color: #9d7ac4; background: #f7f2fc; }
+.kbc-portals .rm-filter-heading { display: flex; justify-content: space-between; gap: .5rem; margin: .15rem 0 .65rem; color: #342b40; font-size: .8rem; font-weight: 700; }
+.kbc-portals .rm-filter-heading span + span { color: #8c8296; font-weight: 400; }
+.kbc-portals .workspace-app .ec .rm-filters { gap: .5rem; }
+.kbc-portals .rm-filters button { flex: 0 0 auto; white-space: nowrap; }
+.kbc-portals .workspace-app .ec .rm-filters button { align-items: center; min-height: 38px; padding: .35rem .7rem .35rem .85rem; border-color: #e4dfeb; border-radius: 8px; background: #faf9fc; color: #4f485b; font-size: .8rem; font-weight: 500; }
+.kbc-portals .workspace-app .ec .rm-filters button:hover { border-color: #e4dfeb; background: #f2edf8; }
+.kbc-portals .workspace-app .ec .rm-filters button[aria-selected='true'] { border-color: #60359a; background: #60359a; color: #fff; }
+.kbc-portals .rm-filters b { display: inline-flex; align-items: center; justify-content: center; min-width: 1.55rem; height: 1.55rem; padding: 0 .3rem; border-radius: 99px; background: #eee9f4; color: #5a4b69; font: 600 .75rem/1 'Inter', sans-serif; }
+.kbc-portals .rm-filters [aria-selected='true'] b { background: #ffffff30; color: #fff; }
+.kbc-portals .rm-search-label { width: 17rem; max-width: 100%; }
+.kbc-portals .rm-search-wrap { position: relative; display: block; min-width: 0; }
+.kbc-portals .rm-search-wrap svg { position: absolute; top: 50%; left: .85rem; width: 18px; height: 18px; transform: translateY(-50%); color: #8c7d9b; pointer-events: none; }
+.kbc-portals .workspace-app .ec input.rm-search { width: 100%; max-width: none; min-height: 42px; padding-left: 2.5rem; border: 1px solid #ddd6e7; border-radius: 8px; background: #faf9fc; }
+/* Give the content columns the available space and keep the history column compact. */
+.kbc-portals .rm-meetings-table { table-layout: fixed; min-width: 850px; }
+.kbc-portals .rm-meetings-table th:nth-child(1) { width: 10%; }
+.kbc-portals .rm-meetings-table th:nth-child(2) { width: 23%; }
+.kbc-portals .rm-meetings-table th:nth-child(3) { width: 20%; }
+.kbc-portals .rm-meetings-table th:nth-child(4) { width: 20%; }
+.kbc-portals .rm-meetings-table th:nth-child(5) { width: 13%; }
+.kbc-portals .rm-meetings-table th:nth-child(6) { width: 14%; }
+.kbc-portals .rm-meetings-table th:last-child { width: 60px; }
+.kbc-portals .workspace-app .ec .rm-history-button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid #ddd6e7; border-radius: 8px; background: #fff; color: #4f2d7f; }
+.kbc-portals .workspace-app .ec .rm-history-button:hover { border-color: #9d7ac4; background: #f7f2fc; }
+@media (max-width: 600px) {
+  .kbc-portals .rm-controls { padding: 1.1rem; }
+  .kbc-portals .rm-toolbar { align-items: stretch; }
+  .kbc-portals .rm-date-controls { width: 100%; }
+  .kbc-portals .rm-date-controls .dd-month { flex: 1 1 130px; min-width: 0; }
+  .kbc-portals .workspace-app .ec .rm-date-controls input { width: 100%; min-width: 0; }
+  .kbc-portals .rm-filter-heading span + span { display: none; }
+  .kbc-portals .rm-date-controls .rm-search-label { flex-basis: 100%; width: 100%; }
+}

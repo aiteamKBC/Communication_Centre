@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ThemeToggle from './ThemeToggle';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import useAccessControl from '../../hooks/useAccessControl';
 import useAdministrationAccess from '../../hooks/useAdministrationAccess';
@@ -227,6 +228,7 @@ export default function TopNav() {
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
+            <ThemeToggle />
             {administrationAccess && (
               <Link
                 to="/administration"
@@ -349,3 +351,4 @@ export default function TopNav() {
     </>
   );
 }
+

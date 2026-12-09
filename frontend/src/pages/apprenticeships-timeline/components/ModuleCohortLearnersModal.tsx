@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useMemo, useState } from 'react';
 import { fetchWithTimeout } from '../../../utils/fetchWithTimeout';
 
@@ -129,7 +130,7 @@ export default function ModuleCohortLearnersModal({ target, onClose }: Props) {
 
         {!data && !error && (
           <div className="flex items-center justify-center gap-2 px-5 py-12 text-sm text-slate-500">
-            <i className="ri-loader-4-line animate-spin text-lg" /> Loading cohort learners…
+            <LoadingBars inline />
           </div>
         )}
         {error && <p role="alert" className="px-5 py-10 text-center text-sm text-red-600">{error}</p>}

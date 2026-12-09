@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useCallback, useEffect, useState } from 'react';
 import { api, post } from '../api';
 import type { Session } from './actions';
@@ -85,7 +86,7 @@ export default function AttendanceEdits({ session, notify, onOpenCase }: {
           <article><span>Waiting</span><strong>{data.summary.pending || 0}</strong><small>For the transcript</small></article>
         </div>
       )}
-      {!data && !error && <p role="status">Loading attendance corrections…</p>}
+      {!data && !error && <p role="status"><LoadingBars inline /></p>}
       {data?.set_up && (
         <div className="ec-table-wrap">
           <table>

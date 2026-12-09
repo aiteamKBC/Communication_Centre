@@ -1,0 +1,16 @@
+/* Keep compact previews and plain table values on a single line. */
+#root :is(.line-clamp-2, .line-clamp-3, .sat-clamp, .sat-clamp-2, .rm-subject) {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-line-clamp: unset;
+}
+
+#root td:not(:has(*)) {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

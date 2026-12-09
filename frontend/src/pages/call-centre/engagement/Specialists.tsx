@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { CallFlag, Overview } from '../api';
 import { useCallCentre } from '../api';
 import { CallReviewDialog } from './CallReview';
-import DeskProgress, { NowOn } from './DeskProgress';
+import DeskProgress from './DeskProgress';
 import CallLog from './CallLog';
 import { Bars, CallsByDay, QualityStrip, TalkByDay } from './charts';
 import { byReason, caseload, firstName, monthTotals, ranked, rate } from './dashboard';
@@ -13,47 +13,7 @@ import { liveSeconds } from './live';
 import { duration, when } from './model';
 import type { DeskWork } from './model';
 import { Scorecard } from './Scorecard';
-import Switchboard, { TalkMeter } from './Switchboard';
-
-/** Every specialist at a glance: today against target and the month so far. Each card opens their page. */
-export function SpecialistIndex({ overview, live, now, go }: { overview: Overview; live: Live | null; now: number; go: Go }) {
-  const reviews = overview.call_reviews?.agents || {};
-  // Today's work of every specialist, for each one's list progress.
-  const progress = useCallCentre<{ day: string; worked: DeskWork[] }>('desk-progress/');
-  return (
-    <div className="dd">
-      <div className="dd-people">
-        {ranked(overview.agents).map(agent => {
-          const today = agent.today.seconds + liveSeconds(live?.calls, agent.id, now);
-          const mine = caseload(overview.cases.filter(c => c.allocated_agent_id === agent.id));
-          const presence = live?.presence?.agents[String(agent.id)];
-          return (
-            <button key={agent.id} type="button" className="dd-person" onClick={() => go('specialist', { agent: String(agent.id) })}>
-              <span className="dd-person-head">
-                <strong>{agent.display_name}</strong>
-                <span>{presence?.label || 'Status unknown'}</span>
-              </span>
-              <span className="dd-person-today">
-                <TalkMeter light seconds={today} eventSeconds={agent.today.event_seconds} target={agent.target_seconds}
-                  label={`${agent.display_name}: talk time today`} />
-                <small>{duration(today)} of {duration(agent.target_seconds)} today{agent.today.event_seconds ? ` · ${duration(agent.today.event_seconds)} event calls` : ''}</small>
-              </span>
-              <NowOn overview={overview} agentId={agent.id} worked={progress.data?.worked} />
-              <span className="dd-person-figures">
-                <span><b>{agent.month.attempts}</b>calls</span>
-                <span><b>{rate(agent.month.connected, agent.month.attempts) ?? '—'}{agent.month.attempts ? '%' : ''}</b>answered</span>
-                <span><b>{duration(agent.month.seconds)}</b>talk</span>
-                <span><b>{mine.open}</b>open cases</span>
-              </span>
-              <QualityStrip counts={reviews[agent.id]} />
-            </button>
-          );
-        })}
-        {!overview.agents.length && <p className="dd-empty">No active specialists yet. Add one under Zoom Phone.</p>}
-      </div>
-    </div>
-  );
-}
+import Switchboard from './Switchboard';
 
 /** One specialist up close: live now, their lists today, the month in figures and graphs, call quality, their caseload,
  * their week and every call they made. Missed calls to call back have their own page (view=missed). */
@@ -68,7 +28,7 @@ export function SpecialistPage({ overview, agentId, live, now, go, onOpenCase, o
     return (
       <div className="dd">
         <p className="dd-empty">This specialist is not active any more.</p>
-        <button type="button" onClick={() => go('specialists')}>All specialists</button>
+        <button type="button" onClick={() => go('director')}>Overview</button>
       </div>
     );
   }
@@ -83,7 +43,7 @@ export function SpecialistPage({ overview, agentId, live, now, go, onOpenCase, o
   return (
     <div className="dd">
       <nav className="dd-crumbs" aria-label="Specialists">
-        <button type="button" onClick={() => go('specialists')}>← All specialists</button>
+        <button type="button" onClick={() => go('director')}>← Overview</button>
         <span className="dd-crumbs-others">
           {order.filter(item => item.id !== agent.id).map(item => (
             <button key={item.id} type="button" onClick={() => go('specialist', { agent: String(item.id) })}>{item.display_name}</button>

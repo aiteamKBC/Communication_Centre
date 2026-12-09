@@ -23,7 +23,7 @@ export default function TestimonialsSection() {
     <section className="mt-10">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h2 className="text-base font-bold text-kbc-navy">What Our Learners Say</h2>
+          <h2 className="text-base font-semibold text-kbc-navy">What Our Learners Say</h2>
           <p className="text-gray-400 text-xs mt-0.5">Real feedback from learners, employers, and staff across our programmes</p>
         </div>
         <div className="flex items-center gap-1 px-1 py-1 bg-gray-100 rounded-full">
@@ -65,10 +65,10 @@ export default function TestimonialsSection() {
             {/* Author */}
             <div className="flex items-center gap-3 mt-4 pt-4 border-t border-gray-50">
               <div className="w-9 h-9 rounded-full bg-kbc-navy flex items-center justify-center shrink-0">
-                <span className="text-kbc-amber font-bold text-xs">{t.avatar}</span>
+                <span className="text-kbc-amber font-semibold text-xs">{t.avatar}</span>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-kbc-navy truncate">{t.name}</p>
+                <p className="text-xs font-semibold text-kbc-navy truncate">{t.name}</p>
                 <p className="text-xs text-gray-400 truncate">{t.role}</p>
               </div>
               <span className={`text-xs font-semibold px-2 py-0.5 rounded-full capitalize whitespace-nowrap ${typeColors[t.type]}`}>

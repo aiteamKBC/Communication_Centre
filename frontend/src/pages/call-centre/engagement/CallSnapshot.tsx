@@ -1,3 +1,5 @@
+import RecordingPlayer from './RecordingPlayer';
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useCallCentre } from '../api';
 import { Bookings, FeedbackBox, Outcome, ZoomResult } from './CallLog';
 import type { LoggedCall, LoggedCase } from './CallLog';
@@ -127,7 +129,7 @@ export default function CallSnapshot({ callId, onClose }: { callId: number | nul
     <Dialog open={callId !== null} onClose={onClose} title="Call review" className="ed-case-dialog" preservePosition>
       <div className="lf cs">
         {error && <div role="alert"><p>{error}</p><button type="button" onClick={refresh}>Try again</button></div>}
-        {loading && !call && <p role="status">Loading the call…</p>}
+        {loading && !call && <p role="status"><LoadingBars inline /></p>}
         {call && (
           <>
             <header className="lf-band">
@@ -144,7 +146,7 @@ export default function CallSnapshot({ callId, onClose }: { callId: number | nul
             {call.recordings.map((item, index) => (
               <div key={item.id} className="cs-recording">
                 <div className="cl-player">
-                  <audio controls preload="none" src={`/api/zoom/recordings/${item.id}/audio/`} aria-label={`Recording ${index + 1} of the call`} />
+                  <RecordingPlayer src={`/api/zoom/recordings/${item.id}/audio/`} label={`Recording ${index + 1} of the call`} />
                 </div>
                 <TranscriptPanel recordingId={item.id} state={item.transcript}
                   label={call.recordings.length > 1 ? `Transcript and AI review · recording ${index + 1}` : 'Transcript and AI review'} />

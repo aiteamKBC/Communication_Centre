@@ -1,3 +1,4 @@
+import DateInput from '../../../components/feature/DateInput';
 import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
 import { CalendarCheck2, MoveHorizontal } from 'lucide-react';
 import type { CatalogModule, CoachProfile, Holiday, KsbProfile, ModuleBlock, ProgrammeGroup, SessionCoverage, SessionKsbMapping, TutorProfile, WeekDayKey } from '../types';
@@ -2287,8 +2288,7 @@ export default function ScheduleTable({ groups, tutorProfiles = [], coachProfile
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-500">Start date</label>
-                  <input
-                    type="date"
+                  <DateInput
                     value={scheduleDraft.startDate}
                     onChange={event => setScheduleDraft(prev => ({ ...prev, startDate: event.target.value, sessionWeekDay: inferDayFromIsoDate(event.target.value) }))}
                     className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-700 focus:outline-none"
@@ -2296,8 +2296,7 @@ export default function ScheduleTable({ groups, tutorProfiles = [], coachProfile
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-500">End date</label>
-                  <input
-                    type="date"
+                  <DateInput
                     value={scheduleDraft.endDate}
                     onChange={event => setScheduleDraft(prev => ({ ...prev, endDate: event.target.value }))}
                     className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-700 focus:outline-none"

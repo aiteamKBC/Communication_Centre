@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, post } from '../api';
 import type { Session } from './actions';
@@ -91,7 +92,7 @@ export default function DoNotCall({ session, onChanged, notify }: {
   return (
     <section className="ec-card ec-settings">
       <h2>Do not call</h2>
-      {!data ? <p className="ec-muted">{error || 'Loading…'}</p> : (
+      {!data ? <p className="ec-muted">{error || <LoadingBars inline />}</p> : (
         <>
           <p className="ec-muted">
             Learners who stay on their programme but must not be phoned. Their cases are on no call list and nobody can call
@@ -129,9 +130,9 @@ export default function DoNotCall({ session, onChanged, notify }: {
               <label>Find a learner
                 <input type="search" value={search} placeholder="Name, email, programme or coach" onChange={event => setSearch(event.target.value)} />
               </label>
-              <label>Learner
+              <label>Learner {!learners && <LoadingBars inline />}
                 <select value={email} disabled={!learners} onChange={event => setEmail(event.target.value)}>
-                  <option value="">{learners ? `Choose a learner (${shown.length}${shown.length === 200 ? '+' : ''} shown)` : 'Loading learners…'}</option>
+                  <option value="">{learners ? `Choose a learner (${shown.length}${shown.length === 200 ? '+' : ''} shown)` : ''}</option>
                   {shown.map(l => <option key={l.email} value={l.email}>{l.name || l.email} · {l.programme || 'Programme not recorded'}</option>)}
                 </select>
               </label>

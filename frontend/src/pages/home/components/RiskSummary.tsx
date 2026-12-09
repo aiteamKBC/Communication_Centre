@@ -82,10 +82,10 @@ export default function RiskSummary() {
   return (
     <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
       <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-        <h3 className="text-sm font-bold text-kbc-navy">Ofsted Risk Register</h3>
+        <h3 className="text-sm font-semibold text-kbc-navy">Ofsted Risk Register</h3>
         <div className="flex items-center gap-2">
           {!loading && risks.length > 0 && (
-            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-extrabold text-blue-600">
+            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-600">
               {risks.length} items
             </span>
           )}
@@ -111,16 +111,16 @@ export default function RiskSummary() {
         <>
           <div className="grid grid-cols-3 gap-2 px-4 py-3">
             <div className="rounded-md bg-red-50 px-2 py-2 text-center">
-              <p className="text-base font-extrabold text-red-600">{ragCounts.red}</p>
-              <p className="text-[11px] font-bold text-red-500">Red</p>
+              <p className="text-base font-semibold text-red-600">{ragCounts.red}</p>
+              <p className="text-[11px] font-semibold text-red-500">Red</p>
             </div>
             <div className="rounded-md bg-amber-50 px-2 py-2 text-center">
-              <p className="text-base font-extrabold text-amber-600">{ragCounts.amber}</p>
-              <p className="text-[11px] font-bold text-amber-600">Amber</p>
+              <p className="text-base font-semibold text-amber-600">{ragCounts.amber}</p>
+              <p className="text-[11px] font-semibold text-amber-600">Amber</p>
             </div>
             <div className="rounded-md bg-emerald-50 px-2 py-2 text-center">
-              <p className="text-base font-extrabold text-emerald-600">{ragCounts.green}</p>
-              <p className="text-[11px] font-bold text-emerald-600">Green</p>
+              <p className="text-base font-semibold text-emerald-600">{ragCounts.green}</p>
+              <p className="text-[11px] font-semibold text-emerald-600">Green</p>
             </div>
           </div>
 
@@ -133,11 +133,11 @@ export default function RiskSummary() {
                   to="/risk-register#ofsted-risk-register"
                   className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-slate-50"
                 >
-                  <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-extrabold ${tone.bg} ${tone.text}`}>
+                  <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-semibold ${tone.bg} ${tone.text}`}>
                     {tone.label}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 text-xs font-extrabold leading-5 text-kbc-navy">{risk.risk || 'Untitled risk'}</span>
+                    <span className="line-clamp-2 text-xs font-semibold leading-5 text-kbc-navy">{risk.risk || 'Untitled risk'}</span>
                     <span className="mt-1 flex flex-wrap items-center gap-1.5">
                       {risk.category && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{risk.category}</span>}
                       {risk.severity && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-500">{risk.severity}</span>}

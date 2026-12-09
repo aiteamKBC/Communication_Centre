@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useState } from 'react';
 import { useCallCentre } from '../api';
 import { FAILED_RESULTS, callResult, human, ISSUE_LABELS, longDate, promiseLabel } from './model';
@@ -98,7 +99,7 @@ function HistoryPage({ agentId, month, page, today, revision, onMonth, onPage, o
         </div>
         <p className="ec-muted">Your verified calls started from this system. Choose an earlier month to see its achievements.</p>
         {error && <div role="alert"><p>{error}</p><button type="button" onClick={refresh}>Retry</button></div>}
-        {loading && !data && <p role="status">Loading monthly achievements…</p>}
+        {loading && !data && <p role="status"><LoadingBars inline /></p>}
         {summary && (
           <>
             <div className="ed-history-totals">

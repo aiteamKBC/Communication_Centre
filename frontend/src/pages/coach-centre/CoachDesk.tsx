@@ -1,3 +1,5 @@
+import LoadingBars from '../../components/feature/LoadingBars';
+import { ArrowLeft, ArrowRight, BookOpen, CirclePause, RefreshCw, Search, Users, UserRound } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useCallCentre } from '../call-centre/api';
@@ -58,13 +60,13 @@ export default function CoachDesk({ target, onBack }: { target: DeskTarget; onBa
   if (!data) {
     return state.error
       ? <div role="alert"><p>{state.error}</p><button type="button" onClick={state.refresh}>Try again</button></div>
-      : <p>{own ? 'Loading your learners…' : 'Loading the coach’s learners…'}</p>;
+      : <p>{own ? <LoadingBars inline /> : <LoadingBars inline />}</p>;
   }
 
   const openLectures = learners.reduce((total, learner) => total + learner.lectures.length, 0);
   const coachName = data.coach.name || data.coach.email;
   return (
-    <div className="ec ed cc">
+    <div className="ec ed cc cc-desk">
       <div className="ec-head">
         <div>
           {own ? (
@@ -82,9 +84,9 @@ export default function CoachDesk({ target, onBack }: { target: DeskTarget; onBa
           )}
         </div>
         <div className="ec-buttons">
-          {onBack && <button type="button" onClick={onBack}>All coaches</button>}
+          {onBack && <button type="button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /> All coaches</button>}
           <button type="button" onClick={() => { setMessage(''); state.refresh(); }} disabled={state.loading}>
-            {state.loading ? 'Refreshing…' : 'Refresh'}
+            <RefreshCw size={16} aria-hidden="true" /> {state.loading ? 'Refreshing…' : 'Refresh'}
           </button>
         </div>
       </div>
@@ -93,10 +95,10 @@ export default function CoachDesk({ target, onBack }: { target: DeskTarget; onBa
       <div className="ec-status" role="status" aria-live="polite">{message}</div>
 
       <div className="ec-grid cc-stats">
-        <div className="ec-card ec-stat"><span>{own ? 'My learners' : 'Learners'}</span><strong>{learners.length}</strong></div>
-        <div className="ec-card ec-stat"><span>Missed lectures open</span><strong>{openLectures}</strong></div>
-        <div className="ec-card ec-stat"><span>Learners with missed lectures</span><strong>{learners.filter(l => l.lectures.length).length}</strong></div>
-        <div className="ec-card ec-stat"><span>Not being called</span><strong>{learners.filter(l => l.do_not_call).length}</strong></div>
+        <div className="ec-card ec-stat"><span className="cc-stat-icon"><Users size={19} /></span><span>{own ? 'My learners' : 'Learners'}</span><strong>{learners.length}</strong></div>
+        <div className="ec-card ec-stat"><span className="cc-stat-icon"><BookOpen size={19} /></span><span>Missed lectures open</span><strong>{openLectures}</strong></div>
+        <div className="ec-card ec-stat"><span className="cc-stat-icon"><UserRound size={19} /></span><span>Learners with missed lectures</span><strong>{learners.filter(l => l.lectures.length).length}</strong></div>
+        <div className="ec-card ec-stat"><span className="cc-stat-icon"><CirclePause size={19} /></span><span>Not being called</span><strong>{learners.filter(l => l.do_not_call).length}</strong></div>
       </div>
 
       {learners.length === 0 ? (
@@ -110,27 +112,28 @@ export default function CoachDesk({ target, onBack }: { target: DeskTarget; onBa
       ) : (
         <div className="ed-desk">
           <aside className="ec-card ed-queue" aria-label={own ? 'My learners' : `${coachName}’s learners`}>
+            <div className="cc-queue-title"><div><h2>Learners</h2><p>Find and select a learner</p></div><span>{learners.length}</span></div>
             <div className="ed-filters">
-              <input type="search" value={search} placeholder="Name, email, programme or employer" aria-label="Find a learner"
-                onChange={event => setSearch(event.target.value)} />
+              <div className="cc-search"><Search size={17} aria-hidden="true" /><input type="search" value={search} placeholder="Search learners" aria-label="Find a learner by name, email, programme or employer"
+                onChange={event => setSearch(event.target.value)} /></div>
               <select value={show} aria-label="Show" onChange={event => setShow(event.target.value as Show)}>
                 <option value="all">{own ? 'All my learners' : 'All learners'}</option>
                 <option value="missed">With missed lectures</option>
                 <option value="paused">Not being called</option>
               </select>
             </div>
-            <div className="ed-queue-heading"><strong>Learners</strong><span>{shown.length} of {learners.length}</span></div>
+            <div className="ed-queue-heading"><strong>Showing learners</strong><span>{shown.length} of {learners.length}</span></div>
             <div className="cc-roster">
               {shown.length === 0 && <p className="ec-muted cc-roster-empty">No learner matches.</p>}
               {shown.map(learner => (
                 <button type="button" key={learner.email} aria-current={learner.email === selectedEmail ? 'true' : undefined}
                   className={`ed-person${learner.email === selectedEmail ? ' selected' : ''}`} onClick={() => select(learner.email)}>
-                  <span className="ed-person-name">{learner.name || learner.email}</span>
+                  <span className="cc-person-avatar" aria-hidden="true"><UserRound size={18} /></span><span className="cc-person-details"><span className="ed-person-name">{learner.name || learner.email}</span>
                   <small>{learner.programme || 'Programme not recorded'}</small>
                   <span className="cc-badges">
                     {learner.lectures.length > 0 && <span className="ec-tag amber">{learner.lectures.length} missed</span>}
                     {learner.do_not_call && <span className="ec-tag red">Not called</span>}
-                  </span>
+                  </span></span><ArrowRight className="cc-person-arrow" size={16} aria-hidden="true" />
                 </button>
               ))}
             </div>
@@ -138,6 +141,7 @@ export default function CoachDesk({ target, onBack }: { target: DeskTarget; onBa
           <div className="ed-work">
             {!selected ? (
               <div className="ec-card ed-start">
+                <div className="cc-start-icon"><Users size={25} aria-hidden="true" /></div>
                 <h2>Choose a learner</h2>
                 <p>
                   Pick a learner to see the missed lectures the Engagement Centre has open for them. Mark the ones they have

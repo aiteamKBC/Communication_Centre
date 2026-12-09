@@ -4,7 +4,7 @@ import { seriesColour, workingDays } from './dashboard';
 import { duration } from './model';
 
 const INK = '#66677b';
-const GRID = '#ece9f2';
+const GRID = '#eae6f0';
 const hours = (seconds: number) => Math.round((seconds / 3600) * 10) / 10;
 const dayLabel = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
@@ -12,7 +12,7 @@ const find = (agent: AgentStats, day: string): DayStats | undefined => agent.mon
 
 const axis = { stroke: INK, fontSize: 12, tickLine: false, axisLine: { stroke: GRID } };
 const tooltip = {
-  contentStyle: { borderRadius: 8, border: '1px solid #e4e3ec', boxShadow: '0 6px 18px rgba(41,22,61,.12)', fontSize: 13 },
+  contentStyle: { borderRadius: 12, border: '1px solid #e4e3ec', boxShadow: '0 8px 24px rgba(41,22,61,.12)', padding: '10px 14px', fontSize: 13 },
   labelStyle: { fontWeight: 600, color: '#202139' },
   cursor: { fill: 'rgba(96,53,154,.06)' },
 };
@@ -37,8 +37,8 @@ export function TalkByDay({ agents, height = 260 }: { agents: AgentStats[]; heig
   return (
     <div className="dd-chart" role="img" aria-label={`Talk time per working day against a daily target of ${duration(target)}`}>
       <ResponsiveContainer width="100%" height={height}>
-        <BarChart data={rows} margin={{ top: 12, right: 8, left: -12, bottom: 0 }} barCategoryGap="22%">
-          <CartesianGrid vertical={false} stroke={GRID} />
+        <BarChart data={rows} margin={{ top: 12, right: 8, left: -12, bottom: 0 }} barCategoryGap="22%" maxBarSize={36}>
+          <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 5" />
           <XAxis dataKey="day" {...axis} interval="preserveStartEnd" minTickGap={18} />
           <YAxis {...axis} width={44} allowDecimals={false} tickFormatter={value => `${value}h`}
             domain={[0, (most: number) => Math.ceil(Math.max(most, hours(target)))]} />
@@ -70,8 +70,8 @@ export function CallsByDay({ agents, height = 260 }: { agents: AgentStats[]; hei
   return (
     <div className="dd-chart" role="img" aria-label="Calls made per working day, answered and not answered">
       <ResponsiveContainer width="100%" height={height}>
-        <BarChart data={rows} margin={{ top: 12, right: 8, left: -18, bottom: 0 }} barCategoryGap="22%">
-          <CartesianGrid vertical={false} stroke={GRID} />
+        <BarChart data={rows} margin={{ top: 12, right: 8, left: -18, bottom: 0 }} barCategoryGap="22%" maxBarSize={36}>
+          <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 5" />
           <XAxis dataKey="day" {...axis} interval="preserveStartEnd" minTickGap={18} />
           <YAxis {...axis} allowDecimals={false} width={44} />
           <Tooltip {...tooltip} formatter={(value, name) => [value, name === 'answered' ? 'Answered' : 'Not answered']} />

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import './sidebar-toggle.css';
 
 const paths: Record<string, string> = {
   panel: 'M9 3v18M3 3h18v18H3z', back: 'm12 5-7 7 7 7M5 12h14', close: 'm6 6 12 12M6 18 18 6', logout: 'M9 4H4v16h5M14 8l4 4-4 4M8 12h10',
@@ -23,11 +24,6 @@ export const Icon = ({ name }: { name: string }) => (
 export type NavItem = { key: string; label: string; icon: string };
 export type NavGroup = { title: string; items: NavItem[] };
 
-const SIDEBAR_KEY = 'kbc.portal.sidebar.expanded';
-const readCollapsed = () => {
-  try { return window.localStorage.getItem(SIDEBAR_KEY) === 'false'; } catch { return false; }
-};
-
 type Props = {
   title: string; email: string; groups: NavGroup[]; active: string; notice?: ReactNode;
   onNavigate: (key: string) => void; onSignOut: () => void; children: ReactNode;
@@ -35,7 +31,7 @@ type Props = {
 
 /** The staff-portal workspace shell: purple sidebar, top bar and content column. */
 export default function Shell({ title, email, groups, active, notice, onNavigate, onSignOut, children }: Props) {
-  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -58,10 +54,7 @@ export default function Shell({ title, email, groups, active, notice, onNavigate
       setOpen(value => !value);
       return;
     }
-    setCollapsed(value => {
-      try { window.localStorage.setItem(SIDEBAR_KEY, String(value)); } catch { /* preference only */ }
-      return !value;
-    });
+    setCollapsed(value => !value);
   }, [mobile]);
 
   const close = useCallback(() => {
@@ -98,9 +91,26 @@ export default function Shell({ title, email, groups, active, notice, onNavigate
         <button className="workspace-overlay" type="button" aria-label="Close navigation" tabIndex={-1} hidden={!mobile || !open} onClick={close} />
         <aside className="workspace-sidebar" id="workspace-sidebar" aria-label={`${title} navigation`} inert={mobile && !open ? true : undefined}>
           <div className="workspace-brand">
-            <span className="workspace-monogram">KBC</span>
+            <span className="workspace-monogram" role="img" aria-label="Kent Business College">
+              <img src="/kent-business-college-logo.png" alt="" />
+            </span>
             <div className="workspace-brand-text"><strong>{title}</strong><span>Kent Business College</span></div>
-            <button ref={closeRef} type="button" className="workspace-close workspace-icon-button" aria-label="Close navigation" onClick={close}><Icon name="close" /></button>
+          {/* From Uiverse.io by JulanDeAlb - https://uiverse.io/JulanDeAlb/tall-swan-6
+              MIT License, Copyright (c) JulanDeAlb (JulanDeAlb) */}
+          <button
+            ref={closeRef}
+            type="button"
+            className="workspace-sidebar-toggle"
+            aria-controls="workspace-sidebar"
+            aria-expanded={mobile ? open : !collapsed}
+            aria-label={mobile || !collapsed ? 'Close navigation' : 'Open navigation'}
+            onClick={mobile ? close : toggle}
+          >
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path className="workspace-sidebar-toggle__line workspace-sidebar-toggle__line--outer" d="M27 10 13 10C10.8 10 9 8.2 9 6 9 3.5 10.8 2 13 2 15.2 2 17 3.8 17 6L17 26C17 28.2 18.8 30 21 30 23.2 30 25 28.2 25 26 25 23.8 23.2 22 21 22L7 22" />
+              <path className="workspace-sidebar-toggle__line" d="M7 16 27 16" />
+            </svg>
+          </button>
           </div>
           <nav className="workspace-nav">
             {groups.map(group => (
@@ -126,13 +136,14 @@ export default function Shell({ title, email, groups, active, notice, onNavigate
             ))}
           </nav>
           <div className="workspace-account" hidden={!email}><span>Signed in as</span><strong>{email}</strong></div>
+
         </aside>
         <div className="workspace-body" inert={mobile && open ? true : undefined}>
           <header className="workspace-topbar">
-            <button ref={toggleRef} type="button" className="workspace-icon-button workspace-toggle" aria-controls="workspace-sidebar" aria-label="Toggle navigation" aria-expanded={mobile ? open : !collapsed} onClick={toggle}>
+            {mobile && <button ref={toggleRef} type="button" className="workspace-icon-button" aria-controls="workspace-sidebar" aria-label="Open navigation" aria-expanded={open} onClick={toggle}>
               <Icon name="panel" />
-            </button>
-            <Link className="workspace-back" to="/dashboard"><Icon name="back" /><span>Back to dashboard</span></Link>
+            </button>}
+            <Link className="workspace-back" to="/dashboard"><Icon name="back" /><span>Back to Communication Centre<small>Leave this dashboard</small></span></Link>
             <div className="workspace-topbar-account">
               <span title="Europe/London — adjusts automatically for British Summer Time">All times: London</span>
               <span>{email}</span>

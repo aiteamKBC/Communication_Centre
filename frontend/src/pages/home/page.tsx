@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { gsap } from 'gsap';
 import TopNav from '../../components/feature/TopNav';
 import Footer from '../../components/feature/Footer';
 import HeroSection, { type LeadershipMessageState, type UrgentNoticeState } from './components/HeroSection';
@@ -294,43 +295,63 @@ export default function Home() {
   }, []);
 
   const showHomeSkeleton = !homeData || eventsLoading;
+  const homeContentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (showHomeSkeleton || !homeContentRef.current) return;
+
+    const media = gsap.matchMedia();
+    media.add('(prefers-reduced-motion: no-preference)', () => {
+      const targets = homeContentRef.current?.querySelectorAll('[data-home-entrance]');
+      if (!targets?.length) return;
+      gsap.from(targets, {
+        opacity: 0,
+        y: 12,
+        duration: 0.45,
+        stagger: 0.07,
+        ease: 'power2.out',
+        clearProps: 'opacity,transform',
+      });
+    });
+    return () => media.revert();
+  }, [showHomeSkeleton]);
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans">
       <TopNav />
 
       <div className="bg-white border-b border-gray-200 px-4 md:px-6 py-3">
-        <div className="max-w-screen-xl mx-auto flex items-center gap-3">
+        <div className="max-w-7xl mx-auto flex items-center gap-3">
           <div className="w-9 h-9 bg-kbc-navy rounded flex items-center justify-center shrink-0">
             <i className="ri-layout-grid-line text-white text-base" />
           </div>
-          <h1 className="text-lg font-bold text-kbc-navy">Communication Centre</h1>
+          <h1 className="text-lg font-semibold text-kbc-navy">Communication Centre</h1>
         </div>
       </div>
 
-      <div className="max-w-screen-xl mx-auto">
+      <div ref={homeContentRef} className="max-w-7xl mx-auto">
         {showHomeSkeleton ? (
           <HomePageSkeleton />
         ) : (
           <>
-            <HeroSection
+            <div data-home-entrance><HeroSection
               initialUrgentNotice={homeData.urgentNotice}
               initialLeadershipMessage={homeData.leadershipMessage}
-            />
-            <QuickActions />
+            /></div>
+            <div data-home-entrance><QuickActions /></div>
 
             <main className="px-4 md:px-6 pb-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-3 flex flex-col gap-4">
+                <div data-home-entrance className="lg:col-span-3 flex flex-col gap-4">
                   <NewsFeed initialItems={homeData.newsItems} />
                   <TodaysSessions initialItems={homeData.trainingItems} />
                 </div>
 
-                <div className="lg:col-span-6 flex flex-col gap-4">
+                <div data-home-entrance className="lg:col-span-6 flex flex-col gap-4">
                   <PrioritySnapshot />
                 </div>
 
-                <div className="lg:col-span-3">
+                <div data-home-entrance className="lg:col-span-3">
                   <EventsWidget />
                 </div>
               </div>
@@ -357,7 +378,7 @@ export default function Home() {
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
                   <i className="ri-calendar-event-line text-white text-2xl" />
-                  <h2 className="text-white font-bold text-2xl tracking-wide">Upcoming Events</h2>
+                  <h2 className="text-white font-semibold text-2xl tracking-wide">Upcoming Events</h2>
                 </div>
                 <button
                   onClick={() => setSplashOpen(false)}
@@ -386,10 +407,10 @@ export default function Home() {
 
                       <div className={`relative z-10 h-full flex flex-col justify-between p-8 ${upcoming.length === 1 ? 'min-h-[420px]' : 'min-h-[300px]'}`}>
                         <div>
-                          <span className="inline-flex items-center gap-1.5 bg-kbc-amber/90 text-kbc-navy text-xs font-bold px-3 py-1 rounded-full uppercase tracking-widest mb-3">
+                          <span className="inline-flex items-center gap-1.5 bg-kbc-amber/90 text-kbc-navy text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-widest mb-3">
                             <i className="ri-calendar-event-line text-xs" /> Upcoming
                           </span>
-                          <h3 className="text-white font-bold text-base leading-snug line-clamp-3 group-hover:text-kbc-amber transition-colors">{event.title}</h3>
+                          <h3 className="text-white font-semibold text-base leading-snug line-clamp-3 group-hover:text-kbc-amber transition-colors">{event.title}</h3>
                           {event.description && (
                             <p className="text-white/60 text-sm mt-2 line-clamp-2 leading-relaxed">{event.description}</p>
                           )}

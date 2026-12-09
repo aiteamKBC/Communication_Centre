@@ -1,0 +1,87 @@
+/* From Uiverse.io by cssbuttons-io - https://uiverse.io/cssbuttons-io/calm-tiger-42
+   MIT License, Copyright (c) cssbuttons-io (cssbuttons.io) */
+
+/* Scope the effect to action buttons, leaving selected tabs and special call controls alone. */
+:is(.kbc-portals .workspace-app .ec, .ec) :is(button.primary:not([role="tab"]):not(.ed-recall):not(.ed-next-call), a.ec-button.primary),
+:is(.administration-page, .administration-dialog) .adm-button-primary {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: color 0.2s ease-in, border-color 0.2s ease-in;
+}
+
+:is(.kbc-portals .workspace-app .ec, .ec) :is(button.primary:not([role="tab"]):not(.ed-recall):not(.ed-next-call), a.ec-button.primary),
+:is(.administration-page, .administration-dialog) .adm-button-primary {
+  --primary-wave-first: rgba(255, 255, 255, 0.14);
+  --primary-wave-base: var(--workspace-purple, var(--purple, #60359a));
+  --primary-wave-middle: #7650a7;
+  --primary-wave-final: #402268;
+}
+
+:is(.administration-page, .administration-dialog) .adm-button-primary {
+  --primary-wave-middle: #40577f;
+  --primary-wave-final: #12203d;
+  --primary-wave-base: var(--adm-navy);
+}
+
+:is(.kbc-portals .workspace-app .ec, .ec) :is(button.primary:not([role="tab"]):not(.ed-recall):not(.ed-next-call), a.ec-button.primary)::before,
+:is(.administration-page, .administration-dialog) .adm-button-primary::before,
+:is(.kbc-portals .workspace-app .ec, .ec) :is(button.primary:not([role="tab"]):not(.ed-recall):not(.ed-next-call), a.ec-button.primary)::after,
+:is(.administration-page, .administration-dialog) .adm-button-primary::after {
+  content: "";
+  position: absolute;
+  display: block;
+  z-index: -1;
+  border-radius: 50%;
+  transition: all 0.5s 0.1s cubic-bezier(0.55, 0, 0.1, 1);
+}
+
+:is(.kbc-portals .workspace-app .ec, .ec) :is(button.primary:not([role="tab"]):not(.ed-recall):not(.ed-next-call), a.ec-button.primary)::before,
+:is(.administration-page, .administration-dialog) .adm-button-primary::before {
+  left: 50%;
+  top: 100%;
+  width: 140%;
+  height: 180%;
+  transform: translateX(-50%) scaleY(1) scaleX(1.25);
+  background-color: var(--primary-wave-first);
+}
+
+:is(.kbc-portals .workspace-app .ec, .ec) :is(button.primary:not([role="tab"]):not(.ed-recall):not(.ed-next-call), a.ec-button.primary)::after,
+:is(.administration-page, .administration-dialog) .adm-button-primary::after {
+  left: 55%;
+  top: 180%;
+  width: 160%;
+  height: 190%;
+  transform: translateX(-50%) scaleY(1) scaleX(1.45);
+  background-color: var(--primary-wave-middle);
+}
+
+:is(.kbc-portals .workspace-app .ec, .ec) :is(button.primary:not([role="tab"]):not(.ed-recall):not(.ed-next-call), a.ec-button.primary):hover:not(:disabled),
+:is(.administration-page, .administration-dialog) .adm-button.adm-button-primary:hover:not(:disabled) {
+  background: var(--primary-wave-base);
+  border-color: var(--primary-wave-final);
+  color: #fff;
+}
+
+:is(.kbc-portals .workspace-app .ec, .ec) :is(button.primary:not([role="tab"]):not(.ed-recall):not(.ed-next-call), a.ec-button.primary):hover:not(:disabled)::before,
+:is(.administration-page, .administration-dialog) .adm-button-primary:hover:not(:disabled)::before {
+  top: -35%;
+  background-color: var(--primary-wave-middle);
+  transform: translateX(-50%) scaleY(1.3) scaleX(0.8);
+}
+
+:is(.kbc-portals .workspace-app .ec, .ec) :is(button.primary:not([role="tab"]):not(.ed-recall):not(.ed-next-call), a.ec-button.primary):hover:not(:disabled)::after,
+:is(.administration-page, .administration-dialog) .adm-button-primary:hover:not(:disabled)::after {
+  top: -45%;
+  background-color: var(--primary-wave-final);
+  transform: translateX(-50%) scaleY(1.3) scaleX(0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.kbc-portals .workspace-app .ec, .ec) :is(button.primary:not([role="tab"]):not(.ed-recall):not(.ed-next-call), a.ec-button.primary),
+  :is(.administration-page, .administration-dialog) .adm-button-primary,
+  :is(.kbc-portals .workspace-app .ec, .ec) :is(button.primary:not([role="tab"]):not(.ed-recall):not(.ed-next-call), a.ec-button.primary)::before,
+  :is(.administration-page, .administration-dialog) .adm-button-primary::before,
+  :is(.kbc-portals .workspace-app .ec, .ec) :is(button.primary:not([role="tab"]):not(.ed-recall):not(.ed-next-call), a.ec-button.primary)::after,
+  :is(.administration-page, .administration-dialog) .adm-button-primary::after { transition: none; }
+}

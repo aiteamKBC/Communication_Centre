@@ -152,7 +152,7 @@ export default function NewsFeed({ initialItems }: { initialItems?: NewsItem[] }
       )}
 
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-        <h2 className="text-sm font-bold text-kbc-navy">Latest News</h2>
+        <h2 className="text-sm font-semibold text-kbc-navy">Latest News</h2>
         <div className="flex items-center gap-1">
           <button
             onClick={goToPreviousSlide}
@@ -261,15 +261,15 @@ export default function NewsFeed({ initialItems }: { initialItems?: NewsItem[] }
                     >
                       <div className="mb-3 flex items-start gap-3">
                         <div className={`mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${avatarBg} shadow-inner`}>
-                          <span className="text-xs font-bold text-white">{initials}</span>
+                          <span className="text-xs font-semibold text-white">{initials}</span>
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="mb-2 flex items-start justify-between gap-2">
-                            <p className="line-clamp-2 flex-1 text-sm font-bold leading-snug text-kbc-navy transition-colors duration-300 group-hover:text-kbc-navy-light">
+                            <p className="line-clamp-2 flex-1 text-sm font-semibold leading-snug text-kbc-navy transition-colors duration-300 group-hover:text-kbc-navy-light">
                               {item.title}
                             </p>
                             {cfg.badge && (
-                              <span className={`shrink-0 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-bold ${cfg.badge}`}>
+                              <span className={`shrink-0 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-semibold ${cfg.badge}`}>
                                 {cfg.label}
                               </span>
                             )}

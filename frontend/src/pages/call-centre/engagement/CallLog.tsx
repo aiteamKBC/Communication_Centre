@@ -1,3 +1,5 @@
+import RecordingPlayer from './RecordingPlayer';
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useState } from 'react';
 import { useCallCentre } from '../api';
 import type { CallRating } from '../api';
@@ -168,7 +170,7 @@ function CallRow({ call, manager, onOpen, onReview }: {
         </button>
         <div className="cl-player">
           {recordings.length
-            ? <audio controls preload="none" src={`/api/zoom/recordings/${recordings[0].id}/audio/`} aria-label={`Recording of the call to ${who}`} />
+            ? <RecordingPlayer src={`/api/zoom/recordings/${recordings[0].id}/audio/`} label={`Recording of the call to ${who}`} />
             : <small>{call.zoom.state === 'answered' || call.zoom.voicemail ? 'No recording yet' : 'No recording'}</small>}
         </div>
       </div>
@@ -194,7 +196,7 @@ function CallRow({ call, manager, onOpen, onReview }: {
           {recordings.slice(1).map((item, index) => (
             <div key={item.id} className="cl-player cl-more">
               <small>Recording {index + 2}</small>
-              <audio controls preload="none" src={`/api/zoom/recordings/${item.id}/audio/`} aria-label={`Recording ${index + 2} of the call to ${who}`} />
+              <RecordingPlayer src={`/api/zoom/recordings/${item.id}/audio/`} label={`Recording ${index + 2} of the call to ${who}`} />
             </div>
           ))}
           {recordings.map((item, index) => (
@@ -252,7 +254,7 @@ export default function CallLog({ agentId, manager = false, revision, onOpen }: 
           </div>
         </div>
         {error && <div role="alert"><p>{error}</p><button type="button" onClick={refresh}>Retry</button></div>}
-        {loading && !data && <p role="status">Loading calls…</p>}
+        {loading && !data && <p role="status"><LoadingBars inline /></p>}
         {summary && (
           <div className="ed-log-totals">
             <article><span>Calls</span><strong>{summary.calls}</strong><small>{summary.answered} answered</small></article>

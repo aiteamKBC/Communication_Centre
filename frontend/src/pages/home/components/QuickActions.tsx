@@ -48,7 +48,7 @@ export default function QuickActions() {
     <section className="w-full px-4 md:px-6 pb-4">
       <div className="bg-white border border-gray-200 rounded-lg px-5 py-4">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-bold text-kbc-navy">Quick Links</h2>
+          <h2 className="text-sm font-semibold text-kbc-navy">Quick Links</h2>
         </div>
         <div className="flex flex-wrap gap-2">
           {actions.map((action) => (

@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -224,13 +225,13 @@ function LowList({ reviews, onOpen, limit }: { reviews: Review[]; onOpen: (id: n
   const lowest = reviews.filter(r => r.score <= 3).sort((a, b) => a.score - b.score || Date.parse(b.completed_at) - Date.parse(a.completed_at));
   if (!lowest.length) return <p className="sat-empty">No review scored 3 or lower in this period.</p>;
   return (
-    <ul className="sat-list">
+    <ul className="sat-list sat-low-list">
       {lowest.slice(0, limit).map(r => (
         <li key={r.id}>
           <button type="button" onClick={() => onOpen(r.id)}>
             <Score score={r.score} />
             <span className="sat-list-text"><strong>{r.learner_name}</strong><small>{r.issue_raised ? r.issue : r.feedback}</small></span>
-            <time>{day(r.completed_at)}</time>
+            <time dateTime={r.completed_at}>{day(r.completed_at)}</time>
           </button>
         </li>
       ))}
@@ -247,7 +248,7 @@ function Overview({ data, period, onTab, onOpen, onFilter }: {
   const shown = data.reviews.filter(r => inPeriod(r, data, period));
   const current = c.done_this_quarter + c.closed_this_quarter + c.remaining;
   return (
-    <div className="sat-grid">
+    <div className="sat-grid sat-overview">
       <section className="sat-hero sat-span-2" aria-label="Average rating">
         <div className="sat-hero-number">
           <strong>{fixed(f.average)}</strong><span>out of 5</span>
@@ -600,7 +601,7 @@ function Analysis({ data, reviews, csrf, onAsked, onOpen, onLens }: {
         <>
           <section className="sat-verdict sat-span-3" aria-label="Verdict">
             <h2>{insight.headline}</h2>
-            <p>{insight.verdict}</p>
+            <p>Based on {plural(insight.review_count, 'review')} across all time. See the findings and recommended actions below.</p>
           </section>
           <Findings title="Most common issues" tone="issue" items={insight.common_issues} empty="No common issue stands out." pick={{ kind: 'concerns' }} onLens={onLens} />
           <Findings title="Biggest pros" tone="pro" items={insight.strengths} empty="No strength stands out." pick={{ kind: 'praise' }} onLens={onLens} />
@@ -945,7 +946,7 @@ export default function Satisfaction({ csrf, onOpenCase }: { csrf: string; onOpe
         </nav>
       </div>
       {error && <p className="ec-alert" role="alert">{data ? `Could not refresh: ${error} Showing the last loaded figures.` : error}</p>}
-      {!data ? <p className="sat-empty" role="status">{loading ? 'Loading the satisfaction reviews…' : ''}</p> : (
+      {!data ? <p className="sat-empty" role="status">{loading ? <LoadingBars inline /> : ''}</p> : (
         <div className={`sat-body${loading ? ' sat-stale' : ''}`} role="tabpanel">
           {tab === 'overview' && <Overview data={data} period={period} onTab={key => go({ tab: key })} onOpen={setOpenId} onFilter={filterReviews} />}
           {tab === 'ai' && <Analysis data={data} reviews={periodReviews} csrf={csrf} onAsked={refresh} onOpen={setOpenId} onLens={setLens} />}

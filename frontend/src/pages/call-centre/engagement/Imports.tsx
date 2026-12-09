@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Overview } from '../api';
 import { csvText, downloadBlob, issueLabel } from './model';
+import ExportButton from './ExportButton';
 
 /** Import & export. Exports are built from the current register; CSV import is not connected yet. */
 export default function Imports({ overview, onAllocate }: { overview: Overview; onAllocate: () => void }) {
@@ -40,9 +41,9 @@ export default function Imports({ overview, onAllocate }: { overview: Overview; 
       <div className="ec-split">
         <section className="ec-card">
           <h2>1. Download</h2>
-          <div className="ec-buttons">
-            <button type="button" onClick={() => exportCsv('learners')}>Learners & contacts</button>
-            <button type="button" onClick={() => exportCsv('cases')}>Case register</button>
+          <div className="ec-buttons engagement-export-actions">
+            <ExportButton onClick={() => exportCsv('learners')} label="Learners & contacts" />
+            <ExportButton onClick={() => exportCsv('cases')} label="Case register" />
             <button type="button" disabled>Uploaded records</button>
           </div>
           <hr />

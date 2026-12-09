@@ -1,3 +1,4 @@
+import LoadingBars from '../../components/feature/LoadingBars';
 import { lazy, Suspense, useCallback, useState, useRef, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, CalendarDays, CalendarRange, Clock3, ContactRound, GraduationCap, Layers3, Table2, Undo2, UserRound, Users } from 'lucide-react';
@@ -2481,7 +2482,7 @@ function ModuleOverviewStudentsTab({
 
       {isLoading && (
         <div className="mt-4 rounded-lg border border-slate-200 bg-white px-4 py-8 text-center text-sm font-semibold text-slate-500">
-          Loading learner mapping...
+          <LoadingBars inline />
         </div>
       )}
       {!isLoading && error && (
@@ -6887,7 +6888,7 @@ export default function ApprenticeshipTimeline() {
 
       {/* ── PAGE HEADER ─────────────────────────────────────────────────── */}
       <div className="tp-page-header bg-white border-b border-gray-200">
-        <div className="max-w-screen-2xl mx-auto px-3 sm:px-4 md:px-6 py-3 sm:py-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-3 sm:py-4">
           {/* Breadcrumb */}
           <div className="tp-breadcrumb flex items-center gap-1.5 mb-3 text-xs text-gray-400">
             <Link to="/" className="hover:text-kbc-navy transition-colors cursor-pointer">Home</Link>
@@ -7082,7 +7083,7 @@ export default function ApprenticeshipTimeline() {
                   <span className="tp-section-icon"><CalendarDays size={19} aria-hidden="true" /></span>
                   <div><p className="tp-eyebrow">Daily overview</p><h2 className="text-sm font-bold text-kbc-navy">Today's Sessions</h2></div>
                 </div>
-                <span className="tp-count-badge">{isInitialProgrammesLoading ? 'Loading…' : `${todaySessions.length} scheduled`}</span>
+                <span className="tp-count-badge">{isInitialProgrammesLoading ? <LoadingBars inline /> : `${todaySessions.length} scheduled`}</span>
               </div>
               {isInitialProgrammesLoading ? (
                 <div className="mt-3 space-y-3 animate-pulse">
@@ -7123,7 +7124,7 @@ export default function ApprenticeshipTimeline() {
         </div>
       </div>
 
-      <main className="tp-workspace max-w-screen-2xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-5 space-y-4">
+      <main className="tp-workspace max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-5 space-y-4">
         {(trainingPlanServerUnavailable || trainingPlanServerRecovered) && (
           <div className={`rounded-lg border px-4 py-3 text-sm ${trainingPlanServerUnavailable ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -7891,7 +7892,7 @@ export default function ApprenticeshipTimeline() {
         </div>
       )}
 
-      <Suspense fallback={<div role="status" className="fixed bottom-4 right-4 z-[60] rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-kbc-navy shadow-lg">Loading…</div>}>
+      <Suspense fallback={<div role="status" className="fixed bottom-4 right-4 z-[60] rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-kbc-navy shadow-lg"><LoadingBars inline /></div>}>
       {modal.open && (modal.mode === 'add' ? canAddTrainingPlan : canEditTrainingPlan) && (
         <CohortModal
           canAddBlocks={canAddTrainingPlan}

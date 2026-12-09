@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useCallCentre } from '../api';
@@ -39,7 +40,7 @@ export function Scorecard({ manager, revision, agentId }: { manager: boolean; re
   const { data, error, loading, refresh } = useCallCentre<Week>(`scorecard/?week=${week}`);
   useEffect(() => { refresh(); }, [revision, refresh]);
   return (
-    <section className="ec-card" aria-label="Weekly scorecard">
+    <section className="ec-card ec-scorecard" aria-label="Weekly scorecard">
       <div className="ec-head">
         <div>
           <h2>{agentId !== undefined ? 'Week by week' : manager ? 'Weekly scorecards' : 'My scorecard'}</h2>
@@ -52,7 +53,7 @@ export function Scorecard({ manager, revision, agentId }: { manager: boolean; re
         </div>
       </div>
       {error && <p className="ec-alert" role="alert">{error}</p>}
-      {loading && !data && <p role="status">Loading the scorecards…</p>}
+      {loading && !data && <p role="status"><LoadingBars inline /></p>}
       {data && (
         <div className="ec-table-wrap">
           <table>

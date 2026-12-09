@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -84,7 +85,7 @@ export default function PrioritySnapshot() {
   return (
     <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-        <h3 className="text-sm font-bold text-kbc-navy">Policies</h3>
+        <h3 className="text-sm font-semibold text-kbc-navy">Policies</h3>
         <Link to="/documents" className="text-xs text-kbc-navy hover:underline cursor-pointer whitespace-nowrap">
           Full view &rsaquo;
         </Link>
@@ -97,13 +98,13 @@ export default function PrioritySnapshot() {
               <i className="ri-file-list-3-line text-sm" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-kbc-navy">All Documents</p>
+              <p className="truncate text-sm font-semibold text-kbc-navy">All Documents</p>
               <p className="text-xs text-gray-400">
-                {loading && !hasCachedCategories ? 'Loading policies...' : `${totalPolicies} documents`}
+                {loading && !hasCachedCategories ? <LoadingBars inline /> : `${totalPolicies} documents`}
               </p>
             </div>
           </div>
-          <span className="ml-3 shrink-0 rounded-full bg-white px-2 py-1 text-xs font-bold text-kbc-navy ring-1 ring-slate-200">
+          <span className="ml-3 shrink-0 rounded-full bg-white px-2 py-1 text-xs font-semibold text-kbc-navy ring-1 ring-slate-200">
             {loading && !hasCachedCategories ? '...' : totalPolicies}
           </span>
         </Link>
@@ -130,7 +131,7 @@ export default function PrioritySnapshot() {
                   <span className={`h-2 w-2 shrink-0 rounded-full ${categoryDots[index % categoryDots.length]}`} />
                   <span className="truncate text-[11px] font-semibold text-gray-700">{category.name}</span>
                 </span>
-                <span className="shrink-0 rounded-full bg-slate-50 px-1.5 py-0.5 text-[11px] font-extrabold text-kbc-navy">
+                <span className="shrink-0 rounded-full bg-slate-50 px-1.5 py-0.5 text-[11px] font-semibold text-kbc-navy">
                   {category.count}
                 </span>
               </Link>

@@ -1,0 +1,19 @@
+/* Shared type scale for the staff workspace. Font icons keep their own family. */
+.kbc-portals,
+.kbc-portals .workspace-app {
+  --sans: 'Inter', system-ui, sans-serif;
+  --serif: 'Inter', system-ui, sans-serif;
+  --dd-serif: 'Inter', system-ui, sans-serif;
+  --portal-font-body: 'Inter', system-ui, sans-serif;
+  --portal-font-display: 'Inter', system-ui, sans-serif;
+  font-family: var(--sans);
+}
+
+.kbc-portals .workspace-app :is(h1, h2, h3) {
+  font-weight: 600 !important;
+  letter-spacing: -0.015em;
+}
+
+.kbc-portals .workspace-brand-text strong {
+  font-weight: 600;
+}

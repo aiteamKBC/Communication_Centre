@@ -1,0 +1,183 @@
+/* Engagement Centre presentation tokens and shared surfaces. */
+.engagement-portal {
+  --ec-ink: #292438;
+  --ec-muted: #615b70;
+  --ec-border: #e4dfeb;
+  --ec-surface: #fff;
+  --ec-subtle: #f7f5f9;
+  --ec-brand: #60408d;
+  --ec-brand-soft: #f0eaf7;
+  --ec-radius: 12px;
+}
+
+.engagement-portal .workspace-sidebar {
+  background: #261a36;
+  border-color: #3d2c50;
+  box-shadow: 0 8px 24px rgba(32, 21, 46, .12);
+}
+.engagement-portal .workspace-brand { border-bottom-color: #493b57; }
+.engagement-portal .workspace-brand-text strong { letter-spacing: -.02em; }
+.engagement-portal .workspace-nav-heading { color: #c3b5d0; letter-spacing: .09em; }
+.engagement-portal .workspace-nav-item {
+  position: relative;
+  border-radius: 8px;
+  transition: background-color .2s ease, color .2s ease, transform .2s ease;
+}
+.engagement-portal .workspace-nav-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 25%;
+  width: 3px;
+  height: 50%;
+  border-radius: 3px;
+  background: #d6b8fb;
+  transform: scaleY(0);
+  transition: transform .2s ease;
+}
+.engagement-portal .workspace-nav-item[aria-current='page'] { background: #51366f; color: #fff; }
+.engagement-portal .workspace-nav-item[aria-current='page']::before { transform: scaleY(1); }
+.engagement-portal .workspace-nav-item:hover { background-color: #443255; color: #fff; }
+.engagement-portal .workspace-nav-item:active { transform: scale(.985); }
+.engagement-portal .workspace-topbar { border: 1px solid var(--ec-border); box-shadow: 0 2px 12px rgba(35, 24, 49, .04); }
+
+.engagement-portal #engagement-centre { --dd-ink: var(--ec-ink); --dd-muted: var(--ec-muted); --dd-line: var(--ec-border); --dd-purple: var(--ec-brand); }
+.engagement-portal #engagement-centre > .ec-head { padding: 1.25rem 1.4rem; border: 1px solid #ded5e9; border-radius: var(--ec-radius); background: #f2edf7; }
+.engagement-portal #engagement-centre > .ec-head h1 { color: var(--ec-ink); font-family: var(--portal-font-body); font-size: clamp(1.55rem, 2vw, 1.85rem); line-height: 1.2; letter-spacing: -.035em; }
+.engagement-portal .workspace-app #engagement-centre.ed > .ec-head h1 { color: var(--ec-ink); font-family: var(--portal-font-body); font-size: clamp(1.55rem, 2vw, 1.85rem); letter-spacing: -.035em; }
+.engagement-portal #engagement-centre .ec-muted { color: var(--ec-muted); }
+.engagement-portal #engagement-centre :is(.ec-card, .dd-panel, .rm-controls) {
+  border-color: var(--ec-border);
+  border-radius: var(--ec-radius);
+  box-shadow: 0 2px 10px rgba(35, 24, 49, .035);
+}
+.engagement-portal #engagement-centre .ec-card { padding: 1.2rem 1.3rem; }
+.engagement-portal #engagement-centre .ec-card h2 { color: var(--ec-ink); font-size: 1.15rem; letter-spacing: -.025em; }
+.engagement-portal #engagement-centre :is(.ec-table-wrap, .dd-panel.dd-flush) { border-radius: 9px; }
+.engagement-portal #engagement-centre :is(.ec-card, .dd-panel, .rm-controls) table { border-collapse: collapse; }
+.engagement-portal #engagement-centre :is(.ec-card, .dd-panel, .rm-controls) th {
+  background: #f8f7fa;
+  color: #5b5466;
+  font-size: .73rem;
+  letter-spacing: .025em;
+}
+.engagement-portal #engagement-centre :is(.ec-card, .dd-panel, .rm-controls) td { border-color: #eeeaf1; }
+.engagement-portal #engagement-centre :is(.ec-card, .dd-panel, .rm-controls) tbody tr { transition: background-color .16s ease; }
+.engagement-portal #engagement-centre :is(.ec-card, .dd-panel, .rm-controls) tbody tr:hover { background-color: #faf8fc; }
+
+.engagement-portal .workspace-app #engagement-centre :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  border-color: #dcd5e3;
+  border-radius: 8px;
+}
+.engagement-portal .workspace-app #engagement-centre :is(button, a.ec-button) { transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease; }
+.engagement-portal .workspace-app #engagement-centre :is(button, a.ec-button):active:not(:disabled) { transform: scale(.98); }
+.engagement-portal .workspace-app #engagement-centre :is(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid #7955a4; outline-offset: 3px; }
+.engagement-portal #engagement-centre :is(.ec-tabs, .ed-tabs) { gap: .4rem; }
+.engagement-portal #engagement-centre :is(.ec-tabs, .ed-tabs) button { border-radius: 8px; }
+.engagement-portal #engagement-centre :is(.ec-tag, .sat-badge) { border-radius: 999px; }
+
+/* The coaches and meetings views have dedicated layouts; align their surfaces with the shared system. */
+.engagement-portal .coaches-intro { background: #442f55; border: 1px solid #442f55; border-radius: var(--ec-radius); color: #fff; }
+.engagement-portal .coaches-intro .coaches-kicker { color: #e4d9eb; }
+.engagement-portal .coaches-intro h1, .engagement-portal .coaches-intro h2 { color: #fff; font-family: var(--portal-font-body); letter-spacing: -.035em; }
+.engagement-portal .coaches-intro p, .engagement-portal #engagement-centre .coaches-intro .ec-muted { color: #eee7f4; }
+/* Shared page headers use a light surface, unlike the coaches banner. */
+.engagement-portal #engagement-centre > .ec-head.coaches-intro .coaches-kicker { color: #60408d; }
+.engagement-portal #engagement-centre > .ec-head.coaches-intro .ec-muted { color: #51465f; }
+.engagement-portal .workspace-app .ec .coaches-intro-actions button.primary { background: #60408d; border-color: #60408d; color: #fff; }
+.engagement-portal .workspace-app .ec .coaches-intro-actions button:not(.primary) { background: #fff; border-color: #d7cce2; color: #513672; }
+.engagement-portal .coaches-summary > div, .engagement-portal .coaches-summary > div.amber, .engagement-portal .coaches-summary > div.rose { background: #fff; border-color: var(--ec-border); box-shadow: none; }
+.engagement-portal .coaches-directory-heading h2 { font-family: var(--portal-font-body); font-size: 1.2rem; }
+.engagement-portal .rm-controls { padding: 1.2rem; }
+.engagement-portal .rm-overview { padding-bottom: .9rem; }
+
+.engagement-portal dialog[open] { animation: ec-dialog-in .2s ease-out both; }
+.engagement-portal dialog[open]::backdrop { background: rgba(24, 17, 33, .48); }
+@keyframes ec-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 700px) {
+  .engagement-portal #engagement-centre .ec-card { padding: 1rem; }
+  .engagement-portal #engagement-centre > .ec-head { gap: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .engagement-portal .workspace-sidebar, .engagement-portal .workspace-nav-item, .engagement-portal .workspace-nav-item::before,
+  .engagement-portal #engagement-centre :is(button, a.ec-button, tbody tr), .engagement-portal dialog[open] { animation: none !important; transition: none !important; }
+  .engagement-portal .workspace-nav-item:active, .engagement-portal .workspace-app #engagement-centre :is(button, a.ec-button):active { transform: none; }
+}
+
+/* Page-level layouts: reporting, operational work and setup each have a clear hierarchy. */
+.engagement-portal .sat { --sat-ink: #282339; --sat-muted: #5d576b; --sat-line: #e4dfea; --sat-soft: #f2edf8; --sat-purple: #60408d; }
+.engagement-portal .sat .sat-bar { padding: .85rem 1rem 0; margin-bottom: 1rem; border: 1px solid #e4dfea; border-radius: 12px; background: #fff; backdrop-filter: none; }
+.engagement-portal .sat .sat-periods { background: #f0edf4; }
+.engagement-portal .workspace-app .ec .sat .sat-tabs button { padding-inline: 1rem; font-size: .86rem; }
+.engagement-portal .workspace-app .ec .sat .sat-tabs button[aria-selected='true'] { color: #553479; border-bottom-color: #69479a; }
+.engagement-portal .sat .sat-hero { position: relative; overflow: hidden; padding: 1.45rem 1.55rem; border-color: #ddd2e9; background: #f4eff9; }
+.engagement-portal .sat .sat-hero::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: #7650a3; }
+.engagement-portal .sat .sat-hero-number strong { color: #543279; font-size: clamp(3rem, 5vw, 4rem); letter-spacing: -.055em; }
+.engagement-portal .sat .sat-headline { background: #fff; border-left-color: #7451a1; }
+.engagement-portal .sat :is(.sat-panel, .sat-tile) { border-color: #e4dfea; border-radius: 10px; box-shadow: 0 2px 10px rgba(38, 24, 53, .035); }
+.engagement-portal .workspace-app .ec .sat button.sat-tile { border-radius: 10px; transition: border-color .2s ease, transform .2s ease, background-color .2s ease; }
+.engagement-portal .workspace-app .ec .sat button.sat-tile:hover { border-color: #aa91c5; background: #fcfafe; transform: translateY(-2px); }
+.engagement-portal .sat .sat-tile strong { margin: .3rem 0; font-size: 1.8rem; letter-spacing: -.04em; }
+.engagement-portal .sat .sat-panel { padding: 1.2rem; }
+.engagement-portal .sat .sat-panel > header { padding-bottom: .7rem; border-bottom: 1px solid #f0edf3; }
+.engagement-portal .sat .sat-ranked-track i, .engagement-portal .sat .sat-segmented-bar span { transition: flex-grow .5s ease, width .5s ease; }
+
+.engagement-portal .ed .dk { gap: 1.25rem; }
+.engagement-portal .ed .dk-section { gap: .7rem; }
+.engagement-portal .workspace-app .ed .dk-section-head h2 { font-family: var(--portal-font-body); font-size: 1.2rem; letter-spacing: -.025em; }
+.engagement-portal .ed .dk-section-head { padding-bottom: .6rem; border-bottom: 1px solid #e5dfeb; }
+.engagement-portal .ed .dk-tiles { gap: .65rem; }
+.engagement-portal .workspace-app .ec .ed button.dk-tile { min-height: 108px; padding: 1rem; border-color: #e3ddea; border-radius: 10px; box-shadow: 0 2px 8px rgba(38, 24, 53, .035); }
+.engagement-portal .workspace-app .ec .ed button.dk-tile:hover { border-color: #a68bbf; background: #faf7fd; box-shadow: 0 5px 14px rgba(38, 24, 53, .07); }
+.engagement-portal .ed .dk-tile b { font-family: var(--portal-font-body); font-weight: 700; letter-spacing: -.04em; }
+.engagement-portal .ed .dk-rang-card { border-radius: 10px; box-shadow: 0 2px 8px rgba(38, 24, 53, .035); }
+.engagement-portal .ed .ed-next { border-radius: 12px; }
+.engagement-portal .workspace-app .ec .ed .dk-tabs { gap: .35rem; padding: .35rem; border: 1px solid #e5dfeb; border-radius: 10px; background: #fff; }
+.engagement-portal .workspace-app .ec .ed .dk-tabs button { margin: 0; border: 0; border-radius: 7px; padding: .55rem .8rem; }
+.engagement-portal .workspace-app .ec .ed .dk-tabs button[aria-selected='true'] { background: #eee7f6; color: #513075; }
+
+.engagement-portal .rm-controls { background: #fff; }
+.engagement-portal .rm-overview { margin: -1.2rem -1.2rem 0; padding: 1.15rem 1.2rem; border-radius: 12px 12px 0 0; background: #f5f1f9; }
+.engagement-portal .rm-overview h2 { color: #30263d; font-size: 1.35rem; letter-spacing: -.03em; }
+.engagement-portal .rm-toolbar { padding: 1rem 0; }
+.engagement-portal .rm-filter-heading { padding-top: .25rem; }
+.engagement-portal .rm-meetings-table th { padding-block: .8rem; }
+.engagement-portal .rm-meetings-table td { padding-block: .85rem; }
+
+.engagement-portal .email-log .ed-email-tools { background: #f6f3f9; border-color: #e6deed; }
+.engagement-portal .email-log .ed-log-totals { gap: .65rem; }
+.engagement-portal .email-log .ed-log-totals article { background: #f9f7fb; border-color: #e6dfec; }
+.engagement-portal .email-log .ed-log-totals strong { font-size: 1.7rem; letter-spacing: -.04em; }
+.engagement-portal .email-log__activity-heading { background: #fff; }
+.engagement-portal .ec-settings { gap: 1rem; }
+.engagement-portal .ec-settings > .ec-card { border-radius: 12px; }
+.engagement-portal .ec-settings > .ec-card > h2 { padding-bottom: .7rem; border-bottom: 1px solid #eeeaf1; }
+.engagement-portal .ec-settings fieldset { border-color: #e5dfeb; border-radius: 9px; }
+.engagement-portal .ec-settings .ec-choice { accent-color: #60408d; }
+
+@media (min-width: 900px) {
+  .engagement-portal .ec-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .engagement-portal .ec-settings > .ec-alert { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .engagement-portal .sat .sat-bar { padding-inline: .65rem; }
+  .engagement-portal .sat .sat-hero { padding: 1.1rem 1.2rem; }
+  .engagement-portal .rm-overview { margin: -1rem -1rem 0; padding: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .engagement-portal .sat :is(.sat-tile, .sat-ranked-track i, .sat-segmented-bar span),
+  .engagement-portal .ed .dk-tile { transition: none !important; }
+  .engagement-portal .workspace-app .ec .sat button.sat-tile:hover { transform: none; }
+}
+html[data-theme='dark'] .engagement-portal .sat .sat-bar { background: #261d30; border-color: #50415f; }
+html[data-theme='dark'] .engagement-portal .sat .sat-periods { background: #352840; }
+html[data-theme='dark'] .engagement-portal .sat .sat-hero { background: #382646; border-color: #50415f; }
+html[data-theme='dark'] .engagement-portal .sat .sat-hero-number strong { color: #d4b6f4; }
+html[data-theme='dark'] .engagement-portal .sat .sat-headline { background: #302438; }
+html[data-theme='dark'] .engagement-portal .sat :is(.sat-panel, .sat-tile) { border-color: #50415f; }
+html[data-theme='dark'] .engagement-portal .workspace-app .ec .sat .sat-tabs button[aria-selected='true'] { color: #d4b6f4; }
+html[data-theme='dark'] .engagement-portal .rm-overview { background: #352840; }
+html[data-theme='dark'] .engagement-portal .rm-overview h2 { color: #f0eaf5; }
+html[data-theme='dark'] .engagement-portal .email-log .ed-email-tools,
+html[data-theme='dark'] .engagement-portal .email-log .ed-log-totals article,
+html[data-theme='dark'] .engagement-portal .email-log__activity-heading { background: #252032; border-color: #50415f; }

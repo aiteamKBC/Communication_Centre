@@ -24,7 +24,7 @@ export default function UpcomingEventsSection() {
     <section className="mt-10">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-base font-bold text-kbc-navy">Upcoming Events</h2>
+          <h2 className="text-base font-semibold text-kbc-navy">Upcoming Events</h2>
           <p className="text-gray-400 text-xs mt-0.5">Key dates, training sessions, and deadlines coming up soon</p>
         </div>
         <Link
@@ -43,7 +43,7 @@ export default function UpcomingEventsSection() {
           >
             {/* Date block */}
             <div className="flex flex-col items-center justify-center w-14 h-14 bg-kbc-navy rounded-xl shrink-0">
-              <span className="text-kbc-amber text-lg font-extrabold leading-none">{event.day}</span>
+              <span className="text-kbc-amber text-lg font-semibold leading-none">{event.day}</span>
               <span className="text-white/70 text-xs font-semibold">{event.month}</span>
             </div>
 
@@ -54,7 +54,7 @@ export default function UpcomingEventsSection() {
                   {event.type.replace('-', ' ')}
                 </span>
               </div>
-              <h3 className="text-xs font-bold text-kbc-navy leading-snug mb-1 group-hover:text-kbc-navy-light">
+              <h3 className="text-xs font-semibold text-kbc-navy leading-snug mb-1 group-hover:text-kbc-navy-light">
                 {event.title}
               </h3>
               {event.time && (

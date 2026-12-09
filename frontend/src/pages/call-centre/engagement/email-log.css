@@ -1,0 +1,42 @@
+.kbc-portals .workspace-app .email-log { padding: clamp(1.1rem, 2.5vw, 2rem); }
+.email-log .ec-head { margin-bottom: 1.5rem; }
+.email-log .ec-head > div { max-width: 64rem; }
+.email-log .email-log__eyebrow { display: block; margin-bottom: .35rem; color: #7654a0; font-size: .72rem; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
+.kbc-portals .workspace-app .email-log h2 { margin: 0 0 .45rem; font-size: clamp(1.8rem, 3vw, 2.3rem); line-height: 1.15; }
+.email-log .ec-head p { margin: .35rem 0 0; line-height: 1.55; }
+.email-log .ed-email-tools { display: flex; align-items: end; gap: .75rem; padding: 1rem; margin-bottom: 1.25rem; background: #f7f5fa; border: 1px solid #e9e3ef; border-radius: 12px; }
+.email-log .ed-email-tools label { display: grid; gap: .3rem; color: #51465f; font-size: .78rem; font-weight: 700; }
+.ec .email-log .ed-email-tools select, .ec .email-log .ed-email-tools input { background: #fff; min-width: 0; }
+.ec .email-log .ed-email-tools input { flex: 1 1 16rem; width: auto; }
+.email-log .ed-email-tools button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; white-space: nowrap; }
+.kbc-portals .workspace-app .ec .email-log .email-log__search { background: var(--workspace-purple); color: #fff; border-color: var(--workspace-purple); }
+.email-log .ed-log-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin-bottom: 1.5rem; }
+.email-log .ed-log-totals article { position: relative; min-width: 0; padding: 1rem; border: 1px solid #e8e3ed; border-radius: 12px; background: #fff; }
+.email-log .ed-log-totals article > span:not(.email-log__metric-icon), .email-log .ed-log-totals small { display: block; color: #6b6175; font-size: .8rem; }
+.email-log .ed-log-totals strong { display: block; margin: .5rem 0 .25rem; color: #292039; font-size: 1.8rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.email-log .ed-log-totals small { line-height: 1.4; }
+.email-log .email-log__metric-icon { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: .8rem; color: #694397; background: #f1ebf8; border-radius: 10px; }
+.email-log .email-log__metric-icon--sent { color: #28745a; background: #e7f5ee; }
+.email-log .email-log__metric-icon--attention { color: #a35b32; background: #fff0e6; }
+.email-log .email-log__metric-icon--pending { color: #526e9d; background: #edf2fb; }
+.email-log__activity { border: 1px solid #e8e3ed; border-radius: 12px; overflow: hidden; }
+.email-log__activity-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.2rem; }
+.kbc-portals .workspace-app .email-log .email-log__activity-heading h3 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.email-log__activity-heading p { margin: .15rem 0 0; color: #6b6175; font-size: .8rem; }
+.email-log__activity-heading > span { color: #6b6175; font-size: .8rem; white-space: nowrap; }
+.email-log .ec-table-wrap { border-top: 1px solid #e8e3ed; }
+.email-log table { min-width: 900px; }
+.email-log thead { background: #f8f6fa; }
+.email-log th, .email-log td { padding: .9rem 1rem; }
+.email-log td small { margin-top: .25rem; }
+#root .email-log td:not(:has(*)) { max-width: 22rem; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+.email-log td:nth-child(3), .email-log td:nth-child(4) { overflow-wrap: anywhere; }
+.email-log .ec-buttons { gap: .4rem; flex-wrap: nowrap; }
+.email-log .ec-buttons button { white-space: nowrap; }
+#root .email-log td.email-log__empty { max-width: none; padding: 2.5rem 1rem; text-align: center; color: #6b6175; }
+@media (max-width: 900px) { .email-log .ed-log-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .email-log .ed-email-tools label { flex: 1 1 40%; } .email-log .ed-email-tools label select { width: 100%; } .ec .email-log .ed-email-tools input { flex-basis: 100%; } .email-log .ed-log-totals { gap: .5rem; } .email-log .ed-log-totals article { padding: .8rem; } }
+html[data-theme='dark'] .email-log .ed-email-tools, html[data-theme='dark'] .email-log thead { background: #252032; border-color: #484054; }
+html[data-theme='dark'] .email-log .ed-log-totals article, html[data-theme='dark'] .email-log__activity { background: #1e293b; border-color: #484054; }
+html[data-theme='dark'] .email-log .ed-log-totals strong { color: #f1edf5; }
+html[data-theme='dark'] .email-log .ed-log-totals article > span:not(.email-log__metric-icon), html[data-theme='dark'] .email-log .ed-log-totals small, html[data-theme='dark'] .email-log__activity-heading p, html[data-theme='dark'] .email-log__activity-heading > span, html[data-theme='dark'] .email-log .ed-email-tools label { color: #c3b9cc; }

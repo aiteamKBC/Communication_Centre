@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, post } from '../api';
 import { eventDay } from './events';
@@ -190,7 +191,7 @@ export default function EventAllocation({ csrf, onWorkspace }: { csrf: string; o
 
   const heading = <h2>Event allocation</h2>;
   if (loadError) return <section className="ec-card">{heading}<p className="ec-alert" role="alert">{loadError}</p><button type="button" onClick={() => void load()}>Try again</button></section>;
-  if (!data) return <section className="ec-card"><p>Loading event allocation…</p></section>;
+  if (!data) return <section className="ec-card"><p><LoadingBars inline /></p></section>;
   if (!data.enabled) return <section className="ec-card">{heading}<p className="ec-muted">The Events hub is not connected. Set EVENTS_API_URL and EVENTS_INTEGRATION_KEY on this server.</p></section>;
   if (!board) return <section className="ec-card">{heading}<p className="ec-alert" role="alert">{data.error || 'The Events hub did not answer.'}</p><button type="button" onClick={() => void load()}>Try again</button></section>;
 

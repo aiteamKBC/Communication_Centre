@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import DateInput from '../../../components/feature/DateInput';
 
 function displayDate(value: string) {
   const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -24,7 +24,6 @@ export default function FilterDateInput({ label, value, onChange, invalid }: {
 }) {
   const [draft, setDraft] = useState(() => displayDate(value));
   const [blurred, setBlurred] = useState(false);
-  const calendarRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
   const invalidDraft = blurred && Boolean(draft && !parseDate(draft));
 
@@ -47,23 +46,12 @@ export default function FilterDateInput({ label, value, onChange, invalid }: {
         }}
         onBlur={() => setBlurred(true)}
         className="block h-8 w-full min-w-0 rounded-md border border-slate-200 bg-white pl-2 pr-9 text-left text-xs tabular-nums text-slate-700" />
-      <input ref={calendarRef} type="date" value={value} tabIndex={-1} aria-hidden="true"
+      <DateInput calendarOnly calendarLabel={`Open ${label} calendar`} value={value} tabIndex={-1} aria-hidden="true"
         onChange={event => {
           setDraft(displayDate(event.target.value));
           setBlurred(false);
           onChange(event.target.value);
-        }}
-        className="pointer-events-none absolute right-0 top-0 h-8 w-8 opacity-0" />
-      <button type="button" aria-label={`Open ${label} calendar`}
-        onClick={event => {
-          event.preventDefault();
-          const input = calendarRef.current;
-          if (input?.showPicker) input.showPicker();
-          else input?.click();
-        }}
-        className="absolute inset-y-0 right-0 flex w-8 items-center justify-center rounded-r-md text-slate-500 hover:bg-slate-100">
-        <CalendarDays size={14} aria-hidden="true" />
-      </button>
+        }} />
     </span>
     {invalidDraft && <span id={errorId} role="alert" className="mt-1 block text-xs text-red-700">Enter a valid date as DD/MM/YYYY.</span>}
   </span>;

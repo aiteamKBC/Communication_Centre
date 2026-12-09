@@ -1,0 +1,19 @@
+/* Two softly fading curves on the page canvas; cards keep their own surfaces. */
+@media screen {
+  #root > :is(.min-h-screen, .kbc-portals) {
+    background-image: url('./page-pattern.svg'), url('./page-pattern.svg');
+    background-repeat: no-repeat;
+    background-size: min(720px, 75vw) auto, min(600px, 70vw) auto;
+    background-position: 100% 180px, 0 calc(100% - 80px);
+    animation: page-background-drift 36s ease-in-out infinite alternate;
+  }
+
+  @keyframes page-background-drift {
+    from { background-position: 100% 180px, 0 calc(100% - 80px); }
+    to { background-position: 100% 205px, 20px calc(100% - 105px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #root > :is(.min-h-screen, .kbc-portals) { animation: none; }
+  }
+}

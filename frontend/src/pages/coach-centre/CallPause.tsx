@@ -1,3 +1,4 @@
+import DateInput from '../../components/feature/DateInput';
 import { useState } from 'react';
 import { londonDay } from '../call-centre/api';
 import ErrorNotice from '../call-centre/engagement/ErrorNotice';
@@ -134,7 +135,7 @@ export default function CallPause({ learner, target, setUp, notSetUp, reasons, f
             </label>
             {period === 'date' && (
               <label className="cc-until">Last day without calls
-                <input type="date" value={until} min={londonDay()} max={latestDay()} onChange={event => setUntil(event.target.value)} />
+                <DateInput  value={until} min={londonDay()} max={latestDay()} onChange={event => setUntil(event.target.value)} />
                 <small className="ec-muted">Calls start again the day after.</small>
               </label>
             )}

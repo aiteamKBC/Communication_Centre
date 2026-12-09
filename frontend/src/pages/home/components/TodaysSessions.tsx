@@ -113,7 +113,7 @@ export default function TodaysSessions({ initialItems }: { initialItems?: Traini
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-extrabold text-kbc-navy">Today's Sessions</h3>
+        <h3 className="text-sm font-semibold text-kbc-navy">Today's Sessions</h3>
         <Link to="/training-plan" className="text-xs text-kbc-navy hover:underline">
           View training plan
         </Link>
@@ -134,7 +134,7 @@ export default function TodaysSessions({ initialItems }: { initialItems?: Traini
                   <p className="text-xs text-gray-500">{item.cohortName} - {item.program}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-bold text-gray-700">
+                  <p className="text-sm font-semibold text-gray-700">
                     {formatTimeRange(item.sessionStartTime, item.sessionEndTime)}
                   </p>
                   <p className="text-xs text-gray-400">{item.tutorName || 'TBD'}</p>

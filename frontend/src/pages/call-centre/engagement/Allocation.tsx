@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, post } from '../api';
 import { balanceUnits, shortDate, splitUnits } from './model';
@@ -159,7 +160,7 @@ export default function Allocation({ csrf, employerSpecialists = [], onWorkspace
   }
 
   if (loadError) return <section className="ec-card"><h2>Learner allocation</h2><p className="ec-alert" role="alert">{loadError}</p><button type="button" onClick={() => void load()}>Try again</button></section>;
-  if (!data) return <section className="ec-card"><p>Loading learner allocation…</p></section>;
+  if (!data) return <section className="ec-card"><p><LoadingBars inline /></p></section>;
 
   return (
     <>

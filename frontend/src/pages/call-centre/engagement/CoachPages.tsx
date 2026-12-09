@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useCallback, useEffect, useState } from 'react';
 import { api, post } from '../api';
 
@@ -55,7 +56,7 @@ export default function CoachPages({ csrf, onSaved }: { csrf: string; onSaved: (
   }
 
   if (!data) {
-    return <section className="ec-card" style={{ marginTop: '1rem' }}>{error ? <p className="ec-alert" role="alert">{error}</p> : <p role="status">Loading coach booking pages…</p>}</section>;
+    return <section className="ec-card" style={{ marginTop: '1rem' }}>{error ? <p className="ec-alert" role="alert">{error}</p> : <p role="status"><LoadingBars inline /></p>}</section>;
   }
   return (
     <section className="ec-card" style={{ marginTop: '1rem' }}>

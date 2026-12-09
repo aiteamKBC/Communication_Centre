@@ -108,7 +108,9 @@ test('the overview shows the board live, what needs the director, the month in g
   const board = page.getByRole('region', { name: 'The board today' });
   await expect(board.getByRole('listitem').filter({ hasText: 'Alice Brown' })).toContainText(/On a call · 4:0\d · Ann Smith/);
   await expect(board.getByRole('listitem').filter({ hasText: 'Tina Shah' })).toContainText('Being rung · Ben Ray (line manager)');
+  await expect(board.getByRole('listitem').filter({ hasText: 'Alice Brown' })).toHaveCSS('background-color', 'rgb(56, 36, 73)');
   await expect(board.getByRole('meter', { name: 'Grace Lee: talk time today' })).toBeVisible();
+  await page.getByLabel(/Needs you, \d+ items?/).click();
   const needs = page.getByRole('region', { name: 'Needs you' });
   await expect(needs.getByRole('button', { name: /3 learners waiting for a call back/ })).toBeVisible();
   await expect(needs.getByRole('button', { name: /1 Zoom changes that stop matching or recording/ })).toBeVisible();
@@ -120,9 +122,10 @@ test('the overview shows the board live, what needs the director, the month in g
 
   // The sidebar: Monitor, Calls and cases, Setup; Zoom Phone stays.
   const nav = page.getByRole('navigation').first();
-  for (const name of ['Overview', 'Specialists', 'Scorecards', 'Calls', 'Calling desk', 'Zoom Phone', 'Learner allocation', 'Settings']) {
+  for (const name of ['Overview', 'Scorecards', 'Calls', 'Calling desk', 'Zoom Phone', 'Learner allocation', 'Settings']) {
     await expect(nav.getByRole('button', { name, exact: true })).toBeVisible();
   }
+  await expect(nav.getByRole('button', { name: 'Specialists', exact: true })).toHaveCount(0);
   await needs.getByRole('button', { name: /learners waiting for a call back/ }).click();
   await expect(page.getByRole('heading', { name: 'Missed calls & voicemails', level: 1 })).toBeVisible();
 });
@@ -145,9 +148,9 @@ test('each specialist has a page: live line, lists today, month, graphs, caseloa
   await page.screenshot({ path: test.info().outputPath('specialist.png'), fullPage: true });
   await page.getByRole('button', { name: 'Omar Patel' }).click();
   await expect(page.getByRole('heading', { name: 'Omar Patel', level: 2 })).toBeVisible();
-  await page.getByRole('button', { name: '← All specialists' }).click();
+  await page.getByRole('button', { name: '← Overview' }).click();
   await expect(page.getByRole('button', { name: /Grace Lee/ })).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath('specialists.png'), fullPage: true });
+  await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
 });
 
 test('the old Import & export and Connections links land on Settings, which now holds both', async ({ page }) => {
@@ -164,4 +167,48 @@ test('the overview works on a phone', async ({ page }) => {
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
   await page.screenshot({ path: test.info().outputPath('overview-phone.png'), fullPage: true });
+});
+
+for (const width of [1440, 390]) {
+  test(`overview banner actions align at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    const request = await page.getByRole('button', { name: /Request a call/ }).boundingBox();
+    const priorities = await page.getByLabel(/Needs you, \d+ items?/).boundingBox();
+    const refresh = await page.getByRole('button', { name: 'Refresh', exact: true }).boundingBox();
+    expect(request && priorities && refresh).toBeTruthy();
+    expect(Math.abs((request!.y + request!.height / 2) - (priorities!.y + priorities!.height / 2))).toBeLessThan(2);
+    expect(Math.abs((refresh!.y + refresh!.height / 2) - (priorities!.y + priorities!.height / 2))).toBeLessThan(2);
+    expect(request!.height).toBeLessThan(55);
+    const requestButton = page.getByRole('button', { name: /Request a call/ });
+    await requestButton.hover();
+    await expect.poll(() => requestButton.evaluate(element => {
+      const wave = getComputedStyle(element, '::after');
+      return Math.round(parseFloat(wave.top) / element.clientHeight * 100);
+    })).toBe(-175);
+    const prioritiesButton = page.getByLabel(/Needs you, \d+ items?/);
+    await prioritiesButton.click();
+    await expect(page.getByRole('region', { name: 'Needs you' })).toBeVisible();
+    const opened = await prioritiesButton.boundingBox();
+    expect(Math.abs(opened!.y - priorities!.y)).toBeLessThan(1);
+    await expect(prioritiesButton).toHaveCSS('outline-style', 'none');
+  });
+}
+
+test('month picker limits future months and selects an earlier month', async ({ page }) => {
+  const { asked } = await open(page);
+  const trigger = page.getByRole('button', { name: 'Month: October 2026' });
+  await trigger.click();
+  const picker = page.getByRole('group', { name: 'Choose month' });
+  await expect(picker.getByRole('button', { name: 'Nov' })).toBeDisabled();
+  await expect(picker.getByRole('button', { name: 'Oct' })).toHaveAttribute('aria-pressed', 'true');
+  await picker.getByRole('button', { name: 'Previous year' }).click();
+  await expect(picker.getByText('2025')).toBeVisible();
+  await picker.getByRole('button', { name: 'Dec' }).click();
+  await expect(picker).toBeHidden();
+  await expect.poll(() => asked.some(url => url.pathname === '/api/callcentre/overview/' && url.searchParams.get('month') === '2025-12')).toBe(true);
+  await trigger.click();
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeHidden();
+  await expect(trigger).toBeFocused();
 });

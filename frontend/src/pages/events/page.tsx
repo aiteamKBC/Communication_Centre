@@ -1,3 +1,4 @@
+import LoadingBars from '../../components/feature/LoadingBars';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import TopNav from '../../components/feature/TopNav';
@@ -143,7 +144,7 @@ export default function EventsPage() {
 
           {loading ? (
             <div className="text-center py-16 text-gray-400 bg-white rounded-xl border border-gray-100">
-              <p className="text-sm font-semibold text-gray-500 mb-1">Loading events...</p>
+              <p className="text-sm font-semibold text-gray-500 mb-1"><LoadingBars inline /></p>
               <p className="text-xs text-gray-400">Fetching events from the database.</p>
             </div>
           ) : allEvents.length > 0 ? (

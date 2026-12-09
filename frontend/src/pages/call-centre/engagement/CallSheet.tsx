@@ -1,3 +1,4 @@
+import DateInput from '../../../components/feature/DateInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { Overview, OverviewCase } from '../api';
@@ -195,16 +196,16 @@ export default function CallSheet({ overview, tab, session, onOpen, onSaved, not
             <option value="range">Date range</option>
           </select>
           {dateMode === 'day' && <label>Day
-            <input type="date" aria-label="Ticket date" value={selectedDay} onChange={event => setSelectedDay(event.target.value)} />
+            <DateInput  aria-label="Ticket date" value={selectedDay} onChange={event => setSelectedDay(event.target.value)} />
           </label>}
           {dateMode === 'range' && <>
             <label>From
-              <input type="date" aria-label="From date" value={dateFrom} max={dateTo || undefined}
+              <DateInput  aria-label="From date" value={dateFrom} max={dateTo || undefined}
                 aria-invalid={invalidDateRange} aria-describedby={invalidDateRange ? 'ed-date-error' : undefined}
                 onChange={event => setDateFrom(event.target.value)} />
             </label>
             <label>To
-              <input type="date" aria-label="To date" value={dateTo} min={dateFrom || undefined}
+              <DateInput  aria-label="To date" value={dateTo} min={dateFrom || undefined}
                 aria-invalid={invalidDateRange} aria-describedby={invalidDateRange ? 'ed-date-error' : undefined}
                 onChange={event => setDateTo(event.target.value)} />
             </label>

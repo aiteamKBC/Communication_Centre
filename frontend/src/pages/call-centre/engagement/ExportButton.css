@@ -1,0 +1,72 @@
+/* From Uiverse.io by barisdogansutcu - https://uiverse.io/barisdogansutcu/little-penguin-13
+ * MIT License, Copyright (c) barisdogansutcu (Barış Doğan Sütçü)
+ */
+.ec button.engagement-export-button {
+  position: relative;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 4px;
+  z-index: 1;
+}
+
+.engagement-export-button__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 4px;
+  background-color: #242a35;
+  color: #fff;
+  border: solid 1px #e8e8e82d;
+  transition: all 0.5s cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.ec button.engagement-export-button:not(:disabled):hover {
+  background: transparent;
+  box-shadow: rgba(0, 0, 0, 0.25) 0px 54px 55px, rgba(0, 0, 0, 0.12) 0px -12px 30px, rgba(0, 0, 0, 0.12) 0px 4px 6px, rgba(0, 0, 0, 0.17) 0px 12px 13px, rgba(0, 0, 0, 0.09) 0px -3px 5px;
+}
+
+.engagement-export-button__download {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 90%;
+  margin: 0 auto;
+  z-index: -1;
+  border-radius: 4px;
+  transform: translateY(0%);
+  background-color: var(--workspace-purple, #4f2d7f);
+  color: #fff;
+  border: solid 1px #4f2d7f2d;
+  transition: all 0.5s cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.ec .engagement-export-actions {
+  row-gap: 56px;
+  margin-bottom: 48px;
+}
+
+.engagement-export-button:not(:disabled):hover .engagement-export-button__download {
+  transform: translateY(100%);
+}
+
+.engagement-export-button__download svg polyline,
+.engagement-export-button__download svg line {
+  animation: engagement-export-arrow 1s infinite;
+}
+
+.engagement-export-button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+@keyframes engagement-export-arrow {
+  0%, 100% { transform: translateY(0%); }
+  50% { transform: translateY(-15%); }
+}

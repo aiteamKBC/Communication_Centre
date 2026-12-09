@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useState } from 'react';
 import { downloadText, request, transcriptStatusLabels } from '../api';
 import type { CallReview } from '../api';
@@ -51,7 +52,7 @@ export default function RecordingDialog({ callId, onClose }: { callId: number | 
     <Dialog open={callId !== null} onClose={onClose}>
       <h2>Call recording and transcript</h2>
       {error && <p className="ec-status danger" role="alert">{error}</p>}
-      {loading ? <p role="status">Loading recordings…</p> : !recordings.length && !error ? <p className="ec-muted">No recordings have been synced for this call.</p> : (
+      {loading ? <p role="status"><LoadingBars inline /></p> : !recordings.length && !error ? <p className="ec-muted">No recordings have been synced for this call.</p> : (
         <div className="ec-table-wrap">
           <table>
             <thead><tr><th>Recording</th><th>Transcript</th><th /></tr></thead>

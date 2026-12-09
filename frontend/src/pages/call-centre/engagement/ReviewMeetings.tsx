@@ -1,4 +1,7 @@
+import DateInput from '../../../components/feature/DateInput';
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useMemo, useState } from 'react';
+import { History } from 'lucide-react';
 import { useCallCentre } from '../api';
 import Dialog from './Dialog';
 import { csvText, downloadBlob, human, when } from './model';
@@ -94,9 +97,10 @@ export default function ReviewMeetings({ today }: { today: string }) {
   const meeting = history.data?.meeting;
   return (
     <div className="dd">
-      <section className="dd-section" aria-labelledby="rm-title">
-        <header className="dd-section-head">
-          <div>
+      <section className="dd-section rm-section" aria-labelledby="rm-title">
+        <div className="rm-controls">
+        <header className="rm-overview">
+          <div className="rm-overview-copy">
             <p className="dd-eyebrow">From the coaches’ Outlook calendars</p>
             <h2 id="rm-title">{range(from, to)}</h2>
             <p className="dd-muted">
@@ -104,15 +108,27 @@ export default function ReviewMeetings({ today }: { today: string }) {
               Every progress review and monthly coaching meeting, kept in step with Outlook every few minutes.
             </p>
           </div>
-          <div className="ec-buttons">
-            <label className="dd-month">From<input type="date" value={from} onChange={event => event.target.value && setFrom(event.target.value)} /></label>
-            <label className="dd-month">To<input type="date" value={to} min={from} onChange={event => event.target.value && setTo(event.target.value)} /></label>
+        </header>
+          <div className="rm-toolbar">
+          <div className="rm-date-controls">
+            <label className="dd-month">From<DateInput  value={from} onChange={event => event.target.value && setFrom(event.target.value)} /></label>
+            <label className="dd-month">To<DateInput  value={to} min={from} onChange={event => event.target.value && setTo(event.target.value)} /></label>
+            <label className="dd-month rm-search-label">Search
+              <span className="rm-search-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg>
+                <input type="search" className="rm-search" aria-label="Find a meeting" placeholder="Search learner, coach or meeting title"
+                  value={query} onChange={event => setQuery(event.target.value)} />
+              </span>
+            </label>
+          </div>
+          <div className="rm-actions">
             <button type="button" onClick={refresh}>Refresh</button>
             <button type="button" disabled={!shown.length} onClick={download}>Download CSV</button>
           </div>
-        </header>
+          </div>
         {data?.sync.error && <p className="ec-alert" role="alert">{data.sync.error}</p>}
         {error && <p className="ec-alert" role="alert">{error}</p>}
+        <div className="rm-filter-heading"><span>Meeting status</span><span>Filter your results</span></div>
         {data && (
           <div className="rm-filters" role="tablist" aria-label="Which meetings">
             {FILTERS.map(([key, label, count]) => (
@@ -122,12 +138,11 @@ export default function ReviewMeetings({ today }: { today: string }) {
             ))}
           </div>
         )}
-        <input type="search" className="rm-search" aria-label="Find a meeting" placeholder="Find a learner, coach or title…"
-          value={query} onChange={event => setQuery(event.target.value)} />
-        {loading && !data && <p role="status">Loading the meetings…</p>}
+        </div>
+        {loading && !data && <p role="status"><LoadingBars inline /></p>}
         {data && (
           <div className="ec-table-wrap dd-panel dd-flush">
-            <table className="rm-table">
+            <table className="rm-table rm-meetings-table">
               <thead><tr><th>When</th><th>Meeting</th><th>Learner</th><th>Coach</th><th>Outlook reply</th><th>Status</th><th /></tr></thead>
               <tbody>
                 {visible.map(m => {
@@ -142,8 +157,8 @@ export default function ReviewMeetings({ today }: { today: string }) {
                       <td>{m.learner_response ? <span className={`ec-tag ${m.learner_response === 'declined' ? 'red' : m.learner_response === 'accepted' ? 'green' : ''}`}>
                         {REPLIES[m.learner_response] || human(m.learner_response)}</span> : <small>Not known</small>}</td>
                       <td><span className={`ec-tag ${tone}`}>{label}</span>{by && <small>{by}</small>}</td>
-                      <td><button type="button" className="ed-sheet-link" onClick={() => setOpenId(m.id)}
-                        aria-label={`History of ${m.learner_name || m.subject}`}>History</button></td>
+                      <td><button type="button" className="rm-history-button" onClick={() => setOpenId(m.id)}
+                        aria-label={`History of ${m.learner_name || m.subject}`} title="Meeting history"><History size={18} aria-hidden="true" /></button></td>
                     </tr>
                   );
                 })}
@@ -167,7 +182,7 @@ export default function ReviewMeetings({ today }: { today: string }) {
         )}
       </section>
       <Dialog open={openId !== null} onClose={() => setOpenId(null)} title="Meeting history">
-        {!meeting ? <p role="status">{history.error || 'Loading…'}</p> : (
+        {!meeting ? <p role="status">{history.error || <LoadingBars inline />}</p> : (
           <>
             <p><strong>{TYPES[meeting.review_type]}</strong> · {london(meeting.start_at)} {clock(meeting.start_at)}
               {' '}· {meeting.learner_name || 'No learner matched'} · {meeting.coach_email}</p>

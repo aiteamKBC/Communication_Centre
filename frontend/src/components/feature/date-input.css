@@ -1,0 +1,35 @@
+.shared-date-input { position: relative; display: inline-flex; min-width: 0; align-items: center; }
+.shared-date-input input[type=date] { padding-right: 2.6rem !important; min-width: 0; }
+.shared-date-input input::-webkit-calendar-picker-indicator { opacity: 0; pointer-events: none; }
+.shared-date-input .shared-date-trigger { position: absolute; right: .25rem; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #70558f; cursor: pointer; }
+.shared-date-input .shared-date-trigger:hover { background: #f1ebf8; color: #60359a; }
+.shared-date-input .shared-date-trigger:is(:hover, :active, :focus-visible) { transform: translateY(-50%); border: 0; box-shadow: none; }
+.shared-date-input .shared-date-trigger:focus-visible { outline: 0; background: #e8ddf4; }
+.shared-date-input--icon { position: absolute; right: 0; top: 0; width: 2rem; height: 2rem; }
+.shared-date-input--icon input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.shared-date-input--icon .shared-date-trigger { right: 0; }
+.shared-calendar { position: fixed; z-index: 10000; width: min(300px, calc(100vw - 16px)); padding: 14px; border: 1px solid #e5deed; border-radius: 14px; background: #fff; color: #292139; box-shadow: 0 12px 36px rgba(41, 22, 61, .18); font: 14px/1.4 system-ui, sans-serif; }
+.shared-calendar button { display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.shared-calendar button:hover:not(:disabled) { background: #f1ebf8; color: #60359a; }
+.shared-calendar button:focus-visible { outline: 2px solid #8556b7; outline-offset: 2px; }
+.shared-calendar button:disabled { opacity: .3; cursor: not-allowed; }
+.shared-calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.shared-calendar-header strong { font-size: 14px; font-weight: 650; }
+.shared-calendar-header span { display: flex; gap: 2px; }
+.shared-calendar-header button { width: 30px; height: 30px; }
+.shared-calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+.shared-calendar-weekday { padding: 5px 0; color: #8c8296; font-size: 11px; font-weight: 650; }
+.shared-calendar-grid button { width: 100%; aspect-ratio: 1; font-size: 13px; }
+.shared-calendar-grid button.is-today { box-shadow: inset 0 0 0 1px #a987ca; }
+.shared-calendar-grid button.is-selected, .shared-calendar-grid button.is-selected:hover { background: #60359a; color: white; }
+.shared-calendar-footer { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 10px; border-top: 1px solid #eeeaf3; }
+.shared-calendar-footer button { padding: 5px 9px; color: #60359a; font-size: 12px; font-weight: 600; }
+html[data-theme=dark] .shared-calendar { background: #1e293b; border-color: #475569; color: #e2e8f0; }
+html[data-theme=dark] .shared-calendar button:hover:not(:disabled) { background: #475569; color: #fff; }
+html[data-theme=dark] .shared-calendar-grid button.is-selected { background: #8054b3; }
+html[data-theme=dark] .shared-calendar-footer { border-color: #475569; }
+html[data-theme=dark] .shared-calendar-footer button { color: #d5b9f4; }
+.shared-date-input:has(input.w-full) { width: 100%; }
+.kbc-portals .workspace-app .ec .shared-date-input .shared-date-trigger { position: absolute; width: 2rem; min-width: 0; height: 2rem; min-height: 0; padding: 0; border: 0; background: transparent; color: #70558f; }
+.kbc-portals .workspace-app .ec .shared-date-input .shared-date-trigger:hover { background: #f1ebf8; color: #60359a; }
+.engagement-portal .workspace-app #engagement-centre .shared-date-input .shared-date-trigger:active:not(:disabled) { transform: translateY(-50%); }

@@ -299,7 +299,7 @@ export default function DepartmentsPage() {
       <div className="flex-1 flex flex-col">
         {/* header */}
         <div className="bg-white border-b border-gray-100 shadow-sm">
-          <div className="max-w-screen-2xl mx-auto px-6 py-4 flex flex-wrap items-center gap-3">
+          <div className="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center gap-3">
             <div className="mr-auto flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: '#1B2A4A' }}>
                 <i className="ri-organization-chart text-white" style={{ fontSize: '14px' }} />
@@ -373,7 +373,7 @@ export default function DepartmentsPage() {
           </div>
 
           {/* dept pills */}
-          <div className="max-w-screen-2xl mx-auto px-6 pb-3 flex items-center gap-2 flex-wrap">
+          <div className="max-w-7xl mx-auto px-6 pb-3 flex items-center gap-2 flex-wrap">
             {departments.map(d => (
               <button key={d.id}
                 onClick={() => setDeptFilter(deptFilter === d.name ? '' : d.name)}
@@ -393,7 +393,7 @@ export default function DepartmentsPage() {
           </div>
 
           {editMode && (
-            <div className="max-w-screen-2xl mx-auto px-6 pb-3">
+            <div className="max-w-7xl mx-auto px-6 pb-3">
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold"
                 style={{ background: '#FEF9C3', color: '#854D0E' }}>
                 <i className="ri-pencil-line" /> Edit mode — hover any card to edit or remove

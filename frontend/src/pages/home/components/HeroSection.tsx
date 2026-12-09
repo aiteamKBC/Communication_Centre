@@ -329,18 +329,18 @@ export default function HeroSection({
                 if (card.kind === 'urgent') return (
                   <div key={key} style={cardStyle} className={`${cardClass} bg-kbc-red rounded-lg p-5 flex flex-col justify-between`}>
                     <div>
-                      <span className="inline-flex items-center gap-1.5 bg-white/20 text-white text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-widest mb-3">
+                      <span className="inline-flex items-center gap-1.5 bg-white/20 text-white text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-widest mb-3">
                         <i className="ri-alarm-warning-line text-xs" />{heroNotice.badge}
                       </span>
                       {urgentNotice ? (
                         <>
-                          <p className="text-white font-bold text-sm leading-snug mb-2">{urgentNotice.title}</p>
+                          <p className="text-white font-semibold text-sm leading-snug mb-2">{urgentNotice.title}</p>
                           {urgentNotice.date && <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">{formatNoticeDate(urgentNotice.date)}</p>}
                           <p className="text-white/80 text-xs leading-relaxed">{urgentNotice.body}</p>
                         </>
                       ) : (
                         <>
-                          <p className="text-white font-bold text-sm leading-snug mb-2">No urgent notices published</p>
+                          <p className="text-white font-semibold text-sm leading-snug mb-2">No urgent notices published</p>
                           <p className="text-white/80 text-xs leading-relaxed">Add a manual urgent notice to show important deadlines, alerts, or time-sensitive instructions on the home page.</p>
                         </>
                       )}
@@ -377,7 +377,7 @@ export default function HeroSection({
                       <p className="text-white/80 text-xs font-medium mb-1 uppercase tracking-wide">Message from the Principal</p>
                       {leadershipMessage ? (
                         <>
-                          <h3 className="text-white font-bold text-base leading-snug">{leadershipMessage.cardTitle}</h3>
+                          <h3 className="text-white font-semibold text-base leading-snug">{leadershipMessage.cardTitle}</h3>
                           <div className="mt-2 flex flex-wrap items-center gap-2">
                             <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80">{leadershipMessage.authorName}</span>
                             {leadershipMessage.date && <span className="inline-flex items-center rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">{formatNoticeDate(leadershipMessage.date)}</span>}
@@ -394,7 +394,7 @@ export default function HeroSection({
                         </>
                       ) : (
                         <>
-                          <h3 className="text-white font-bold text-base leading-snug">No CEO message published</h3>
+                          <h3 className="text-white font-semibold text-base leading-snug">No CEO message published</h3>
                           <p className="text-white/70 text-xs mt-1">Add a manual leadership message to activate this panel.</p>
                           <div className="mt-4" onClick={e => e.stopPropagation()}>
                             {can('add_news') && can('change_news') && <Link to="/leadership-message/new" className="inline-flex items-center gap-1.5 border border-white/40 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-4 py-2 rounded transition-colors">
@@ -419,10 +419,10 @@ export default function HeroSection({
                     <div className="absolute inset-0 bg-kbc-navy/25" />
                     <div className="relative z-10 p-5 h-full flex flex-col justify-between min-h-[260px] sm:min-h-[220px] lg:min-h-[200px]">
                       <div>
-                        <span className="inline-flex items-center gap-1.5 bg-kbc-amber/90 text-kbc-navy text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-widest mb-3">
+                        <span className="inline-flex items-center gap-1.5 bg-kbc-amber/90 text-kbc-navy text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-widest mb-3">
                           <i className="ri-seedling-line text-xs" /> Spring Campaign
                         </span>
-                        <h3 className="text-white font-bold text-base leading-snug drop-shadow-sm">Spring Learning Campaign</h3>
+                        <h3 className="text-white font-semibold text-base leading-snug drop-shadow-sm">Spring Learning Campaign</h3>
                         <p className="text-white/80 text-xs mt-1">New Workshops &amp; Courses</p>
                       </div>
                       <Link to="/training-plan" className="inline-flex items-center gap-1.5 border border-white/60 hover:bg-white/20 text-white text-xs font-semibold px-4 py-2 rounded transition-colors w-fit">
@@ -451,10 +451,10 @@ export default function HeroSection({
                       }
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
                       <div className="relative z-10 p-5 h-full flex flex-col justify-end min-h-[260px] sm:min-h-[220px] lg:min-h-[200px]">
-                        <span className="inline-flex items-center gap-1.5 bg-kbc-amber/90 text-kbc-navy text-xs font-bold px-2 py-0.5 rounded-full uppercase tracking-widest mb-2 w-fit">
+                        <span className="inline-flex items-center gap-1.5 bg-kbc-amber/90 text-kbc-navy text-xs font-semibold px-2 py-0.5 rounded-full uppercase tracking-widest mb-2 w-fit">
                           <i className="ri-calendar-event-line text-xs" /> Upcoming Event
                         </span>
-                        <h3 className="text-white font-bold text-sm leading-snug mb-1 line-clamp-2">{ev.title}</h3>
+                        <h3 className="text-white font-semibold text-sm leading-snug mb-1 line-clamp-2">{ev.title}</h3>
                         <div className="flex flex-wrap items-center gap-2 mb-3">
                           <span className="flex items-center gap-1 text-white/70 text-xs"><i className="ri-calendar-line text-xs" /> {ev.date}</span>
                           {ev.time && <span className="flex items-center gap-1 text-white/70 text-xs"><i className="ri-time-line text-xs" /> {ev.time}</span>}
@@ -510,7 +510,7 @@ export default function HeroSection({
                 )}
               />
               <div className="flex-1">
-                <h3 className="font-bold text-kbc-navy text-base">{leadershipMessage.authorName}</h3>
+                <h3 className="font-semibold text-kbc-navy text-base">{leadershipMessage.authorName}</h3>
                 <p className="text-gray-500 text-xs">{leadershipMessage.authorRole}</p>
                 <p className="text-gray-400 text-xs mt-0.5">{formatNoticeDate(leadershipMessage.date)}</p>
               </div>

@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useState } from 'react';
 import { RATING_LABELS, RATING_RULES, api, request } from '../api';
 import type { CallFlag, CallRating, CallReview } from '../api';
@@ -110,7 +111,7 @@ export function MyCallReviews({ agentId, month, today, onMonth }: { agentId: num
           <table>
             <thead><tr><th>Call</th><th>AI rating</th><th>What went wrong</th><th>What needs to change</th><th /></tr></thead>
             <tbody>
-              {!data && !error && <tr><td colSpan={5}>Loading call reviews…</td></tr>}
+              {!data && !error && <tr><td colSpan={5}><LoadingBars inline /></td></tr>}
               {calls.map(call => (
                 <tr key={call.recording_id}>
                   <td>{when(call.started_at)}{call.summary && <small>{call.summary}</small>}</td>

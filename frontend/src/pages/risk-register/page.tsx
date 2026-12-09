@@ -447,7 +447,7 @@ export default function RiskRegisterPage() {
     <div className="flex min-h-screen flex-col bg-gray-50 font-sans">
       <TopNav />
 
-      <main className="mx-auto w-full max-w-screen-2xl flex-1 space-y-6 px-4 py-6 md:px-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 md:px-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-kbc-navy text-white">

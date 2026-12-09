@@ -90,7 +90,7 @@ export default function EventsWidget() {
     <div className="flex flex-col gap-3">
       <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-          <h3 className="text-sm font-bold text-kbc-navy">Upcoming Events</h3>
+          <h3 className="text-sm font-semibold text-kbc-navy">Upcoming Events</h3>
           <Link to="/events" className="text-xs text-kbc-navy hover:underline cursor-pointer whitespace-nowrap flex items-center gap-1">
             <i className="ri-calendar-event-line text-sm" />
           </Link>
@@ -102,7 +102,7 @@ export default function EventsWidget() {
               <i className="ri-arrow-left-s-line text-sm" />
             </button>
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-bold text-kbc-navy">
+              <span className="text-xs font-semibold text-kbc-navy">
                 {MONTHS[calMonth]} {calYear}
               </span>
               {(calMonth !== today.getMonth() || calYear !== today.getFullYear()) && (
@@ -137,7 +137,7 @@ export default function EventsWidget() {
                     <div
                       className={`relative w-7 h-7 flex items-center justify-center rounded-full text-xs cursor-pointer transition-colors ${
                         isToday
-                          ? 'bg-kbc-amber text-kbc-navy font-bold'
+                          ? 'bg-kbc-amber text-kbc-navy font-semibold'
                           : eventType
                             ? 'bg-kbc-navy text-white font-semibold hover:bg-kbc-navy-light'
                             : 'text-gray-600 hover:bg-gray-100'
@@ -183,7 +183,7 @@ export default function EventsWidget() {
               return (
                 <div key={event.id} className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 cursor-pointer group">
                   <div className="w-9 h-9 bg-kbc-navy rounded-lg flex flex-col items-center justify-center shrink-0">
-                    <span className="text-kbc-amber text-xs font-bold leading-none">{event.day}</span>
+                    <span className="text-kbc-amber text-xs font-semibold leading-none">{event.day}</span>
                     <span className="text-white/70 text-xs leading-none font-medium">{event.month}</span>
                   </div>
                   <div className="flex-1 min-w-0">
@@ -223,7 +223,7 @@ export default function EventsWidget() {
               <i className="ri-chat-smile-2-line text-kbc-navy text-base" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-kbc-navy leading-tight">Share Your Feedback</h3>
+              <h3 className="text-sm font-semibold text-kbc-navy leading-tight">Share Your Feedback</h3>
               <p className="text-xs text-gray-400 mt-0.5">Help us improve.</p>
             </div>
           </div>

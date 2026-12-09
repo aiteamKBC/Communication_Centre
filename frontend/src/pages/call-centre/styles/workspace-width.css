@@ -1,0 +1,21 @@
+/* Keep all Engagement Centre views aligned, including dashboards and calling workspaces. */
+.kbc-portals .workspace-app .workspace-layout .workspace-content {
+  width: 100%;
+  max-width: 1600px;
+}
+
+.kbc-portals .workspace-app .workspace-layout .workspace-main {
+  padding: 32px 48px;
+}
+
+@media (max-width: 1023px) {
+  .kbc-portals .workspace-app .workspace-layout .workspace-main { padding: 32px; }
+}
+
+@media (max-width: 767px) {
+  .kbc-portals .workspace-app .workspace-layout .workspace-main { padding: 32px 20px; }
+}
+
+@media print {
+  .kbc-portals .workspace-app .workspace-layout .workspace-main { padding: 0; }
+}

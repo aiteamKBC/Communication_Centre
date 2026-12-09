@@ -1,5 +1,6 @@
 import type { RouteObject } from "react-router-dom";
 import { lazy, Suspense, type ComponentType } from "react";
+import LoadingBars from "../components/feature/LoadingBars";
 
 const NotFound = lazy(() => import("../pages/NotFound"));
 const Home = lazy(() => import("../pages/home/page"));
@@ -24,10 +25,7 @@ const CoachCentrePage = lazy(() => import("../pages/coach-centre/page"));
 function RouteFallback() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50 font-sans text-kbc-navy">
-      <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-3 text-xs font-bold shadow-sm">
-        <i className="ri-loader-4-line animate-spin text-sm text-kbc-amber" />
-        Loading...
-      </div>
+      <div className="scale-125"><LoadingBars /></div>
     </div>
   );
 }

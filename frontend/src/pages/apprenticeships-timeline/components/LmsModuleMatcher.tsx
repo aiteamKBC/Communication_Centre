@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useMemo, useState } from 'react';
 import SelectField from './SelectField';
 import { compareLmsModule, comparisonModuleName, differenceLabels, lmsCohortDisplayName, matchLmsPlans, presentLmsRows, type CurrentPlanRecord } from '../lmsComparison';
@@ -164,13 +165,13 @@ export default function LmsModuleMatcher({ groups, customModules = [], holidays 
           description: comparisonOnly ? [record.programme, record.cohortName, record.groupName, record.startDate, record.sourceModuleId].filter(Boolean).join(' · ') : undefined,
           disabled: !comparisonOnly && reserved.has(record.sourceModuleId) }))}
         filterFields={MODULE_FILTER_FIELDS} filterByDateRange dateRangeMatch="within"
-        placeholder={loading ? 'Loading LMS modules…' : selectedLms && !selected ? 'Unavailable saved LMS module' : 'Choose an LMS module'}
+        placeholder={loading ? '' : selectedLms && !selected ? 'Unavailable saved LMS module' : 'Choose an LMS module'}
         searchPlaceholder="Search by module name…" searchByLabelOnly wrapLabels accentColor="#0F766E" popoverZIndex={200}
         emptyTitle="No matching modules" emptyText="Try another module name." />
       </div>
       </div>
       {!options.length && <p className="text-xs text-amber-800">No saved Training Plan assignments are available for this module.</p>}
-      {loading && <p role="status" className="text-xs text-gray-500">Loading LMS modules…</p>}
+      {loading && <p role="status" className="text-xs text-gray-500"><LoadingBars inline /></p>}
       {(!comparisonOnly || onSave) && selected && current && <p role="status" className={`text-xs font-semibold ${savedPair ? 'rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-emerald-900' : 'text-teal-900'}`}>{savedPair ? 'Saved manual match'
         : automatic?.lms.sourceModuleId === selectedLms ? 'Automatic match: same module name and start date.' : 'Selected for comparison; save to keep this manual match.'}</p>}
       {!!rows.length && <div className="overflow-x-auto" role="region" aria-label="Module comparison details" tabIndex={0}><table aria-label="Selected module comparison" className="w-full min-w-[520px] table-fixed text-left text-xs">

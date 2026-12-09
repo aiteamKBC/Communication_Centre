@@ -1,3 +1,4 @@
+import LoadingBars from '../../components/feature/LoadingBars';
 import { useMemo, useState } from 'react';
 import { useCallCentre } from '../call-centre/api';
 import { appointmentTime, lectureDay, when } from '../call-centre/engagement/model';
@@ -61,7 +62,7 @@ export default function CoachActivity({ coach, coaches }: { coach?: string; coac
         </select>
         <button type="button" onClick={log.refresh} disabled={log.loading}>{log.loading ? 'Refreshing…' : 'Refresh'}</button>
       </div>
-      {!log.data ? <p className="ec-muted">{log.error || 'Loading the log…'}</p>
+      {!log.data ? <p className="ec-muted">{log.error || <LoadingBars inline />}</p>
         : entries.length === 0 ? <p className="ec-muted">Nothing recorded yet.</p> : (
           <div className="ec-table-wrap">
             <table>

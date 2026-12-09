@@ -1,3 +1,4 @@
+import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useState } from 'react';
 import type { Overview } from '../api';
 import type { Session } from './actions';
@@ -45,7 +46,7 @@ export default function CaseCard({ id, overview, session, selected, onSaved, not
   const changed = () => { refresh(); onRefresh(); };
 
   if (error) return <article className="lf-case" id={`ed-case-${id}`}><p role="alert">{error}</p></article>;
-  if (!detail) return <article className="lf-case" id={`ed-case-${id}`}><p role="status">Loading the case…</p></article>;
+  if (!detail) return <article className="lf-case" id={`ed-case-${id}`}><p role="status"><LoadingBars inline /></p></article>;
   const c = detail.ticket;
   const employer = c.source_type === 'employer_feedback';
   const open = c.status !== 'resolved';

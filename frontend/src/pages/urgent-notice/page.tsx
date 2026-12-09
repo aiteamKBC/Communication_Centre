@@ -1,3 +1,4 @@
+import LoadingBars from '../../components/feature/LoadingBars';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import TopNav from '../../components/feature/TopNav';
@@ -301,7 +302,7 @@ export default function UrgentNoticePage() {
       <TopNav />
 
       <div className="bg-white border-b border-gray-200 px-4 md:px-6 py-4">
-        <div className="max-w-6xl mx-auto">
+        <div className="max-w-7xl mx-auto">
           <div className="flex items-center gap-2 text-gray-400 text-xs mb-2">
             <button type="button" onClick={() => navigate('/')} className="hover:text-kbc-navy cursor-pointer">
               Home
@@ -540,7 +541,7 @@ export default function UrgentNoticePage() {
             <div className="space-y-3">
               {loading ? (
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-400">
-                  Loading notices...
+                  <LoadingBars inline />
                 </div>
               ) : notices.length === 0 ? (
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-400">
