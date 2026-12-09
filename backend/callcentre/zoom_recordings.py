@@ -377,7 +377,8 @@ def sync_recordings(client, key, account_id, state, lease, start, end):
         now = timezone.now()
         if isinstance(payload, dict) and payload.get('reason') == 'no_speech_detected':
             retry_delay = 365 * 24 * 60
-        delay = retry_delay or {'pending': 30, 'error': 60, 'disabled': 1440, 'unavailable': 1440}.get(status, 60)
+        # Zoom usually has a pending transcript ready a few minutes after the call: ask again on the next sync or so.
+        delay = retry_delay or {'pending': 5, 'error': 60, 'disabled': 1440, 'unavailable': 1440}.get(status, 60)
         ZoomPhoneRecording.objects.filter(pk=pk).update(
             transcript_status=status, transcript_text=text, transcript_data=payload,
             transcript_error=error, transcript_checked_at=now,
