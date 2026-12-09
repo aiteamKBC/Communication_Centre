@@ -124,24 +124,29 @@ def can_work(ticket, user, now=None, acting_agent=None):
     return agent
 
 
+def claim_refusal(ticket, agent, team=None):
+    """Why this specialist may not take this case (a director's task, the allocation, the employer desk), or ''."""
+    delegated = work_rule(ticket, agent) if ticket else None
+    if delegated is True:
+        return ''
+    if delegated:
+        return delegated
+    learner, source, data = (ticket.learner_email, ticket.source_type, ticket.source_data) if ticket else ('', '', {})
+    team = specialists() if team is None else team
+    owner = allocated_owner(learner, source, team, data)
+    if owner and owner != agent.pk:
+        return f'{Agent.objects.get(pk=owner).display_name} looks after this learner. Ask a manager to change the allocation.'
+    return scope_error(source, agent.pk, team, data)
+
+
 @transaction.atomic(using=DB)
 def claim(ticket_id, agent, now=None, actor=None):
     now = now or timezone.now()
     if not agent.active or not agent.user.is_active:
         raise PermissionDenied('Agent is inactive.')
-    current = CaseTicket.objects.filter(pk=ticket_id).first()
-    delegated = work_rule(current, agent) if current else None
-    if delegated and delegated is not True:
-        raise Conflict(delegated)
-    if delegated is not True:
-        learner, source, data = (current.learner_email, current.source_type, current.source_data) if current else ('', '', {})
-        team = specialists()
-        owner = allocated_owner(learner, source, team, data)
-        if owner and owner != agent.pk:
-            raise Conflict(f'{Agent.objects.get(pk=owner).display_name} looks after this learner. Ask a manager to change the allocation.')
-        refused = scope_error(source, agent.pk, team, data)
-        if refused:
-            raise Conflict(refused)
+    refused = claim_refusal(CaseTicket.objects.filter(pk=ticket_id).first(), agent)
+    if refused:
+        raise Conflict(refused)
     # A single conditional UPDATE is the arbiter, including on SQLite.
     available = Q(claimed_by__isnull=True) | Q(last_activity_at__lte=now - timedelta(minutes=30)) | Q(claimed_by=agent)
     changed = CaseTicket.objects.open().filter(available, pk=ticket_id).update(
@@ -222,6 +227,12 @@ def create_intent(ticket_id, agent, actor=None, contact_role='', recall=False):
     if optional(ticket.source_data) or (ticket.source_type == 'signature' and ticket.source_data.get('employer_signature_missing')):
         tickets = [ticket]
         linked = list(CaseTicket.objects.open().filter(source_type=SATISFACTION, learner_email=ticket.learner_email))
+    else:
+        # An extra call by a manager may be given to someone other than the learner's specialist. Calling it covers
+        # only the cases this specialist may take, and calling the learner's other cases leaves it with whoever has it.
+        team = specialists()
+        tickets = [item for item in tickets if item.pk == ticket.pk or 'manual' not in (ticket.source_type, item.source_type)
+                   or not claim_refusal(item, agent, team)]
     if not tickets:
         raise Conflict('This contact is no longer eligible for a call. Refresh the directory.')
     for item in tickets:

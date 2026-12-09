@@ -894,6 +894,16 @@ class ExtraCallAssignmentTests(TestCase):
             can_work(case, self.bob.user)
         claim(case.pk, self.alice)
 
+    def test_an_extra_call_given_to_someone_else_is_called_without_the_learners_other_cases(self):
+        epa = CaseTicket.objects.create(source_type='epa', reason_key='epa:ann', learner_email='ann@x.test', learner_name='Ann',
+                                        learner_phone='+447700900001', due_at=timezone.now() + timedelta(days=2))
+        case = self.extra(self.alice)
+        intent = create_intent(case.pk, self.alice)
+        self.assertEqual(list(intent.tickets.values_list('pk', flat=True)), [case.pk])
+        self.assertIsNone(CaseTicket.objects.get(pk=epa.pk).claimed_by_id)   # still Bob's
+        # Bob's own call still takes his learner's cases, but not the extra call Alice was given.
+        self.assertEqual(list(create_intent(epa.pk, self.bob).tickets.values_list('pk', flat=True)), [epa.pk])
+
     def test_a_shared_call_follows_the_allocation_and_a_switched_off_receiver_hands_it_back(self):
         self.assertEqual(allocated_owner('ann@x.test', 'manual', source_data=self.extra(None).source_data), self.bob.pk)
         case = self.extra(self.alice)
