@@ -1,4 +1,5 @@
 import type { BookingLinks, Overview } from '../api';
+import './booking-links.css';
 
 const names: Record<string, string> = { mcm: 'Monthly coaching', pr: 'Progress review', support: 'Support session' };
 
@@ -19,7 +20,7 @@ export default function BookingLinksView({ overview }: { overview: Overview }) {
       <p>Open the coach’s service while speaking with a learner, or copy its link into a booking invitation.</p>
       <p className="ec-muted">Links come from each coach’s page in the LMS Coach directory. The link that fits the case is included in each learner’s booking email (missed-lecture catch-ups use the coach’s support link).</p>
       <div className="ec-table-wrap">
-        <table>
+        <table className="booking-links-table">
           <thead><tr><th>Coach</th><th>Learners</th><th>Booking services</th></tr></thead>
           <tbody>
             {rows.map(([coach, entry]) => (
@@ -28,7 +29,7 @@ export default function BookingLinksView({ overview }: { overview: Overview }) {
                 <td>{entry.learners.size}</td>
                 <td>
                   {Object.entries(entry.links).length
-                    ? Object.entries(entry.links).map(([kind, url]) => <p key={kind}><a href={url} target="_blank" rel="noopener noreferrer">{names[kind] || kind}</a></p>)
+                    ? <div className="booking-links-services">{Object.entries(entry.links).map(([kind, url]) => <a key={kind} href={url} target="_blank" rel="noopener noreferrer">{names[kind] || kind}</a>)}</div>
                     : 'No Microsoft Bookings page is mapped for this coach'}
                 </td>
               </tr>

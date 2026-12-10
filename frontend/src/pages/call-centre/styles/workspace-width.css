@@ -1,7 +1,26 @@
 /* Keep all Engagement Centre views aligned, including dashboards and calling workspaces. */
+html:has(.engagement-portal) {
+  scrollbar-gutter: stable;
+}
+
+.engagement-portal .workspace-page-loading {
+  display: grid;
+  place-items: center;
+  min-height: max(12rem, calc(100dvh - 120px));
+}
+
 .kbc-portals .workspace-app .workspace-layout .workspace-content {
   width: 100%;
   max-width: 1600px;
+}
+
+/* Custom overview banners start at the same edge as the shared page banner. */
+.engagement-portal #engagement-centre :is(.dd-home, .coaches-index) {
+  margin-top: 0;
+}
+
+.engagement-portal #engagement-centre :is(.dd-home, .coaches-index) > .ec-status:empty {
+  display: none;
 }
 
 .kbc-portals .workspace-app .workspace-layout .workspace-main {

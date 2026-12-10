@@ -31,7 +31,7 @@ import {
 
 type Props = {
   overview: Overview; agent: AgentStats | undefined; session: Session; section: string; page: string; lists: string[];
-  rang: InboundListing | null; name: string; status: ReactNode; onSection: (key: string) => void; onExit?: () => void; onRefresh: () => void; onMonth: (month: string) => void;
+  rang: InboundListing | null; name: string; status: ReactNode; alerts?: ReactNode; onSection: (key: string) => void; onExit?: () => void; onRefresh: () => void; onMonth: (month: string) => void;
   notify: (message: string, error?: boolean) => void;
 };
 
@@ -59,7 +59,7 @@ function ProgressStrip({ agent, overview, onCall = 0 }: { agent: AgentStats | un
 
 /** The specialist's desk: Today (their line, who rang, the next call, their lists), the call lists as tabs, missed calls,
  * their calls, and How I'm doing (the week, the month, call reviews and achievements) as tabs. */
-export default function Desk({ overview, agent, session, section, page, lists, rang, name, status, onSection, onExit, onRefresh, onMonth, notify }: Props) {
+export default function Desk({ overview, agent, session, section, page, lists, rang, name, status, alerts, onSection, onExit, onRefresh, onMonth, notify }: Props) {
   const [tabs, setTabs] = useState<number[]>([]);
   const [current, setCurrent] = useState<number | null>(null);
   const [detailId, setDetailId] = useState<number | null>(null);
@@ -302,12 +302,6 @@ export default function Desk({ overview, agent, session, section, page, lists, r
 
   return (
     <>
-      {onExit && (
-        <div className="ed-preview">
-          <span><strong>Director preview · {name}</strong> · Calls and edits are disabled. {name} signs in with their own account to use this calling workspace.</span>
-          <button type="button" onClick={onExit}>Return to director</button>
-        </div>
-      )}
       <header className="ed-head">
         <div><p className="ec-eyebrow">{longDate(overview.today)} · {name}</p><h1>{DESK_PAGES.find(item => item[0] === page)?.[1] || 'Today'}</h1></div>
         <div className="ec-buttons">
@@ -318,6 +312,13 @@ export default function Desk({ overview, agent, session, section, page, lists, r
           <button type="button" onClick={onRefresh}>Refresh</button>
         </div>
       </header>
+      {onExit && (
+        <div className="ed-preview">
+          <span><strong>Director preview · {name}</strong> · Calls and edits are disabled. {name} signs in with their own account to use this calling workspace.</span>
+          <button type="button" onClick={onExit}>Return to director</button>
+        </div>
+      )}
+      {alerts}
       {pageTabs && (
         <div className={`dk-tabs${page === 'lists' ? ' dk-list-tabs' : ''}`} role="tablist" aria-label={page === 'lists' ? 'Your call lists' : 'How you are doing'}>
           {pageTabs.map(([key, label]) => (

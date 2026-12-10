@@ -593,8 +593,11 @@
   padding: 1.35rem 1.5rem;
   border: 1px solid #442f55;
   border-radius: 12px;
-  background: linear-gradient(90deg, rgba(48, 32, 71, .96) 0%, rgba(48, 32, 71, .88) 48%, rgba(48, 32, 71, .68) 100%), url('/events-conference.png') center 45% / cover no-repeat;
+  position: relative;
+  isolation: isolate;
+  background: #302047;
 }
+.kbc-portals .dd-home .dd-welcome::before { content: ''; position: absolute; z-index: -1; inset: 0 0 0 auto; height: 100%; width: auto; max-width: 100%; aspect-ratio: 1672 / 941; border-radius: inherit; background: linear-gradient(rgba(48, 32, 71, .3), rgba(48, 32, 71, .3)), url('/events-conference.png') right center / contain no-repeat; -webkit-mask-image: linear-gradient(to right, transparent, #000 55%); mask-image: linear-gradient(to right, transparent, #000 55%); }
 .kbc-portals .dd-home .dd-welcome-path { color: #e4d9eb; font-size: .72rem; letter-spacing: .05em; }
 .kbc-portals .dd-home .dd-welcome h1 { color: #fff; font: 700 1.75rem/1.15 var(--portal-font-body); letter-spacing: -.035em; }
 .kbc-portals .dd-home .dd-welcome .dd-welcome-meta,

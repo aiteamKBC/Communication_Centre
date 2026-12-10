@@ -42,7 +42,8 @@
 .engagement-portal .workspace-topbar { border: 1px solid var(--ec-border); box-shadow: 0 2px 12px rgba(35, 24, 49, .04); }
 
 .engagement-portal #engagement-centre { --dd-ink: var(--ec-ink); --dd-muted: var(--ec-muted); --dd-line: var(--ec-border); --dd-purple: var(--ec-brand); }
-.engagement-portal #engagement-centre > .ec-head { padding: 1.25rem 1.4rem; border: 1px solid #442f55; border-radius: var(--ec-radius); background: linear-gradient(90deg, rgba(48, 32, 71, .96), rgba(48, 32, 71, .72)), var(--page-banner, url('/events-conference.png')) center 45% / cover no-repeat; }
+.engagement-portal #engagement-centre > .ec-head { position: relative; isolation: isolate; padding: 1.25rem 1.4rem; border: 1px solid #442f55; border-radius: var(--ec-radius); background: #302047; }
+.engagement-portal #engagement-centre > .ec-head::before { content: ''; position: absolute; z-index: -1; inset: 0 0 0 auto; height: 100%; width: auto; max-width: 100%; aspect-ratio: var(--page-banner-ratio, 1200 / 614); border-radius: inherit; background: linear-gradient(rgba(48, 32, 71, .3), rgba(48, 32, 71, .3)), var(--page-banner, url('/events-conference.png')) right center / contain no-repeat; -webkit-mask-image: linear-gradient(to right, transparent, #000 55%); mask-image: linear-gradient(to right, transparent, #000 55%); }
 .engagement-portal [data-banner='scorecards'] { --page-banner: url('/banners/ab727551.jpg'); }
 .engagement-portal [data-banner='satisfaction'] { --page-banner: url('/banners/23d4d72b.jpg'); }
 .engagement-portal [data-banner='meetings'] { --page-banner: url('/banners/f6843fda.jpg'); }
@@ -52,7 +53,7 @@
 .engagement-portal [data-banner='missed'] { --page-banner: url('/banners/40ed8cc9.jpg'); }
 .engagement-portal [data-banner='attendance'] { --page-banner: url('/banners/7607e787.jpg'); }
 .engagement-portal [data-banner='delegation'] { --page-banner: url('/banners/8014637e.jpg'); }
-.engagement-portal [data-banner='phone'] { --page-banner: url('/banners/358faaeb.jpg'); }
+.engagement-portal [data-banner='phone'] { --page-banner: url('/banners/358faaeb.jpg'); --page-banner-ratio: 3 / 1; }
 .engagement-portal [data-banner='allocations'] { --page-banner: url('/banners/388d7bcb.jpg'); }
 .engagement-portal [data-banner='event-allocation'] { --page-banner: url('/banners/731dc3ca.jpg'); }
 .engagement-portal [data-banner='bookings'] { --page-banner: url('/banners/f08c8971.jpg'); }
@@ -95,6 +96,7 @@
 
 /* The coaches and meetings views have dedicated layouts; align their surfaces with the shared system. */
 .engagement-portal .coaches-intro { background: linear-gradient(90deg, rgba(48, 32, 71, .96), rgba(48, 32, 71, .68)), url('/banners/2b65de97.jpg') center 45% / cover no-repeat; border: 1px solid #442f55; border-radius: var(--ec-radius); color: #fff; }
+.engagement-portal .coaches-index .coaches-intro { background: linear-gradient(90deg, rgba(48, 32, 71, .35), rgba(48, 32, 71, .3)), url('/banners/coaches-mentoring.png') right top / auto 450% no-repeat, #1b091f; }
 .engagement-portal .coaches-intro .coaches-kicker { color: #e4d9eb; }
 .engagement-portal .coaches-intro h1, .engagement-portal .coaches-intro h2 { color: #fff; font-family: var(--portal-font-body); letter-spacing: -.035em; }
 .engagement-portal .coaches-intro p, .engagement-portal #engagement-centre .coaches-intro .ec-muted { color: #eee7f4; }

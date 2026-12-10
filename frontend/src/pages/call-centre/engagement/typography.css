@@ -32,3 +32,9 @@
 .kbc-portals .workspace-brand-text strong {
   font-weight: 600;
 }
+
+/* Keep controls and emphasized text readable without the heavy bold used by
+   individual workspace views. Regular body text retains its original weight. */
+.kbc-portals .workspace-app :is(label, legend, button, select, input, textarea, th, strong, b, summary) {
+  font-weight: 500 !important;
+}

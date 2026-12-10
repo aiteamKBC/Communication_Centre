@@ -1,6 +1,6 @@
 import LoadingBars from '../../../components/feature/LoadingBars';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { PointerEvent, RefObject } from 'react';
+import type { PointerEvent, RefObject, ReactNode } from 'react';
 import { ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, Search, Users, UserRound, PhoneOff } from 'lucide-react';
 import CoachActivity from '../../coach-centre/CoachActivity';
 import CoachDesk from '../../coach-centre/CoachDesk';
@@ -14,9 +14,9 @@ type Listing = { coaches: Coach[]; unmatched_learners: number; complete: boolean
 type Order = 'name' | 'missed';
 
 /** The director's Coaches tab: every coach with active learners, and any coach's desk opened from it. */
-export default function Coaches({ coach, onOpen, onBack, onRequestCall, onRefresh, date, name }: {
+export default function Coaches({ coach, onOpen, onBack, onRequestCall, onRefresh, date, name, status }: {
   coach: string | null; onOpen: (email: string) => void; onBack: () => void;
-  onRequestCall: () => void; onRefresh: () => void; date: string; name: string;
+  onRequestCall: () => void; onRefresh: () => void; date: string; name: string; status?: ReactNode;
 }) {
   if (coach) {
     return (
@@ -26,10 +26,10 @@ export default function Coaches({ coach, onOpen, onBack, onRequestCall, onRefres
       </>
     );
   }
-  return <CoachIndex onOpen={onOpen} onRequestCall={onRequestCall} onRefresh={onRefresh} date={date} name={name} />;
+  return <CoachIndex onOpen={onOpen} onRequestCall={onRequestCall} onRefresh={onRefresh} date={date} name={name} status={status} />;
 }
 
-function CoachIndex({ onOpen, onRequestCall, onRefresh, date, name }: { onOpen: (email: string) => void; onRequestCall: () => void; onRefresh: () => void; date: string; name: string }) {
+function CoachIndex({ onOpen, onRequestCall, onRefresh, date, name, status }: { onOpen: (email: string) => void; onRequestCall: () => void; onRefresh: () => void; date: string; name: string; status?: ReactNode }) {
   const listing = useCallCentre<Listing>('coaches/');
   const [search, setSearch] = useState('');
   const [order, setOrder] = useState<Order>('name');
@@ -49,7 +49,7 @@ function CoachIndex({ onOpen, onRequestCall, onRefresh, date, name }: { onOpen: 
   if (!listing.data) {
     return listing.error
       ? <div role="alert"><p>{listing.error}</p><button type="button" onClick={listing.refresh}>Try again</button></div>
-      : <p><LoadingBars inline /></p>;
+      : <div className="workspace-page-loading"><LoadingBars /></div>;
   }
   const { coaches, unmatched_learners: unmatched, complete } = listing.data;
   const totals = coaches.reduce((sum, c) => ({ learners: sum.learners + c.learners, missed: sum.missed + c.missed_lectures, notCalled: sum.notCalled + c.not_called }), { learners: 0, missed: 0, notCalled: 0 });
@@ -62,6 +62,7 @@ function CoachIndex({ onOpen, onRequestCall, onRefresh, date, name }: { onOpen: 
           <button type="button" onClick={() => { onRefresh(); listing.refresh(); }}>Refresh</button>
         </div>
       </div>
+      {status}
       <div className="coaches-summary" aria-label="Coaching overview totals">
         <div><span className="coaches-summary-icon"><Users size={18} /></span><span><small>Coaches</small><strong>{coaches.length}</strong></span></div>
         <div><span className="coaches-summary-icon"><UserRound size={18} /></span><span><small>Active learners</small><strong>{totals.learners}</strong></span></div>

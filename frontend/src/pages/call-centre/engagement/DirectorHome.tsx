@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useCallCentre } from '../api';
 import type { Overview } from '../api';
@@ -181,9 +182,9 @@ function EventsPanel() {
 }
 
 /** The director's overview: the board live, what needs attention, events, the month in figures and graphs, and the team ranked. */
-export default function DirectorHome({ overview, live, now, go, onMonth, onRequestCall, onRefresh }: {
+export default function DirectorHome({ overview, live, now, go, onMonth, onRequestCall, onRefresh, status }: {
   overview: Overview; live: Live | null; now: number; go: Go; onMonth: (month: string) => void;
-  onRequestCall: () => void; onRefresh: () => void;
+  onRequestCall: () => void; onRefresh: () => void; status?: ReactNode;
 }) {
   const agents = overview.agents;
   const totals = monthTotals(agents);
@@ -208,6 +209,7 @@ export default function DirectorHome({ overview, live, now, go, onMonth, onReque
           </button>
         </div>
       </section>
+      {status}
       <div className="dd-home-top">
         <Switchboard agents={agents} live={live} now={now} onOpen={openSpecialist} />
       </div>

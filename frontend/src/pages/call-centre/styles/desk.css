@@ -142,17 +142,18 @@
 
 /* ---- Tasks from the director (task delegation) ---- */
 .kbc-portals .dk-new-tasks { overflow: hidden; border: 1px solid #e8e0d2; border-radius: 14px; background: #fffdf8; }
-.kbc-portals .dk-new-tasks-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: 1rem 1.15rem; border-bottom: 1px solid #eee7dc; }
-.kbc-portals .workspace-app .ed .dk-new-tasks-head h2 { margin: .15rem 0 0; font-size: 1.2rem; line-height: 1.2; }
+.kbc-portals .dk-new-tasks-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; padding: 1.1rem 1.25rem; border-bottom: 1px solid #eee7dc; }
+.kbc-portals .workspace-app .ed .dk-new-tasks-head h2 { margin: .2rem 0 0; font-family: var(--dd-serif); font-weight: 400; font-size: 1.4rem; line-height: 1.2; }
 .kbc-portals .dk-new-tasks-head > span { padding: .3rem .65rem; border-radius: 999px; background: #f5ead3; color: #765614; font-size: .8rem; font-weight: 600; }
-.kbc-portals .dk-new-tasks-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.kbc-portals .dk-new-tasks p { display: flex; align-items: center; gap: .75rem; min-width: 0; margin: 0; padding: .8rem 1.15rem; border-bottom: 1px solid #eee7dc; font-size: .9rem; line-height: 1.45; }
-.kbc-portals .dk-new-tasks p:nth-child(odd) { border-right: 1px solid #eee7dc; }
-.kbc-portals .dk-new-tasks p > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.kbc-portals .workspace-app .ec .dk-new-tasks button { flex: none; margin-left: auto; }
-@media (max-width: 760px) {
-  .kbc-portals .dk-new-tasks-list { grid-template-columns: 1fr; }
-  .kbc-portals .dk-new-tasks p:nth-child(odd) { border-right: 0; }
+.kbc-portals .dk-new-tasks-list { display: grid; }
+.kbc-portals .dk-new-tasks-list > p { display: flex; align-items: center; gap: 1rem; min-width: 0; margin: 0; padding: 1rem 1.25rem; font-size: .9rem; line-height: 1.5; }
+.kbc-portals .dk-new-tasks-list > p + p { border-top: 1px solid #eee7dc; }
+.kbc-portals .dk-new-tasks-list > p > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kbc-portals .workspace-app .ec .dk-new-tasks-list button { flex: none; margin-left: auto; }
+@media (max-width: 480px) {
+  .kbc-portals .dk-new-tasks-list > p { flex-wrap: wrap; }
+  .kbc-portals .dk-new-tasks-list > p > span { flex-basis: 100%; }
+  .kbc-portals .workspace-app .ec .dk-new-tasks-list button { margin-left: 0; }
 }
 .kbc-portals .workspace-app .ec button.dk-tile.task { border-style: dashed; border-color: var(--dd-gold); background: #fffdf8; }
 .kbc-portals .dk-tile.task small { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: #8a6d1f; }

@@ -164,7 +164,7 @@ export default function Allocation({ csrf, employerSpecialists = [], onWorkspace
 
   return (
     <>
-      <section className="ec-card ec-allocation-intro">
+      <section className="ec-card ec-allocation-intro ec-learner-allocation-intro">
         <div className="ec-head">
           <div>
             <h2>Allocate by employer</h2>
@@ -199,17 +199,17 @@ export default function Allocation({ csrf, employerSpecialists = [], onWorkspace
               </div>
             );
           })}
-          <div className="ec-stat"><span>Shared queue</span><strong>{sharedCount}</strong>
+          <div className="ec-stat ec-allocation-shared"><span>Shared queue</span><strong>{sharedCount}</strong>
             <span>learners any specialist can call{employerSpecialists.length ? `, including the employer specialists’ ${learners.filter(l => employerSpecialists.includes(ownerOf(l.email) ?? -1)).length}` : ''}</span>
             <button type="button" disabled={busy || !sharedCount} onClick={() => { setFrom(SHARED); setTo(''); }}>Transfer to a specialist…</button></div>
         </div>
         {inactive.map(p => (
-          <p key={p.id} className="ec-alert" role="alert">
-            {p.display_name} is switched off but still has {p.learners} {p.learners === 1 ? 'learner' : 'learners'} allocated. Until they are handed over, those learners are in the shared queue.
-            {' '}<button type="button" disabled={busy} onClick={() => { setFrom(String(p.id)); setTo(''); }}>Hand over their learners</button>
-          </p>
+          <div key={p.id} className="ec-alert ec-allocation-alert" role="alert">
+            <span>{p.display_name} is switched off but still has {p.learners} {p.learners === 1 ? 'learner' : 'learners'} allocated. Until they are handed over, those learners are in the shared queue.</span>
+            <button type="button" disabled={busy} onClick={() => { setFrom(String(p.id)); setTo(''); }}>Hand over their learners</button>
+          </div>
         ))}
-        <div className="ec-tools" aria-label="Hand over learners">
+        <div className="ec-tools ec-allocation-handover" aria-label="Hand over learners">
           <label>Hand over all learners of
             <select value={from} onChange={event => setFrom(event.target.value)}>
               <option value="">Choose a specialist…</option>

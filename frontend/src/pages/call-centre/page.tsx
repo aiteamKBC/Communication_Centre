@@ -52,8 +52,7 @@ const DIRECTOR_NAV: [string, [string, string, string][]][] = [
     ['scorecards', 'Scorecards', 'chart'], ['satisfaction', 'Satisfaction', 'star'],
     ['meetings', 'Review meetings', 'calendar'], ['outcomes', 'Review outcomes', 'check'], ['emails', 'Emails', 'message']]],
   ['Calls', [['calls', 'Calls', 'clock'], ['missed', 'Missed calls & voicemails', 'message'], ['attendance', 'Attendance edits', 'check'],
-    ['delegation', 'Task delegation', 'people'],
-    ['operator', 'Calling desk', 'phone']]],
+    ['delegation', 'Task delegation', 'people']]],
   ['Setup', [['phone', 'Zoom Phone', 'settings'], ['allocations', 'Learner allocation', 'book'], ['event-allocation', 'Event allocation', 'calendar'], ['bookings', 'Coach booking links', 'calendar'],
     ['settings', 'Settings', 'check']]],
 ];
@@ -145,14 +144,12 @@ export default function CallCentrePage() {
     key: `desk:${key}`, icon,
     label: key === 'lists' ? `${label} (${listsTotal(deskOverview, layout, topics)})` : key === 'rang' && rangOpen ? `${label} (${rangOpen})` : label,
   }));
-  const groups: NavGroup[] = !overview || !deskOverview ? [] : inDesk
-    ? [
-      { title: 'My calling day', items: deskItems },
-      ...(director ? [{ title: 'Director', items: [{ key: 'exit', label: 'Return to director', icon: 'back' }] }]
-        : [{ title: 'Engagement', items: [{ key: 'view:phone', label: 'Zoom Phone', icon: 'settings' }] }]),
-    ]
-    : director ? DIRECTOR_NAV.map(([title, items]) => ({ title, items: items.map(([key, label, icon]) => ({ key: `view:${key}`, label, icon })) }))
-      : [
+  const groups: NavGroup[] = !overview || !deskOverview ? [] : director
+    ? DIRECTOR_NAV.flatMap(([title, items]) => [
+      { title, items: items.map(([key, label, icon]) => ({ key: `view:${key}`, label, icon })) },
+      ...(title === 'Calls' ? [{ title: 'Calling desk', items: deskItems }] : []),
+    ])
+    : [
         { title: 'My calling day', items: deskItems },
         { title: 'Engagement', items: [{ key: 'view:phone', label: 'Zoom Phone', icon: 'settings' }] },
       ];
@@ -160,7 +157,9 @@ export default function CallCentrePage() {
 
   function navigateTo(key: string) {
     if (key === 'exit') setParam({ view: null, operator: null, section: null, case: null });
-    else if (key.startsWith('desk:')) setParam(director ? { section: key.slice(5) } : { view: null, section: key.slice(5) });
+    else if (key.startsWith('desk:')) setParam(director
+      ? { view: 'operator', section: key.slice(5), case: null, agent: null, coach: null, learner: null }
+      : { view: null, section: key.slice(5) });
     else if (key.startsWith('view:')) go(key.slice(5));
   }
 
@@ -185,19 +184,19 @@ export default function CallCentrePage() {
   } else if (!overview) {
     content = overviewState.error
       ? <div role="alert"><p>{overviewState.error}</p><button type="button" onClick={refresh}>Try again</button></div>
-      : <div className="flex justify-center py-8"><LoadingBars /></div>;
+      : <div className="workspace-page-loading"><LoadingBars /></div>;
   } else if (inDesk && deskOverview) {
     content = (
       <div id="engagement-centre" className="ec ed">
-        {failingSources(overview).length > 0 && <p className="ec-alert" role="alert">
+        <Desk
+          alerts={<>{failingSources(overview).length > 0 && <p className="ec-alert" role="alert">
           Some data sources are unavailable ({failingSources(overview).map(source => human(source.name.replace(/^source:/, ''))).join(', ')}).
           {' '}Lists may be incomplete; existing cases have been retained. Ask a manager to check Connections.
         </p>}
         {(!overview.cycle?.last_success_at || Date.now() - Date.parse(overview.cycle.last_success_at) > 30 * 60 * 1000) &&
           <p className="ec-alert" role="alert">Synchronization is overdue or has not completed. Refresh only reloads saved cases; it does not run synchronization.</p>}
         {overview.cases_truncated && <p className="ec-alert" role="alert">The case list is truncated. These counters do not include every case.</p>}
-        {role === 'viewer' && <p className="ec-alert">Ask a manager to set up your agent profile to call learners and record outcomes. This calling workspace is read-only until then.</p>}
-        <Desk
+        {role === 'viewer' && <p className="ec-alert">Ask a manager to set up your agent profile to call learners and record outcomes. This calling workspace is read-only until then.</p>}</>}
           overview={deskOverview} agent={deskAgent} session={session} section={section} page={deskPage} lists={topics}
           rang={rangState.data}
           name={deskAgent?.display_name || overview.access.display_name} status={status}
@@ -222,7 +221,7 @@ export default function CallCentrePage() {
             <button type="button" onClick={refresh}>Refresh</button>
           </div>
         </div>}
-        {status}
+        {(caseId || (view !== 'director' && (view !== 'coaches' || params.get('coach')))) && status}
         <div id="ec-body">
           {caseId ? (
             <LearnerWorkspace key={caseId} id={caseId} overview={overview} session={session}
@@ -252,7 +251,7 @@ export default function CallCentrePage() {
               ) : view === 'coaches' ? (
                   <Coaches coach={params.get('coach')} onOpen={email => setParam({ coach: email, learner: null })}
                     onBack={() => setParam({ coach: null, learner: null })} onRequestCall={() => setRequesting(true)}
-                    onRefresh={refresh} date={longDate(overview.today)} name={overview.access.display_name} />
+                    onRefresh={refresh} date={longDate(overview.today)} name={overview.access.display_name} status={status} />
                 )
                 : view === 'specialist' && specialistId ? (
                   <SpecialistPage overview={overview} agentId={specialistId} live={live} now={now} go={go}
@@ -267,7 +266,7 @@ export default function CallCentrePage() {
                   : view === 'attendance' ? <AttendanceEdits session={session} notify={notify} onOpenCase={openCase} />
                   : view === 'calls' ? <CallsPage overview={overview} session={session} onOpenCase={openCase} onChanged={refresh} notify={notify} />
                     : <DirectorHome overview={overview} live={live} now={now} go={go} onMonth={value => setParam({ month: value })}
-                      onRequestCall={() => setRequesting(true)} onRefresh={refresh} />}
+                      onRequestCall={() => setRequesting(true)} onRefresh={refresh} status={status} />}
         </div>
         {director && (
           <RequestCall

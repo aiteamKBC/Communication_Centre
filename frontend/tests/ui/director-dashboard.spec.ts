@@ -120,9 +120,9 @@ test('the overview shows the board live, what needs the director, the month in g
   await expect(page.getByRole('img', { name: /Calls made per working day/ })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('overview.png'), fullPage: true });
 
-  // The sidebar: Monitor, Calls and cases, Setup; Zoom Phone stays.
+  // Director and calling desk navigation stay together in the same sidebar.
   const nav = page.getByRole('navigation').first();
-  for (const name of ['Overview', 'Scorecards', 'Calls', 'Calling desk', 'Zoom Phone', 'Learner allocation', 'Settings']) {
+  for (const name of ['Overview', 'Scorecards', 'Calls', 'Today', 'My calls', 'Zoom Phone', 'Learner allocation', 'Settings']) {
     await expect(nav.getByRole('button', { name, exact: true })).toBeVisible();
   }
   await expect(nav.getByRole('button', { name: 'Specialists', exact: true })).toHaveCount(0);
@@ -167,6 +167,21 @@ test('the overview works on a phone', async ({ page }) => {
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
   await page.screenshot({ path: test.info().outputPath('overview-phone.png'), fullPage: true });
+});
+
+test('the director can move between the calling desk and overview without switching navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await open(page);
+  const nav = page.getByRole('navigation').first();
+  await nav.getByRole('button', { name: 'Today', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Today', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('button', { name: 'Overview', exact: true })).toBeVisible();
+  await nav.getByRole('button', { name: 'My calls', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'My calls', level: 1 })).toBeVisible();
+  await nav.getByRole('button', { name: 'Overview', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Today', exact: true })).toBeVisible();
 });
 
 for (const width of [1440, 390]) {
