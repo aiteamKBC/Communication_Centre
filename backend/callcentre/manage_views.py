@@ -27,7 +27,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import attendance_edits, booking_links, email_log, delegation, do_not_call, phone_numbers, email_settings, employer_desk, event_emails, mailer, zoom_accounts, zoom_lines
+from . import attendance_edits, booking_links, email_log, delegation, extra_calls, do_not_call, phone_numbers, email_settings, employer_desk, event_emails, mailer, zoom_accounts, zoom_lines
 from .access import is_director
 from .allocation import owners
 from .call_scope import system_calls
@@ -299,6 +299,23 @@ def call_requests(request):
                                         'assigned_to': agent.display_name if agent else None}, actor=actor)
     return JsonResponse({'created': created, 'already': len(chosen) - created, 'given': dict(given)},
                         status=201 if created else 200)
+
+
+@authenticated
+@require_http_methods(['GET', 'POST'])
+@csrf_protect
+def call_request_lists(request):
+    """Director's Extra calls page: each list sent with Request a call and its results; ``?key=`` one list's learners;
+    POST ``{"action": "end", "key"}`` ends a list, closing its open calls so they leave the specialists' desks."""
+    require_manager(request.user)
+    if request.method == 'POST':
+        data = body(request)
+        if data.get('action') != 'end':
+            raise ValueError('Unknown action.')
+        return JsonResponse({'ended': extra_calls.end(data.get('key'), request.user.get_username(), data.get('note'))})
+    if request.GET.get('key'):
+        return JsonResponse(extra_calls.cases(request.GET['key']))
+    return JsonResponse({'lists': extra_calls.lists()})
 
 
 MATCH_LIMIT = 1000

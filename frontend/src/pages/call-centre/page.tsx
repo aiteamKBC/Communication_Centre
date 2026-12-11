@@ -19,6 +19,7 @@ import EmailLog from './engagement/EmailLog';
 import PhoneNumbers from './engagement/PhoneNumbers';
 import EmployerSpecialists from './engagement/EmployerSpecialists';
 import EventAllocation from './engagement/EventAllocation';
+import ExtraCalls from './engagement/ExtraCalls';
 import Imports from './engagement/Imports';
 import { useLive } from './engagement/live';
 import type { InboundListing } from './engagement/inbound';
@@ -47,7 +48,7 @@ const DIRECTOR_NAV: [string, [string, string, string][]][] = [
     ['scorecards', 'Scorecards', 'chart'], ['satisfaction', 'Satisfaction', 'star'],
     ['meetings', 'Review meetings', 'calendar'], ['outcomes', 'Review outcomes', 'check'], ['emails', 'Emails', 'message']]],
   ['Calls', [['calls', 'Calls', 'clock'], ['missed', 'Missed calls & voicemails', 'message'], ['attendance', 'Attendance edits', 'check'],
-    ['delegation', 'Task delegation', 'people'],
+    ['delegation', 'Task delegation', 'people'], ['extra-calls', 'Extra calls', 'phone'],
     ['operator', 'Calling desk', 'phone']]],
   ['Setup', [['phone', 'Zoom Phone', 'settings'], ['allocations', 'Learner allocation', 'book'], ['event-allocation', 'Event allocation', 'calendar'], ['bookings', 'Coach booking links', 'calendar'],
     ['settings', 'Settings', 'check']]],
@@ -56,7 +57,7 @@ const TITLES: Record<string, string> = {
   director: 'Overview', specialists: 'Specialists', specialist: 'Specialists', coaches: 'Coaches', scorecards: 'Scorecards', satisfaction: 'Learner satisfaction', calls: 'Calls',
   bookings: 'Coach booking links', allocations: 'Learner allocation', 'event-allocation': 'Event allocation',
   phone: 'Zoom Phone', settings: 'Settings', meetings: 'Review meetings', outcomes: 'Review outcomes', missed: 'Missed calls & voicemails',
-  delegation: 'Task delegation', attendance: 'Attendance edits', emails: 'Emails',
+  delegation: 'Task delegation', 'extra-calls': 'Extra calls by manager', attendance: 'Attendance edits', emails: 'Emails',
 };
 // Pages folded into another: Import & export and Connections & rules sit in Settings, call quality in Calls.
 const MOVED: Record<string, string> = { imports: 'settings', connections: 'settings', quality: 'calls', cases: 'director' };
@@ -257,6 +258,7 @@ export default function CallCentrePage() {
                   : view === 'meetings' ? <ReviewMeetings today={overview.today} />
                   : view === 'outcomes' ? <ReviewOutcomes today={overview.today} csrf={config.data?.csrf_token || ''} />
                   : view === 'delegation' ? <TaskDelegation overview={overview} csrf={config.data?.csrf_token || ''} onChanged={refresh} notify={notify} />
+                  : view === 'extra-calls' ? <ExtraCalls csrf={config.data?.csrf_token || ''} onOpenCase={openCase} onChanged={refresh} notify={notify} />
                   : view === 'missed' ? <MissedCalls session={session} revision={overview.generated_at} onOpenCase={openCase} />
                   : view === 'emails' ? <EmailLog onOpenCase={openCase} />
                   : view === 'attendance' ? <AttendanceEdits session={session} notify={notify} onOpenCase={openCase} />

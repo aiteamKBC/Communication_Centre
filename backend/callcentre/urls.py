@@ -47,6 +47,7 @@ urlpatterns = [
     path('identity-status/', manage_views.identity_status),
     path('requests/', manage_views.call_requests),
     path('requests/match/', manage_views.call_request_match),
+    path('requests/lists/', manage_views.call_request_lists),
     path('allocations/', manage_views.allocations),
     path('coach-pages/', manage_views.coach_pages),
     path('settings/', manage_views.settings_view),

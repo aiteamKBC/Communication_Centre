@@ -932,6 +932,43 @@ class ExtraCallAssignmentTests(TestCase):
         self.assertEqual(CaseTicket.objects.get(pk=case.pk).status, 'resolved')
         self.assertTrue(case.events.filter(kind=FORM_SAVED).exists())
 
+    def test_a_list_shows_its_results_and_ending_it_takes_its_open_calls_off_the_desks(self):
+        from . import extra_calls
+        key = str(uuid.uuid4())
+        made = []
+        for name in ('ann', 'ben', 'cat'):
+            made.append(CaseTicket.objects.create(
+                source_type='manual', reason_key=f'manual:{name}@x.test:{key}', learner_email=f'{name}@x.test', learner_name=name.title(),
+                learner_phone='+447700900001', due_at=timezone.now() + timedelta(days=1),
+                source_data={'title': 'Check-in', 'purpose': 'Agree the next step.', 'requested_by': 'director', 'assigned_agent_id': self.alice.pk}))
+        other = self.extra(self.bob)   # another list: never touched by ending this one
+        ann, ben, cat = made
+        create_intent(ann.pk, self.alice)
+        one_transaction(ann.pk, self.alice.user, [{'id': ann.pk, 'outcome': 'resolve'}], note='All sorted.')
+        create_intent(ben.pk, self.alice)
+        one_transaction(ben.pk, self.alice.user, [{'id': ben.pk, 'outcome': 'no_answer'}])
+
+        listed = next(item for item in extra_calls.lists() if item['key'] == key)
+        self.assertEqual((listed['total'], listed['open'], listed['done'], listed['ended'], listed['called']), (3, 2, 1, 0, 2))
+        self.assertEqual(listed['given_to'], ['Alice'])
+        rows = {row['learner_name']: row for row in extra_calls.cases(key)['cases']}
+        self.assertEqual((rows['Ann']['state'], rows['Ann']['last']['outcome']), ('done', 'resolve'))
+        self.assertEqual((rows['Ben']['state'], rows['Ben']['last']['outcome'], rows['Ben']['calls']), ('open', 'no_answer', 1))
+        self.assertIsNone(rows['Cat']['last'])
+
+        self.assertEqual(extra_calls.end(key, 'director', 'Campaign over.'), 2)
+        states = {ticket.learner_name: (ticket.status, ticket.resolution_option)
+                  for ticket in CaseTicket.objects.filter(pk__in=[ann.pk, ben.pk, cat.pk])}
+        self.assertEqual(states['Ann'], ('resolved', 'other'))   # its own result kept
+        self.assertEqual({states['Ben'], states['Cat']}, {('resolved', extra_calls.ENDED)})
+        self.assertFalse(CaseTicket.objects.open().filter(pk__in=[ben.pk, cat.pk]).exists())
+        self.assertEqual(CaseTicket.objects.get(pk=other.pk).status, 'new')
+        rows = {row['learner_name']: row for row in extra_calls.cases(key)['cases']}
+        self.assertEqual((rows['Cat']['state'], rows['Cat']['ended']['note'], rows['Ben']['last']['outcome']), ('ended', 'Campaign over.', 'no_answer'))
+        self.assertEqual(extra_calls.end(key, 'director'), 0)
+        with self.assertRaisesMessage(ValueError, 'not found'):
+            extra_calls.end(str(uuid.uuid4()), 'director')
+
     def test_random_spreads_the_calls_evenly_and_leaves_out_absent_and_employer_specialists(self):
         from .manage_views import request_receivers
         from .models import Absence
