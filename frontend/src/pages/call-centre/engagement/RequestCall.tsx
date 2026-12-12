@@ -105,6 +105,9 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
   const matchingChosen = matching.filter(l => picked.has(l.email)).length;
   const allMatchingChosen = matching.length > 0 && matchingChosen === matching.length;
   const activeFilters = FACETS.filter(facet => filters[facet.key]);
+  // A column a filter has fixed says the same on every row: it gives its room to the others.
+  const showCoach = !filters.coach || filters.coach === NONE;
+  const showProgramme = !filters.programme || filters.programme === NONE;
   const filtered = activeFilters.length > 0 || !!search.trim() || show !== 'all';
   const single = chosen.length === 1 ? byEmail.get(chosen[0]) : undefined;
   const noNumber = chosen.filter(email => !byEmail.get(email)?.phone);
@@ -188,7 +191,7 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
       <div className="rc">
         <section className="rc-learners" aria-label="Choose learners">
           <div className="rc-step"><span>1</span><div><h3>Choose learners</h3>
-            <p>Filters stack: pick a coach, then narrow by programme, cohort, group, module or employer. Each list shows how many learners it leaves.</p></div></div>
+            <p>Filters work together. The number beside each choice is how many learners it leaves.</p></div></div>
 
           <div className="rc-search">
             <input type="search" value={search} aria-label="Search learners"
@@ -216,43 +219,39 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
                 </label>
               );
             })}
-            <label>
-              <span>Show</span>
-              <select value={show} onChange={event => setShow(event.target.value as Show)}>
-                <option value="all">Everyone</option>
-                <option value="chosen">Chosen only ({chosen.length})</option>
-                <option value="unchosen">Not chosen yet</option>
-              </select>
-            </label>
           </div>
 
           {filtered && (
             <div className="rc-chips" aria-label="Filters in use">
               {search.trim() && <Chip name="Search" value={search.trim()} onRemove={() => setSearch('')} />}
               {activeFilters.map(facet => <Chip key={facet.key} name={facet.label} value={label(filters[facet.key])} onRemove={() => setFilter(facet.key, '')} />)}
-              {show !== 'all' && <Chip name="Show" value={show === 'chosen' ? 'Chosen only' : 'Not chosen yet'} onRemove={() => setShow('all')} />}
-              <button type="button" className="rc-link" onClick={clearFilters}>Clear all</button>
+              <button type="button" className="rc-link" onClick={clearFilters}>Clear filters</button>
             </div>
           )}
 
           {imported && <ImportReport file={imported.file} rows={imported.rows} onDismiss={() => setImported(null)} />}
           {loadError && <p className="ec-alert" role="alert">{loadError}</p>}
 
-          <div className="rc-bar" role="status">
-            <span>{learners
-              ? <><strong>{matching.length}</strong> {matching.length === 1 ? 'learner' : 'learners'} {filtered ? 'match' : 'in the directory'}
-                {matchingChosen > 0 && <> · {matchingChosen} of them chosen</>}
-                {matching.length > SHOWN && <> · first {SHOWN} shown</>}</>
-              : 'Loading learners…'}</span>
-            <div className="ec-buttons">
+          <div className="rc-bar">
+            <p role="status">{learners
+              ? <><strong>{matching.length}</strong> {matching.length === 1 ? 'learner' : 'learners'}
+                {matchingChosen > 0 && <span>, {matchingChosen} chosen</span>}
+                {matching.length > SHOWN && <span>. The first {SHOWN} are listed: filter to see the rest.</span>}</>
+              : 'Loading learners…'}</p>
+            <div className="rc-show" role="group" aria-label="Show">
+              {([['all', 'Everyone'], ['chosen', `Chosen (${chosen.length})`], ['unchosen', 'Not chosen']] as [Show, string][]).map(([value, text]) => (
+                <button key={value} type="button" aria-pressed={show === value} onClick={() => setShow(value)}>{text}</button>
+              ))}
+            </div>
+            <div className="rc-bar-actions">
               {!allMatchingChosen && matching.length > 0 && (
                 <button type="button" onClick={() => choose(matching.map(l => l.email), true)}>
-                  {filtered ? `Choose these ${matching.length}` : `Choose all ${matching.length}`}
+                  Choose {matching.length === 1 ? 'this learner' : `all ${matching.length}`}
                 </button>
               )}
               {matchingChosen > 0 && (
                 <button type="button" onClick={() => choose(matching.map(l => l.email), false)}>
-                  {filtered ? `Remove these ${matchingChosen}` : 'Remove all'}
+                  Remove {matchingChosen === 1 ? '1' : `these ${matchingChosen}`}
                 </button>
               )}
             </div>
@@ -260,14 +259,16 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
 
           <div className="rc-table">
             <table>
+              <colgroup><col className="rc-col-check" /><col className="rc-col-learner" />{showCoach && <col className="rc-col-coach" />}
+                {showProgramme && <col className="rc-col-programme" />}<col className="rc-col-cohort" /><col className="rc-col-module" /><col className="rc-col-phone" /></colgroup>
               <thead>
                 <tr>
                   <th scope="col">
                     <input type="checkbox" aria-label="Choose every learner shown" checked={shown.length > 0 && shown.every(l => picked.has(l.email))}
                       disabled={!shown.length} onChange={event => choose(shown.map(l => l.email), event.target.checked)} />
                   </th>
-                  <th scope="col">Learner</th><th scope="col">Coach</th><th scope="col">Programme</th>
-                  <th scope="col">Cohort · group</th><th scope="col">Modules</th><th scope="col">Phone</th>
+                  <th scope="col">Learner</th>{showCoach && <th scope="col">Coach</th>}{showProgramme && <th scope="col">Programme</th>}
+                  <th scope="col">Cohort and group</th><th scope="col">Modules</th><th scope="col">Phone</th>
                 </tr>
               </thead>
               <tbody>
@@ -278,31 +279,33 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
                       if (!(event.target instanceof HTMLInputElement)) choose([l.email], !on);
                     }}>
                       <td><input type="checkbox" aria-label={`Choose ${l.name || l.email}`} checked={on} onChange={event => choose([l.email], event.target.checked)} /></td>
-                      <td><strong>{l.name || l.email}</strong><small>{l.email}</small>{l.organisation && <small>{l.organisation}</small>}</td>
-                      <td>{l.coach || <span className="ec-muted">Not recorded</span>}</td>
-                      <td>{l.programme || <span className="ec-muted">Not recorded</span>}</td>
-                      <td>{l.cohort || l.group ? <>{l.cohort || '—'}<small>{l.group || 'No group'}</small></> : <span className="ec-muted">Not recorded</span>}</td>
-                      <td className="rc-modules">{l.modules.length
-                        ? <>{l.modules.slice(0, 2).map(name => <span key={name} className="ec-tag">{name}</span>)}
-                          {l.modules.length > 2 && <span className="ec-tag" title={l.modules.slice(2).join(', ')}>+{l.modules.length - 2}</span>}</>
-                        : <span className="ec-muted">None</span>}</td>
-                      <td>{l.phone || <span className="ec-tag red">No number</span>}</td>
+                      <td title={[l.name, l.email, l.organisation].filter(Boolean).join('\n')}>
+                        <span className="rc-line rc-name">{l.name || l.email}</span><span className="rc-line rc-sub">{l.email}</span></td>
+                      {showCoach && <td title={l.coach}><Line value={l.coach} /></td>}
+                      {showProgramme && <td title={l.programme}><Line value={l.programme} /></td>}
+                      <td title={[l.cohort, l.group].filter(Boolean).join('\n')}>
+                        <Line value={l.cohort} />{l.group && <span className="rc-line rc-sub">{l.group}</span>}</td>
+                      <td title={l.modules.join('\n')}>{l.modules.length
+                        ? <div className="rc-tags"><span className="rc-tag">{l.modules[0]}</span>
+                          {l.modules.length > 1 && <span className="rc-tag more">+{l.modules.length - 1}</span>}</div>
+                        : <span className="rc-line rc-none">None</span>}</td>
+                      <td>{l.phone ? <span className="rc-phone">{l.phone}</span> : <span className="rc-tag warn">No number</span>}</td>
                     </tr>
                   );
                 })}
-                {learners && !shown.length && <tr><td colSpan={7} className="rc-empty">No learner matches these filters. Remove one to see more.</td></tr>}
-                {!learners && !loadError && <tr><td colSpan={7} className="rc-empty">Loading learners…</td></tr>}
+                {learners && !shown.length && <tr><td colSpan={5 + Number(showCoach) + Number(showProgramme)} className="rc-empty">No learner matches these filters. Remove one to see more.</td></tr>}
+                {!learners && !loadError && <tr><td colSpan={5 + Number(showCoach) + Number(showProgramme)} className="rc-empty">Loading learners…</td></tr>}
               </tbody>
             </table>
           </div>
         </section>
 
         <form className="rc-details" onSubmit={submit} aria-label="Call details">
-          <div className="rc-step"><span>2</span><div><h3>The calls</h3><p>Who makes them, by when, and what to cover.</p></div></div>
+          <div className="rc-step"><span>2</span><div><h3>The calls</h3><p>Who makes them, by when and what to cover.</p></div></div>
           <div className="rc-details-body">
             <div className={`rc-chosen${chosen.length > LIMIT || noNumber.length ? ' warn' : ''}`}>
               <div className="rc-chosen-head">
-                <strong>{plural(chosen.length, 'learner')} chosen</strong>
+                <p className="rc-count"><strong>{chosen.length}</strong> {chosen.length === 1 ? 'learner' : 'learners'} chosen</p>
                 {chosen.length > 0 && <button type="button" className="rc-link" onClick={() => { setChosen([]); setPhone(''); }}>Clear</button>}
               </div>
               {chosen.length === 0 && <p className="ec-muted">Tick learners in the list, choose a filtered group at once, or import a file.</p>}
@@ -311,7 +314,9 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
                   {chosenLearners.map(l => (
                     <li key={l.email} className={l.phone ? '' : 'no-number'}>
                       <span title={l.email}>{l.name || l.email}</span>
-                      <button type="button" aria-label={`Remove ${l.name || l.email}`} onClick={() => choose([l.email], false)}>×</button>
+                      <button type="button" aria-label={`Remove ${l.name || l.email}`} title="Remove" onClick={() => choose([l.email], false)}>
+                        <svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -327,7 +332,7 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
 
             <label>Who makes the calls
               <select name="assign" value={assign} onChange={event => setAssign(event.target.value)}>
-                <option value="shared">Each learner’s own specialist (or the shared queue)</option>
+                <option value="shared">Each learner’s own specialist</option>
                 <option value="random">Random, shared evenly between specialists</option>
                 <optgroup label="One specialist">
                   {agents.map(agent => <option key={agent.id} value={agent.id}>{agent.display_name}</option>)}
@@ -368,10 +373,17 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
   );
 }
 
+/** One line of a table cell, cut short when too long (the cell's title shows it all). */
+function Line({ value }: { value: string }) {
+  return value ? <span className="rc-line">{value}</span> : <span className="rc-line rc-none">Not recorded</span>;
+}
+
 function Chip({ name, value, onRemove }: { name: string; value: string; onRemove: () => void }) {
   return (
-    <span className="rc-chip">{name}: <strong>{value}</strong>
-      <button type="button" aria-label={`Remove the ${name.toLowerCase()} filter`} onClick={onRemove}>×</button>
+    <span className="rc-chip"><span>{name}</span><strong title={value}>{value}</strong>
+      <button type="button" aria-label={`Remove the ${name.toLowerCase()} filter`} title="Remove" onClick={onRemove}>
+        <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+      </button>
     </span>
   );
 }
