@@ -1,0 +1,80 @@
+/* Request a call ("Extra calls by manager"): a near full-screen dialog, learners on the left with stacking filters,
+   the call details on the right. */
+.ec dialog.rc-dialog { max-width: 1440px; width: 96vw; height: 92vh; max-height: 92vh; padding: 0; overflow: hidden; display: none; }
+.ec dialog.rc-dialog[open] { display: flex; flex-direction: column; }
+.ec dialog.rc-dialog .ed-dialog-header { padding: .9rem 1.4rem; }
+.ec dialog.rc-dialog .ed-dialog-header h2 { font-size: 1.25rem; }
+.ec dialog.rc-dialog .ed-dialog-content { padding: 0; flex: 1; min-height: 0; }
+
+.rc { display: grid; grid-template-columns: minmax(0, 1fr) 380px; height: 100%; min-height: 0; }
+.rc-step { display: flex; gap: .8rem; align-items: flex-start; margin-bottom: 1rem; }
+.rc-step > span { flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--purple); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .9rem; }
+.rc-step h3 { margin: 0; font-size: 1.05rem; }
+.ec .rc-step p { margin: .15rem 0 0; color: var(--muted); font-size: .85rem; max-width: 62rem; }
+
+/* Left: finding and choosing learners. */
+.rc-learners { display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 1.2rem 1.4rem; overflow: hidden; }
+.rc-search { display: flex; gap: .75rem; margin-bottom: .9rem; }
+.rc-search input { flex: 1; min-width: 0; }
+.ec .rc-import { flex: none; display: inline-flex; align-items: center; white-space: nowrap; }
+.ec .rc-import.disabled { opacity: .5; cursor: not-allowed; }
+.rc-filters { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .6rem; margin-bottom: .75rem; }
+.ec .rc-filters label { font-size: .75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; min-width: 0; }
+.ec .rc-filters select { margin-top: .25rem; font-size: .85rem; padding: .5rem .55rem; text-transform: none; letter-spacing: 0; text-overflow: ellipsis; }
+.ec .rc-filters label.active { color: var(--purple); }
+.ec .rc-filters label.active select { border-color: var(--purple); background: #f6f1fc; color: var(--purple); font-weight: 600; }
+.rc-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: .75rem; }
+.rc-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .25rem .2rem .65rem; border-radius: 999px; background: #efe8f9; color: #4b2b78; font-size: .8rem; max-width: 100%; }
+.rc-chip strong { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 18rem; }
+.ec .rc-chip button { border: 0; background: transparent; padding: 0 .35rem; font-size: 1rem; line-height: 1; color: inherit; border-radius: 50%; }
+.ec .rc-chip button:hover { background: #dccdf2; }
+.ec .rc-link { border: 0; background: none; padding: .1rem .2rem; color: var(--purple); font-size: .8rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.rc-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: .6rem .8rem; border: 1px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0; background: #faf9fc; font-size: .9rem; }
+.rc-bar strong { font-size: 1rem; }
+.ec .rc-bar .ec-buttons { gap: .5rem; }
+.ec .rc-bar button { padding: .4rem .8rem; font-size: .85rem; }
+.rc-table { flex: 1; min-height: 160px; overflow: auto; border: 1px solid var(--line); border-radius: 0 0 10px 10px; }
+.ec .rc-table table { font-size: .85rem; }
+.ec .rc-table th { position: sticky; top: 0; z-index: 1; background: #f3f0f8; padding: .6rem .65rem; }
+.ec .rc-table td { padding: .6rem .65rem; vertical-align: top; }
+.ec .rc-table th:first-child, .ec .rc-table td:first-child { width: 2.4rem; text-align: center; }
+.ec .rc-table input[type=checkbox] { width: 1.1rem; height: 1.1rem; padding: 0; accent-color: var(--purple); cursor: pointer; }
+.ec .rc-table tbody tr { cursor: pointer; }
+.ec .rc-table tbody tr.chosen { background: #f4eefc; }
+.ec .rc-table tbody tr.chosen td:first-child { box-shadow: inset 3px 0 var(--purple); }
+.rc-modules { display: flex; flex-wrap: wrap; gap: .25rem; max-width: 16rem; }
+.ec .rc-modules .ec-tag { font-size: .72rem; }
+.ec .rc-empty { text-align: center; color: var(--muted); padding: 2.5rem 1rem; cursor: default; }
+.rc-import-report { margin: 0 0 .75rem; }
+
+/* Right: the call details, with the button always in view. */
+.rc-details { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: #faf9fc; }
+.rc-details > .rc-step { padding: 1.2rem 1.3rem 0; }
+.rc-details-body { flex: 1; overflow-y: auto; padding: 0 1.3rem 1rem; display: flex; flex-direction: column; gap: .9rem; }
+.ec .rc-details label small { display: block; margin-top: .3rem; font-weight: 400; color: var(--muted); font-size: .8rem; }
+.ec .rc-details textarea { min-height: 120px; }
+.rc-chosen { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: .8rem .9rem; }
+.rc-chosen.warn { border-color: #e0b7bd; }
+.rc-chosen-head { display: flex; justify-content: space-between; align-items: center; }
+.ec .rc-chosen p { margin: .4rem 0 0; font-size: .85rem; }
+.rc-chosen ul { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem; max-height: 150px; overflow-y: auto; }
+.rc-chosen li { display: inline-flex; align-items: center; gap: .15rem; padding: .1rem .1rem .1rem .55rem; border-radius: 6px; background: #f0ebf8; font-size: .78rem; max-width: 100%; }
+.rc-chosen li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 13rem; }
+.rc-chosen li.no-number { background: #f9e7e8; color: #963e48; }
+.ec .rc-chosen li button { border: 0; background: transparent; padding: 0 .35rem; font-size: .95rem; line-height: 1; color: inherit; }
+.rc-submit { padding: .9rem 1.3rem 1.1rem; border-top: 1px solid var(--line); background: #fff; }
+.ec .rc-submit button { width: 100%; padding: .8rem 1rem; font-size: 1rem; }
+.rc-submit small { display: block; margin-top: .45rem; color: var(--muted); font-size: .78rem; text-align: center; }
+
+@media (max-width: 1280px) {
+  .rc-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 1000px) {
+  .ec dialog.rc-dialog { height: 96vh; max-height: 96vh; width: 98vw; }
+  .rc { grid-template-columns: 1fr; overflow-y: auto; }
+  .rc-learners { overflow: visible; }
+  .rc-table { min-height: 360px; max-height: 60vh; }
+  .rc-details { border-left: 0; border-top: 1px solid var(--line); }
+  .rc-details-body { overflow: visible; }
+  .rc-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

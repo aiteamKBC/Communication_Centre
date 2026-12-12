@@ -26,7 +26,7 @@ from . import lms_reviews
 from .ai import ai_enabled, validate_analysis
 from .emails import survey_token
 from .access import AGENT_GROUP, DIRECTOR_GROUP, has_access, is_director, refused
-from .manage_views import allocations, call_request_match, call_requests, phone_keys, require_manager
+from .manage_views import allocations, call_request_match, call_requests, learners as learner_list, phone_keys, require_manager
 from .models import Agent, CaseTicket
 from .rules import (LONDON, OPTIONS, PROMISES, SPECIALIST_CLOSES, contact_keys, due_at, missed_call, missed_lectures_ready_until, next_workday, normalize_phone,
                     priority, promise_deadline, promise_missed)
@@ -373,6 +373,42 @@ class CallRequestTests(SimpleTestCase):
         self.assertEqual(self.post(self.manager, phone='07700 900123', due_date='2020-01-01')[0], 400)
 
 
+
+
+class RequestLearnerListTests(SimpleTestCase):
+    """The request form's learners carry what it filters on: coach, programme, cohort, group, employer and modules."""
+
+    def directory(self):
+        return learners.merge([lms_row(Cohort='October 2026', Group='G1', aptem_id='7'),
+                               lms_row(id=2, Email='other@example.com', Username='Other Name')],
+                              [aptem_row(Email='Aptem@Example.com')])
+
+    def get(self, modules):
+        request = RequestFactory().get('/api/callcentre/learners/')
+        request.user = CallRequestTests.manager
+        with mock.patch('callcentre.access.has_access', return_value=True), \
+                mock.patch('callcentre.manage_views.learner_directory', return_value=self.directory()), \
+                mock.patch('callcentre.sources.rows', **modules):
+            response = learner_list(request)
+        return response.status_code, json.loads(response.content)
+
+    def test_cohort_group_and_modules_found_by_either_email(self):
+        status, data = self.get({'return_value': [
+            {'email': 'learner@example.com', 'module': 'Social Media'}, {'email': 'aptem@example.com', 'module': 'AI In Marketing'},
+            {'email': 'learner@example.com', 'module': None}, {'email': 'nobody@example.com', 'module': 'Social Media'}]})
+        self.assertEqual(status, 200)
+        self.assertTrue(data['modules_available'])
+        people = {item['email']: item for item in data['learners']}
+        first = people['learner@example.com']
+        self.assertEqual((first['cohort'], first['group'], first['coach']), ('October 2026', 'G1', 'Lms Coach'))
+        self.assertEqual(first['modules'], ['AI In Marketing', 'Social Media'])
+        self.assertEqual((people['other@example.com']['cohort'], people['other@example.com']['modules']), ('', []))
+
+    def test_the_list_still_loads_when_the_register_cannot_be_read(self):
+        status, data = self.get({'side_effect': DatabaseError('down')})
+        self.assertEqual((status, data['modules_available']), (200, False))
+        self.assertEqual({item['email'] for item in data['learners']}, {'learner@example.com', 'other@example.com'})
+        self.assertTrue(all(item['modules'] == [] for item in data['learners']))
 
 
 class CallRequestMatchTests(SimpleTestCase):

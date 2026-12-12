@@ -91,6 +91,28 @@ def learner_directory():
     return people
 
 
+# The modules each learner is on, as the LMS coach Attendance page builds its module filter: the modules of the
+# sessions on their attendance register (curriculum.live_session_learner_attendance).
+LEARNER_MODULES_SQL = '''SELECT lower(trim(la.learner_email)) AS email,
+        COALESCE(NULLIF(trim(m.title), ''), NULLIF(trim(s.module_title), '')) AS module
+    FROM curriculum.live_session_learner_attendance la
+    LEFT JOIN curriculum.modules m ON m.module_catalogue_id = la.module_catalogue_id AND m.deleted_at IS NULL
+    LEFT JOIN curriculum.live_sessions s ON s.id = la.live_session_id
+    WHERE coalesce(la.learner_email, '') <> ''
+    GROUP BY 1, 2'''
+
+
+def learner_modules(people):
+    """{main learner email: sorted module names} for the learners of ``people`` (a register row under a second email
+    counts for its learner)."""
+    found = {}
+    for row in rows(LMS, LEARNER_MODULES_SQL):
+        person = people.get(email_key(row['email']))
+        if person and row['module']:
+            found.setdefault(person['learner_email'], set()).add(row['module'])
+    return {email: sorted(names, key=str.casefold) for email, names in found.items()}
+
+
 def unified_directory():
     """All inputs are required. A failed source must never look like an empty roster."""
     people = identity.build(

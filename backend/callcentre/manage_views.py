@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError, ProgrammingError, transaction
+from django.db import DatabaseError, IntegrityError, ProgrammingError, transaction
 from django.db.models import Count, Q
 from django.db.models.functions import TruncMonth
 from django.http import JsonResponse
@@ -36,7 +36,7 @@ from .errors import FieldError
 from .models import Agent, Allocation, AllocationHistory, CallMatch, CaseTicket, CoachBookingPage, ZoomPhoneCall
 from .rules import LONDON, email_key, normalize_phone
 from .services import Conflict, event, expire_claims
-from .sources import coach_email, learner_directory, rows
+from .sources import coach_email, learner_directory, learner_modules, rows
 from .views import authenticated, body
 
 REQUEST_LIMIT = 300
@@ -208,12 +208,23 @@ def activity_log(request):
 @authenticated
 @require_GET
 def learners(request):
-    """The merged learner directory for the request form (managers only)."""
+    """The merged learner directory for the request form (managers only), with what it filters on: coach, programme,
+    cohort, group, employer and the modules each learner is on (from the LMS attendance register; ``modules_available``
+    is false when the register could not be read)."""
     require_manager(request.user)
-    people = sorted(learner_directory().values(), key=lambda p: (p['learner_name'].lower(), p['learner_email']))
-    return JsonResponse({'learners': [{
+    directory = learner_directory()
+    try:
+        modules, modules_available = learner_modules(directory), True
+    except DatabaseError:
+        modules, modules_available = {}, False
+    cohorts = getattr(directory, 'cohorts', {})
+    people = sorted(directory.values(), key=lambda p: (p['learner_name'].lower(), p['learner_email']))
+    return JsonResponse({'modules_available': modules_available, 'learners': [{
         'email': p['learner_email'], 'name': p['learner_name'], 'phone': p['learner_phone'],
         'programme': p['programme'], 'coach': p['coach'], 'organisation': p['organisation'],
+        'cohort': cohorts.get(p['learner_email'], {}).get('cohort', ''),
+        'group': cohorts.get(p['learner_email'], {}).get('group', ''),
+        'modules': modules.get(p['learner_email'], []),
     } for p in people]})
 
 
