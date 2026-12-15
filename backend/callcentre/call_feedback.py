@@ -30,35 +30,54 @@ CASE_NAMES = {
 def case_answers():
     """Every answer to a case's question, once per call and subject (the latest, if it was changed), with every case
     it was saved on. Oldest first."""
-    found = {}
+    found, firsts = {}, {}
     for item in (TicketEvent.objects.filter(kind=CASE_FEEDBACK, ticket__archived=False).select_related('ticket')
                  .order_by('id')):
         data = item.data or {}
         if data.get('subject') not in SUBJECTS:
             continue
-        key = (data.get('intent_id') or f'event-{item.pk}', data['subject'])
-        entry = found.setdefault(key, {'event': item, 'tickets': {}})
+        intent_id = data.get('intent_id') if isinstance(data.get('intent_id'), int) else None
+        if intent_id:
+            firsts.setdefault(intent_id, item.pk)
+        # One answer per call and subject. One typed in the case before the call and taken by it keeps its group, so
+        # the answer and the call's copy of it are one.
+        key = (f"group-{data['group']}" if data.get('group') else intent_id or f'event-{item.pk}', data['subject'])
+        entry = found.setdefault(key, {'event': item, 'tickets': {}, 'intent': None})
         entry['event'] = item if item.pk >= entry['event'].pk else entry['event']
+        entry['intent'] = intent_id or entry['intent']
         entry['tickets'][item.ticket_id] = item.ticket
-    intents = dict(CallIntent.objects.filter(pk__in=[key[0] for key in found if isinstance(key[0], int)])
-                   .values_list('pk', 'matched_call_id'))
+    intents = dict(CallIntent.objects.filter(pk__in=list(firsts)).values_list('pk', 'matched_call_id'))
+    # The AI's check of the typed answers against their call (satisfaction_calls.enrich_cases), keyed on its first answer.
+    from .satisfaction_calls import case_readings
+    readings = case_readings(list(firsts.values()))
     answers = []
-    for (intent_id, subject), entry in found.items():
+    for (key, subject), entry in found.items():
+        intent_id = entry['intent']
         item, tickets = entry['event'], list(entry['tickets'].values())
         data, first = item.data, tickets[0]
         rating = data.get('rating')
         answers.append({
-            'key': f'case-{intent_id}-{subject}', 'source': 'case', 'subject': subject,
+            'key': f'case-{key}-{subject}', 'source': 'case', 'subject': subject,
             'rating': rating if type(rating) is int and rating in range(1, 6) else None,
             'text': str(data.get('text') or ''), 'declined': bool(data.get('declined')), 'at': item.created_at,
             'by': item.actor, 'learner_name': first.learner_name, 'learner_email': first.learner_email.lower(),
             'coach': (first.coach or '').strip(), 'programme': first.programme or '',
             'cases': [{'id': ticket.pk, 'kind': CASE_NAMES.get(ticket.source_type, ticket.source_type),
                        'module': str((ticket.source_data or {}).get('module') or '')} for ticket in tickets],
-            'intent_id': intent_id if isinstance(intent_id, int) else None, 'call_id': intents.get(intent_id),
+            'intent_id': intent_id, 'call_id': intents.get(intent_id),
+            'ai': checked(readings.get(firsts.get(intent_id), {}).get('subjects', {}).get(subject)),
         })
     answers.sort(key=lambda answer: answer['at'])
     return answers
+
+
+def checked(reading):
+    """The AI's check of one typed answer against the call, as the dashboard shows it; None when the learner said nothing
+    about it on the call."""
+    if not reading or reading['state'] not in SENTIMENT_SCORE:
+        return None
+    return {'state': reading['state'], 'point': reading['point'], 'rating_said': reading['rating_said'],
+            'missed': [item['point'] for item in reading['missed']], 'mismatch': reading['mismatch'], 'asked': reading['asked']}
 
 
 def coach_sentiment(review, row):

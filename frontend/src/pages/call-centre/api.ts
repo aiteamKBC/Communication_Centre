@@ -165,6 +165,8 @@ export type CaseDetail = {
   /** The signed-in specialist's call to this learner (last two hours) whose outcome is not saved yet: the cases it covers. */
   /** The call made and not saved yet: its cases, and the answers to its questions already saved in them. */
   open_call?: { ticket_ids: number[]; answers?: Partial<Record<'tutor' | 'coach' | 'lms', { rating: number | null; text: string; declined: boolean }>> } | null;
+  /** Tutor, coach or LMS feedback typed in the case with no call in progress. */
+  answers?: Partial<Record<'tutor' | 'coach' | 'lms', { rating: number | null; text: string; declined: boolean }>>;
   /** Satisfaction feedback saved before Zoom reported its call: waiting (`held`), or `dropped` (call not answered). */
   held_feedback?: HeldFeedback | null;
 };

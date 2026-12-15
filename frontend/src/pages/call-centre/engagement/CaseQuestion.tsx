@@ -18,9 +18,10 @@ type Props = {
   session: Session; notify: (message: string, error?: boolean) => void; onSaved: () => void;
 };
 
-/** A case's own question, in the case: a rating out of 5 and what the learner said about its subject (a missed lecture:
- * the tutor; a review, coaching meeting or EPA: the coach; a technical issue: the LMS). Asked once for the call: the
- * first case on the call that asks it holds the question and the answer goes on every one of them. */
+/** A case's own question, in the case, with its form right under it: a rating out of 5 and what the learner said about
+ * its subject (a missed lecture: the tutor; a review, coaching meeting or EPA: the coach; a technical issue: the LMS).
+ * Asked once: the first case asking it holds the form and the answer goes on every case asking it (on the call, or the
+ * learner's open cases). The AI later checks it against the call's recording and adds what it leaves out. */
 export default function CaseQuestion({ c, onCall, related = [], saved, session, notify, onSaved }: Props) {
   const subjects = c.optional ? [] : CASE_SUBJECTS[c.source_type] || [];
   if (!subjects.length) return null;
@@ -42,7 +43,7 @@ function Question({ subject, c, onCall, related = [], saved, session, notify, on
   const first = group[0]?.id === c.id;
   const label = SUBJECT_LABELS[subject];
   const others = group.length > 1 ? `Asked once for the ${group.length} cases${calling ? ' on this call' : ''} that ask about the ${label.toLowerCase()}` : '';
-  if (!first && !(calling && saved)) {
+  if (!first) {
     return <p className="lf-question-pointer">{label} feedback: asked once, in {issueLabel(group[0])} above.</p>;
   }
 
@@ -51,7 +52,9 @@ function Question({ subject, c, onCall, related = [], saved, session, notify, on
     try {
       await caseAction(session, c.id, 'answer_question', {
         subject, answer: { rating: answer.rating ? Number(answer.rating) : null, text: answer.text.trim(), declined: answer.declined },
+        case_ids: group.map(item => item.id),
       });
+      setAnswer(EMPTY_ANSWER);
       setEditing(false);
       notify(`${label} feedback saved${group.length > 1 ? ` on ${group.length} cases` : ''}.`);
       onSaved();
@@ -66,22 +69,20 @@ function Question({ subject, c, onCall, related = [], saved, session, notify, on
     <section className="lf-question" aria-label={`${label} feedback`}>
       <h4>{label} feedback <small>rating out of 5 and what they said</small></h4>
       <p className="lf-question-ask">{subjectQuestion(subject, group, c.coach)}</p>
-      {!calling ? <small className="ec-muted">{others ? `${others}. ` : ''}Asked on the call: press Call, then record the answer here.</small>
-        : saved && !editing ? (
+      {saved && !editing ? (
           <p className="lf-question-saved">
             <strong>{saved.rating ? `${saved.rating}/5` : 'Would not rate'}</strong> · {saved.text}
             {others && <small> · {others}</small>}
-            {first && <button type="button" className="ed-sheet-link" disabled={busy || session.preview} onClick={() => {
+            <button type="button" className="ed-sheet-link" disabled={busy || session.preview} onClick={() => {
               setAnswer({ rating: saved.rating ? String(saved.rating) : '', text: saved.text, declined: saved.declined });
               setEditing(true);
-            }}>Change</button>}
+            }}>Change</button>
           </p>
-        ) : !first ? (
-          <small className="ec-muted">{others}: answer it in the first one ({issueLabel(group[0])}, above).</small>
         ) : (
           <>
             {others && <small className="ec-muted">{others}.</small>}
             <SubjectFields subject={subject} answer={answer} onChange={setAnswer} rated why="" idPrefix={`case-q-${c.id}-${subject}`} />
+            <small className="ec-muted lf-question-note">The AI checks this against the call’s recording and adds anything the learner said that is missing, marked as added by AI.</small>
             <div className="ec-buttons">
               <button type="button" className="primary" disabled={busy || session.preview || !session.canAct} onClick={() => void save()}>
                 {busy ? 'Saving…' : `Save ${label.toLowerCase()} feedback`}

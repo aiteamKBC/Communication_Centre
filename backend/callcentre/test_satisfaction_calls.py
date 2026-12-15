@@ -221,8 +221,6 @@ class SatisfactionOnTheCallTests(TestCase):
     def test_the_answer_saved_in_a_case_goes_on_every_case_asking_it_and_is_not_asked_again(self):
         from .services import answer_question, open_call
         lectures = [self.case('attendance') for _ in range(3)]
-        with self.assertRaisesMessage(ValueError, 'Call the learner first'):
-            answer_question(lectures[0].pk, self.user, 'tutor', ANSWERS['tutor'])
         review = self.case('learner_satisfaction')
         self.call(*lectures, review)
         with self.assertRaisesMessage(ValueError, 'does not ask about that'):
@@ -241,6 +239,28 @@ class SatisfactionOnTheCallTests(TestCase):
             self.assertEqual(self.asked(lecture), [('tutor', 3, 'Sessions are rushed.'), ('tutor', 5, 'Gareth explains clearly.')])
         feedback = CaseTicket.objects.get(pk=review.pk).source_data['feedback']
         self.assertEqual((feedback['tutor'], feedback['tutor_rating'], feedback['coach']), ('Gareth explains clearly.', 5, 'Andrew does not reply.'))
+
+    def test_the_answer_typed_in_the_case_before_the_call_is_saved_once_and_taken_by_the_call(self):
+        from .services import answer_question, case_answers, open_call
+        lectures = [self.case('attendance') for _ in range(3)]
+        other = self.case('attendance')
+        CaseTicket.objects.filter(pk=other.pk).update(learner_email='bob@x.test')   # another learner: never written to
+        saved = answer_question(lectures[0].pk, self.user, 'tutor', ANSWERS['tutor'],
+                                case_ids=[c.pk for c in lectures[1:]] + [other.pk])
+        self.assertEqual(saved['case_ids'], [c.pk for c in lectures])
+        self.assertEqual(case_answers(lectures[2]), {'tutor': {'rating': 5, 'text': 'Gareth explains clearly.', 'declined': False}})
+        self.assertFalse(TicketEvent.objects.filter(ticket=other, kind=CASE_FEEDBACK).exists())
+        # Counted once on the dashboard, not once per lecture.
+        self.assertEqual(insights.dashboard()['call_feedback']['subjects']['tutor']['count'], 1)
+        # The call takes it: not asked again, and linked to the call so the AI checks it against the recording.
+        intent = self.call(*lectures)
+        self.assertEqual(open_call(lectures[0], self.agent)['answers']['tutor']['rating'], 5)
+        save_call(lectures[0].pk, self.user, [{'id': c.pk, 'outcome': 'refused'} for c in lectures], note='Talked it through.')
+        typed = TicketEvent.objects.filter(kind=CASE_FEEDBACK, data__intent_id=None)
+        taken = TicketEvent.objects.filter(kind=CASE_FEEDBACK, data__intent_id=intent.pk)
+        self.assertEqual((typed.count(), taken.count()), (3, 3))   # the typed answer stays; the call has it on each case
+        self.assertEqual({e.data['group'] for e in taken}, {typed.first().data['group']})
+        self.assertEqual(insights.dashboard()['call_feedback']['subjects']['tutor']['count'], 1)
 
     def test_the_dashboard_counts_each_answer_once_and_rates_the_coach_on_feedback_about_them(self):
         lectures = [self.case('attendance', source_data={'eligible': True, 'module': 'Data modelling'}) for _ in range(2)]
@@ -319,6 +339,40 @@ class SatisfactionOnTheCallTests(TestCase):
                     if item['id'] == done.pk)
         self.assertEqual(item['call']['form_disagrees'][0], 'score: 4 typed; the learner said three.')
         self.assertIn('Andrew does not reply to emails (about Andrew), medium', item['call']['concerns'])
+
+    @override_settings(**AI_ON)
+    def test_the_typed_case_answers_are_checked_against_the_call_and_the_ai_adds_what_is_missing(self):
+        lectures = [self.case('attendance') for _ in range(2)]
+        meeting = self.case('mcm_missed')
+        intent = self.call(*lectures, meeting)
+        self.zoom(intent)
+        save_call(lectures[0].pk, self.user, [{'id': c.pk, 'outcome': 'refused'} for c in lectures + [meeting]],
+                  note='Talked it through.', answers=ANSWERS)
+        reading = {'subjects': {
+            'tutor': {'asked': True, 'state': 'positive', 'rating_said': None, 'point': 'Gareth explains everything clearly',
+                      'missed': [], 'mismatch': ''},
+            'coach': {'asked': True, 'state': 'negative', 'rating_said': None, 'point': 'Andrew never replies to emails',
+                      'missed': [{'point': 'Has emailed Andrew several times', 'quote': 'words never said'},
+                                 {'point': 'Also unhappy about LMS logouts', 'quote': 'the LMS keeps logging me out'}],
+                      'mismatch': ''}},
+            'summary': 'Happy with Gareth; Andrew does not reply.', 'confidence': 0.7}
+        with mock.patch('callcentre.satisfaction_insights.ask', return_value=reading) as asked:
+            self.assertEqual(satisfaction_calls.enrich_cases(), 1)
+            self.assertEqual(satisfaction_calls.enrich_cases(), 0)   # once per call, until the answers or transcript change
+        payload = asked.call_args.args[1]
+        self.assertEqual({subject: (value['typed_rating'], value['typed']) for subject, value in payload['asked'].items()},
+                         {'tutor': (5, 'Gareth explains clearly.'), 'coach': (2, 'Andrew does not reply.')})
+        self.assertNotIn('ann', json.dumps(payload).lower())
+        # The typed answers stay as typed; the AI's check is a note of its own on each case the answers are on.
+        notes = TicketEvent.objects.filter(kind=satisfaction_calls.CASE_NOTE)
+        self.assertEqual(sorted(notes.values_list('ticket_id', flat=True)), sorted(c.pk for c in lectures + [meeting]))
+        self.assertEqual(notes.first().actor, satisfaction_calls.ACTOR)
+        # The dashboard shows the typed rating with the AI's check beside it; a quote not said on the call is dropped.
+        items = {item['subject']: item for item in insights.dashboard()['call_feedback']['items']}
+        self.assertEqual((items['coach']['rating'], items['coach']['ai']['state']), (2, 'negative'))
+        self.assertEqual(items['coach']['ai']['missed'], ['Has emailed Andrew several times', 'Also unhappy about LMS logouts'])
+        row = SatisfactionCallAI.objects.get(event_id=min(TicketEvent.objects.filter(kind=CASE_FEEDBACK).values_list('pk', flat=True)))
+        self.assertEqual([item['quote'] for item in row.result['subjects']['coach']['missed']], ['', 'the LMS keeps logging me out'])
 
     @override_settings(**AI_ON)
     def test_only_feedback_completed_since_reading_started_is_read(self):

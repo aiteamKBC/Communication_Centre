@@ -57,7 +57,7 @@ type FeedbackItem = {
   key: string; source: 'case' | 'review'; subject: FeedbackSubject; rating: number | null; text: string; declined: boolean;
   at: string; by: string; learner_name: string; learner_email: string; coach: string; programme: string;
   cases: { id: number; kind: string; module: string }[]; review_id?: number;
-  ai?: { state: Sentiment; point: string } | null; score: number | null; scored_by: 'rated' | 'ai' | null;
+  ai?: { state: Sentiment; point: string; rating_said?: number | null; missed?: string[]; mismatch?: string; asked?: boolean } | null; score: number | null; scored_by: 'rated' | 'ai' | null;
 };
 type CoachProfile = {
   name: string; reviews: number; learners: number; average: number | null; margin: number | null; median: number | null;
@@ -525,6 +525,9 @@ function FeedbackList({ items, onOpenCase, showCoach = false }: { items: Feedbac
           </header>
           {item.text && <p>{item.text}</p>}
           {item.ai?.point && <p className="sat-muted">✦ AI reading: {item.ai.point}</p>}
+          {!!item.ai?.missed?.length && <p className="sat-ai-added">✦ Added by AI from the call: {item.ai.missed.join('; ')}</p>}
+          {item.ai?.mismatch && <p className="sat-ai-added">✦ Check: {item.ai.mismatch}{item.ai.rating_said ? ` (the learner said ${item.ai.rating_said}/5)` : ''}</p>}
+          {item.ai?.asked === false && <p className="sat-muted">✦ The AI did not hear this asked on the call.</p>}
         </li>
       ))}
     </ol>

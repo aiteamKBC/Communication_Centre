@@ -35,7 +35,7 @@ const EVENT_NAMES: Record<string, string> = {
   meeting_cancelled: 'Meeting cancelled', meeting_rescheduled: 'Meeting moved', employer_check: 'Employer step',
   employer_dialled: 'Employer rung', email_dry_run: 'Email (dry run)', email_requested: 'Email sent', reminder_eligibility_changed: 'Reminder changed',
   learner_feedback_completed: 'Satisfaction feedback completed', employer_feedback_completed: 'Employer feedback completed',
-  phone_changed: 'Phone number changed', feedback_ai_added: 'Added by AI from the call', case_feedback: 'Feedback asked on the call',
+  phone_changed: 'Phone number changed', feedback_ai_added: 'Added by AI from the call', case_feedback_ai_added: 'Feedback checked by AI against the call', case_feedback: 'Feedback asked on the call',
 };
 export const eventName = (kind: string) => EVENT_NAMES[kind] || human(kind);
 
@@ -68,6 +68,17 @@ export function eventText(kind: string, data: Record<string, unknown>) {
       list('missed').length ? `Not in the typed feedback: ${list('missed').join('; ')}` : '',
       list('mismatches').length ? `Check: ${list('mismatches').join('; ')}` : '',
       text('follow_up') ? `Follow up: ${text('follow_up')}` : ''].filter(Boolean).join(' · ');
+  }
+  if (kind === 'case_feedback_ai_added') {
+    // The AI's check of the typed tutor, coach or LMS answer against the call: always shown as the AI's.
+    const subjects = (data.subjects && typeof data.subjects === 'object' ? data.subjects : {}) as
+      Record<string, { point?: string; missed?: string[]; mismatch?: string; asked?: boolean }>;
+    const names: Record<string, string> = { tutor: 'Tutor', coach: 'Coach', lms: 'LMS' };
+    return [text('summary'), ...Object.entries(subjects).map(([subject, value]) => [
+      `${names[subject] || human(subject)}: ${value.point || 'not talked about on the call'}`,
+      value.asked === false ? 'not asked on the call' : '',
+      value.missed?.length ? `missing from the typed answer: ${value.missed.join('; ')}` : '',
+      value.mismatch ? `check: ${value.mismatch}` : ''].filter(Boolean).join(', '))].filter(Boolean).join(' · ');
   }
   if (kind === 'outcome_call_linked' || kind === 'feedback_call_linked') return `Zoom: ${callResult(text('result'))}`;
   if (kind === 'outcome_call_mismatch') return `Saved as ${human(text('outcome'))}, but Zoom reports ${callResult(text('result'))}`;

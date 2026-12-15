@@ -711,9 +711,11 @@ def run():
         reviews = completed_reviews()
         result = {'read': classify(reviews, retry_failed=force)}
         # What the learner said on the call, next to the typed feedback: read before the analysis, which reads it.
-        from .satisfaction_calls import enrich, table_ready
+        from .satisfaction_calls import enrich, enrich_cases, table_ready
         if table_ready():
             result['calls_read'] = enrich(reviews, retry_failed=force)
+            # Each case's typed tutor, coach or LMS answer, checked against its call.
+            result['case_answers_read'] = enrich_cases(retry_failed=force)
             if result['calls_read']:
                 reviews = completed_reviews()
         latest = SatisfactionInsight.objects.order_by('-created_at', '-id').first()

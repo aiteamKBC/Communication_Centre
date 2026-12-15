@@ -1,4 +1,5 @@
 import logging
+import uuid
 from datetime import datetime, time, timedelta
 
 from django.core.exceptions import PermissionDenied
@@ -654,13 +655,34 @@ def open_call(ticket, agent):
     return {'ticket_ids': sorted(intent.tickets.values_list('pk', flat=True)), 'answers': call_answers(intent)}
 
 
+# An answer typed in a case with no call in progress counts for the next call covering that case within this time.
+UNLINKED_WINDOW = timedelta(hours=24)
+
+
+def unlinked_answers(ticket_ids):
+    """Answers typed in these cases with no call in progress, recently enough to belong to the call being made."""
+    return (TicketEvent.objects.filter(kind=CASE_FEEDBACK, ticket_id__in=list(ticket_ids), data__intent_id=None,
+                                       created_at__gte=timezone.now() - UNLINKED_WINDOW).order_by('id'))
+
+
 def call_answers(intent):
     """The answers to this call's questions already saved in its cases (``answer_question``): ``{subject: answer}``,
-    the latest for each subject."""
+    the latest for each subject. An answer typed in one of its cases before the call counts too: saving the call
+    records it on the call's cases with the call, keeping its ``group`` so it is still one answer."""
     found = {}
-    for data in (TicketEvent.objects.filter(kind=CASE_FEEDBACK, data__intent_id=intent.pk).order_by('id')
-                 .values_list('data', flat=True)):
-        found[data['subject']] = {key: data.get(key) for key in ('rating', 'text', 'declined')}
+    events = list(unlinked_answers(intent.tickets.values_list('pk', flat=True)))
+    events += list(TicketEvent.objects.filter(kind=CASE_FEEDBACK, data__intent_id=intent.pk).order_by('id'))
+    for item in sorted(events, key=lambda item: item.pk):
+        found[item.data['subject']] = {key: item.data.get(key) for key in ('rating', 'text', 'declined', 'group')
+                                       if key != 'group' or item.data.get('group')}
+    return found
+
+
+def case_answers(ticket):
+    """The answers typed in this case with no call in progress (recent ones): ``{subject: answer}``, shown in the case."""
+    found = {}
+    for item in unlinked_answers([ticket.pk]):
+        found[item.data['subject']] = {key: item.data.get(key) for key in ('rating', 'text', 'declined')}
     return found
 
 
@@ -669,10 +691,12 @@ def asks(ticket, subject):
 
 
 @transaction.atomic(using=DB)
-def answer_question(ticket_id, user, subject, answer, acting_agent=None):
+def answer_question(ticket_id, user, subject, answer, acting_agent=None, case_ids=None):
     """The learner's answer to a case's question (a rating out of 5 and what they said about the tutor, the coach or the
-    LMS), saved in the case during the call: once for the call, on every open case on it that asks the same thing
-    (five missed lectures: the tutor once). Saving again replaces it. Returns the answer and the cases it is on."""
+    LMS), typed in the case: once, on every open case that asks the same thing (five missed lectures: the tutor once).
+    During a call: the cases on the call. Otherwise: this case and ``case_ids``, the learner's other open cases asking
+    it on this desk; the next call covering them takes the answer (``call_answers``, linked when it is saved) and the
+    AI checks it against that call. Saving again replaces it. Returns the answer and the cases it is on."""
     ticket = CaseTicket.objects.get(pk=ticket_id)
     agent = can_work(ticket, user, acting_agent=acting_agent)
     if not agent:
@@ -681,12 +705,19 @@ def answer_question(ticket_id, user, subject, answer, acting_agent=None):
         raise ValueError('This case does not ask about that.')
     intent = (CallIntent.objects.filter(agent=agent, tickets=ticket, created_at__gte=timezone.now() - PENDING_OUTCOME_WINDOW)
               .order_by('-created_at').first())
-    if not intent or call_saved(intent):
-        raise ValueError('Call the learner first: this feedback is what they say on the call.')
     found = clean_subjects({subject: answer}, {subject}, {subject})[subject]
-    cases = [case for case in intent.tickets.all().order_by('pk') if case.status != 'resolved' and asks(case, subject)]
+    if intent and not call_saved(intent):
+        cases = [case for case in intent.tickets.all().order_by('pk') if case.status != 'resolved' and asks(case, subject)]
+        link = {'intent_id': intent.pk}
+    else:
+        # No call in progress: this case and the learner's other open cases asking it that this specialist can work.
+        ids = {int(pk) for pk in (case_ids or []) if str(pk).isdigit()} | {ticket.pk}
+        cases = [ticket] + [case for case in CaseTicket.objects.filter(pk__in=ids - {ticket.pk}).order_by('pk')
+                            if case.learner_email.lower() == ticket.learner_email.lower() and case.status != 'resolved'
+                            and asks(case, subject) and can_work(case, user, acting_agent=acting_agent)]
+        link = {'intent_id': None, 'group': uuid.uuid4().hex}
     for case in cases:
-        event(case, CASE_FEEDBACK, {'subject': subject, **found, 'intent_id': intent.pk}, agent)
+        event(case, CASE_FEEDBACK, {'subject': subject, **found, **link}, agent)
     return {'subject': subject, **found, 'case_ids': [case.pk for case in cases]}
 
 

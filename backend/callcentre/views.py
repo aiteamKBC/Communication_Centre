@@ -43,7 +43,7 @@ from .case_filters import add_filter_contexts
 from .rules import (LONDON, OPTIONS, PROMISES, REVIEW_CATEGORIES, SPECIALIST_CLOSES, contact_key, contact_keys, days_late, email_key, holidays_from,
                     is_late, late_cutoff, missed_call, next_workday, normalize_phone, parse_moment, priority, promise_missed, same_contact)
 from .recall import states as recall_states
-from .services import NOT_DISCUSSED, Conflict, answer_question, form_url, agent_for, call_contact, can_work, claim, close, create_intent, event, open_call, operating_agent, plan_outcome, record_outcome, release, release_fields, reopen, resolve, save_call
+from .services import NOT_DISCUSSED, Conflict, answer_question, case_answers, form_url, agent_for, call_contact, can_work, claim, close, create_intent, event, open_call, operating_agent, plan_outcome, record_outcome, release, release_fields, reopen, resolve, save_call
 
 logger = logging.getLogger(__name__)
 
@@ -551,6 +551,8 @@ def detail(request, pk):
                                else agent_for(request.user)),
         # Satisfaction feedback saved before Zoom reported its call: still waiting, or dropped (call not answered).
         'held_feedback': held_feedback(ticket),
+        # Feedback typed in the case with no call in progress (tutor, coach or LMS), shown under its question.
+        'answers': case_answers(ticket),
         # Full case: everything done with this person across all their cases (?history=1).
         **({'history': contact_history.history(ticket, request.user, agent_for(request.user))} if request.GET.get('history') else {}),
     })
@@ -611,7 +613,8 @@ def action(request, pk, command):
         optional_calls.extra_feedback(pk, request.user, data, acting_agent=agent)
     elif command == 'answer_question':
         return JsonResponse({'ok': True, 'answer': answer_question(pk, request.user, str(data.get('subject') or ''),
-                                                                   data.get('answer'), acting_agent=agent)})
+                                                                   data.get('answer'), acting_agent=agent,
+                                                                   case_ids=data.get('case_ids') if isinstance(data.get('case_ids'), list) else None)})
     elif command == 'release':
         release(pk, request.user, acting_agent=agent)
     elif command == 'resolve':

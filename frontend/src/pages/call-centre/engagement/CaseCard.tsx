@@ -99,7 +99,7 @@ export default function CaseCard({ id, overview, session, selected, onSaved, not
           )}
           {employer && <p className="lf-note">Learners: {c.employer_learners?.map(l => l.name).join(', ') || 'none in the directory'}</p>}
           {c.ai_summary && <p className="lf-note">AI case review: {c.ai_summary}</p>}
-          {open && question && <CaseQuestion c={c} onCall={onCall} related={related} saved={detail.open_call?.answers || {}} session={session} notify={notify} onSaved={changed} />}
+          {open && question && <CaseQuestion c={c} onCall={onCall} related={related} saved={{ ...detail.answers, ...detail.open_call?.answers }} session={session} notify={notify} onSaved={changed} />}
 
           {open && (c.meeting || c.employer_check) && (
             <div className="lf-steps">
