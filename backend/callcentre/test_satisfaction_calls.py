@@ -410,6 +410,7 @@ class SatisfactionOnTheCallTests(TestCase):
     @override_settings(**AI_ON)
     def test_only_feedback_completed_since_reading_started_is_read(self):
         _, old = self.completed()
+        CycleState.objects.get_or_create(name=satisfaction_calls.BACKFILL)   # the one backfill already done
         CycleState.objects.filter(name=satisfaction_calls.SINCE).update(last_success_at=timezone.now())
         _, new = self.completed()
         with mock.patch('callcentre.satisfaction_insights.ask', return_value=heard()) as asked:
@@ -417,7 +418,25 @@ class SatisfactionOnTheCallTests(TestCase):
         self.assertEqual(asked.call_count, 1)
         self.assertEqual(list(SatisfactionCallAI.objects.values_list('event_id', flat=True)), [new.pk])
 
-    def test_the_first_run_starts_from_now_so_older_feedback_is_never_read(self):
+    @override_settings(**AI_ON)
+    def test_older_feedback_is_read_back_once_and_never_again(self):
+        CycleState.objects.filter(name__in=(satisfaction_calls.SINCE, satisfaction_calls.BACKFILL)).delete()
+        _, old = self.completed()
+        CycleState.objects.filter(name=satisfaction_calls.SINCE).delete()   # as if reading had started after it
+        with mock.patch('callcentre.satisfaction_insights.ask', return_value=heard()) as asked:
+            self.assertEqual(satisfaction_calls.enrich(insights.completed_reviews()), 1)   # the backfill reads it
+            self.assertEqual(satisfaction_calls.enrich(insights.completed_reviews()), 0)   # and never again
+            self.assertEqual(satisfaction_calls.enrich(insights.completed_reviews()), 0)
+        self.assertEqual(asked.call_count, 1)
+        self.assertEqual(list(SatisfactionCallAI.objects.values_list('event_id', flat=True)), [old.pk])
+        # The backfill is done once: a start set later is kept, not moved back again.
+        later = timezone.now()
+        CycleState.objects.filter(name=satisfaction_calls.SINCE).update(last_success_at=later)
+        self.assertEqual(satisfaction_calls.since(), later)
+        self.assertEqual(CycleState.objects.filter(name=satisfaction_calls.BACKFILL).count(), 1)
+
+    def test_the_first_run_after_the_backfill_starts_from_now(self):
+        CycleState.objects.get_or_create(name=satisfaction_calls.BACKFILL)
         CycleState.objects.filter(name=satisfaction_calls.SINCE).delete()
         before = timezone.now()
         self.assertGreaterEqual(satisfaction_calls.since(), before)

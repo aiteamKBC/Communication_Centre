@@ -20,8 +20,11 @@ from .models import Agent, CaseTicket, CycleState, SatisfactionAI, SatisfactionI
 AI_ON = dict(CALLCENTRE_AI_ENABLED=True, OPENAI_API_KEY='test-key', OPENAI_MODEL='test-model')
 
 
-def reading(review_id, sentiment='positive', praise=('coach_support',), concerns=(), follow_up=False, about='coach'):
-    return {'id': review_id, 'sentiment': sentiment, 'follow_up': follow_up, 'summary': 'Learner is happy.',
+NOT_JUDGED = {'judged': False, 'rating': None, 'reason': 'Nothing about the coach.', 'quote': ''}
+
+
+def reading(review_id, sentiment='positive', praise=('coach_support',), concerns=(), follow_up=False, about='coach', coach=NOT_JUDGED):
+    return {'id': review_id, 'sentiment': sentiment, 'follow_up': follow_up, 'summary': 'Learner is happy.', 'coach': coach,
             'praise': [{'theme': theme, 'point': 'Good coach', 'quote': 'feedback', 'about': about} for theme in praise],
             'concerns': [{'theme': theme, 'point': 'LMS is hard', 'quote': 'LMS', 'about': 'college', 'severity': severity}
                          for theme, severity in concerns]}
@@ -84,9 +87,39 @@ class WordingTests(SimpleTestCase):
                     {**good, 'praise': [{**point, 'theme': 'made_up'}]}, {**good, 'praise': [{**point, 'about': 'tutor'}]},
                     {**good, 'praise': [{k: v for k, v in point.items() if k != 'quote'}]},
                     {**good, 'concerns': [{**good['concerns'][0], 'severity': 'critical'}]},
-                    {**good, 'summary': ''}):
+                    {**good, 'summary': ''}, {k: v for k, v in good.items() if k != 'coach'},
+                    {**good, 'coach': {**NOT_JUDGED, 'judged': True}}, {**good, 'coach': {**NOT_JUDGED, 'judged': 'no'}},
+                    {**good, 'coach': {'judged': True, 'rating': 6, 'reason': 'Replies.', 'quote': 'Coach replies'}}):
             with self.assertRaises(ValueError):
                 insights.validate_review(bad, TEXT)
+
+    def test_the_coach_is_rated_only_on_words_that_judge_them(self):
+        judged = insights.validate_review(reading(1, coach={'judged': True, 'rating': 4, 'reason': 'Replies on WhatsApp.',
+                                                            'quote': 'Coach replies on WhatsApp'}), TEXT)['coach']
+        self.assertEqual((judged['judged'], judged['rating'], judged['at']['field']), (True, 4, 'feedback'))
+        # A rating resting on words the learner did not say is no judgement at all.
+        unfounded = insights.validate_review(reading(1, coach={'judged': True, 'rating': 1, 'reason': 'Never replies.',
+                                                               'quote': 'coach never replies'}), TEXT)['coach']
+        self.assertEqual((unfounded['judged'], unfounded['rating']), (False, None))
+        # The prompt spells out that a request to speak to the coach, and unhappiness with no reason, judge nobody.
+        for rule in ('needs a call with the coach', 'not happy', '(now resolved)', 'never 1 or 2'):
+            self.assertIn(rule, insights.REVIEW_PROMPT)
+
+    def test_the_coach_score_comes_from_the_judgement_never_from_a_request(self):
+        from types import SimpleNamespace
+        from .call_feedback import coach_sentiment, scored
+        def row(coach, concerns=()):
+            return SimpleNamespace(state='ready', result={'praise': [], 'coach': coach,
+                                                          'concerns': [{'point': p, 'about': 'coach'} for p in concerns]})
+        # "NEEDS CALL WITH COACH": a request, no judgement, so no coach score at all.
+        self.assertIsNone(coach_sentiment({}, row({'judged': False, 'rating': None, 'reason': 'A request.', 'at': None},
+                                                  ['Requests a call with the coach'])))
+        state, point, rating = coach_sentiment({}, row({'judged': True, 'rating': 3, 'reason': 'Slow reply, now sorted.', 'at': {}}))
+        self.assertEqual((state, rating), ('mixed', 3))
+        self.assertEqual(scored({'rating': None, 'ai': {'state': state, 'point': point, 'rating': rating}}), (3, 'ai'))
+        # A mood with no rating behind it never makes the extremes.
+        self.assertEqual(scored({'rating': None, 'ai': {'state': 'negative', 'point': 'x'}}), (2, 'ai'))
+        self.assertEqual(scored({'rating': 1, 'ai': None}), (1, 'rated'))
 
     def test_quotes_are_found_word_for_word_only(self):
         self.assertEqual(insights.locate('lms is hard to use', TEXT), {'field': 'feedback', 'start': 4, 'end': 23})

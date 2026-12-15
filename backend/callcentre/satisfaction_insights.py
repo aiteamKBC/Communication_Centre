@@ -274,7 +274,7 @@ def text(value, limit):
 
 
 # Bumped when the reading changes shape: older readings are read again (the worker does it on its own).
-READING_VERSION = 2
+READING_VERSION = 3
 # Who a point is about, so a coach is judged only on what learners say about the coach.
 ABOUT = ('coach', 'college', 'employer', 'learner')
 TEXT_FIELDS = ('feedback', 'issue', 'action')
@@ -296,12 +296,12 @@ def locate(quote, review):
 
 def validate_review(value, review):
     """One review's reading, its quotes located in ``review``; raises ValueError when anything is off."""
-    if not isinstance(value, dict) or set(value) != {'id', 'sentiment', 'praise', 'concerns', 'follow_up', 'summary'}:
+    if not isinstance(value, dict) or set(value) != {'id', 'sentiment', 'praise', 'concerns', 'follow_up', 'summary', 'coach'}:
         raise ValueError('Review analysis has an invalid schema.')
     if value['sentiment'] not in SENTIMENTS or not isinstance(value['follow_up'], bool) or not text(value['summary'], 400):
         raise ValueError('Review analysis has an invalid sentiment, follow-up or summary.')
     result = {'version': READING_VERSION, 'sentiment': value['sentiment'], 'follow_up': value['follow_up'],
-              'summary': value['summary']}
+              'summary': value['summary'], 'coach': validate_coach_judgement(value['coach'], review)}
     for field in ('praise', 'concerns'):
         items = value[field]
         if not isinstance(items, list) or len(items) > 6:
@@ -317,6 +317,22 @@ def validate_review(value, review):
             point['at'] = locate(item['quote'], review)
             result[field].append(point)
     return result
+
+
+def validate_coach_judgement(value, review):
+    """The AI's judgement of the coach personally in one review: {judged, rating, reason, at}. A rating only when the
+    learner judged how the coach does their job, and only with the words it rests on (found in the review)."""
+    if not isinstance(value, dict) or set(value) != {'judged', 'rating', 'reason', 'quote'} or not isinstance(value['judged'], bool):
+        raise ValueError('Review analysis has an invalid coach judgement.')
+    if not value['judged']:
+        return {'judged': False, 'rating': None, 'reason': str(value['reason'] or '')[:300], 'at': None}
+    rating = value['rating']
+    if type(rating) is not int or rating not in range(1, 6) or not text(value['reason'], 300) or not isinstance(value['quote'], str):
+        raise ValueError('Review analysis has an invalid coach rating.')
+    at = locate(value['quote'], review)
+    if at is None:   # a judgement with nothing the learner said behind it is not a judgement
+        return {'judged': False, 'rating': None, 'reason': value['reason'], 'at': None}
+    return {'judged': True, 'rating': rating, 'reason': value['reason'], 'at': at}
 
 
 def ask(system, payload, max_tokens, timeout=180):
@@ -362,7 +378,8 @@ REVIEW_PROMPT = (
     'severity low = minor wish, medium = affects their learning, high = risk of withdrawal, complaint or safeguarding), '
     'follow_up (true only when someone at the college should act or call back: an unresolved problem, a request, or a '
     'risk; false when the learner is content or the problem is already handled), '
-    'summary (one plain sentence, at most 200 characters). '
+    'summary (one plain sentence, at most 200 characters), '
+    'coach ({"judged", "rating", "reason", "quote"}: your judgement of the coach personally, see below). '
     f'theme must be one of: {THEME_LIST}. '
     'quote: the exact words the point is based on, copied character for character from the feedback, issue or '
     'agreed_action (a short phrase or sentence, never reworded, never joined from two places). '
@@ -372,7 +389,23 @@ REVIEW_PROMPT = (
     "workplace; learner = the learner's own circumstances. When the words do not say who, use college. "
     'Points are short (under 120 characters), in plain English, in the third person ("Finds the LMS hard to use"). '
     'A review that only says the learner is happy has praise under overall_experience (about college) and no concerns. '
-    'An issue field of "None" or similar means no issue was raised.'
+    'An issue field of "None" or similar means no issue was raised. '
+    'Reason carefully before tagging a point about the coach, because a coach is rated on these points and the director '
+    'acts on them. Ask: does the learner say how well the coach does their job? A request or a need is not a criticism: '
+    '"needs a call with the coach", "wants to speak to their coach", "would like a meeting" is a request (about learner, '
+    'follow_up true), never a concern about the coach. General unhappiness that does not say why ("not happy") is not '
+    'about the coach: tag it college, and say the reason was not recorded. A problem with the LMS, admin or the course '
+    'that the learner took to their coach is about the college; only the coach\'s own part in it (for example no reply) '
+    'is about the coach. A problem the words say is now sorted ("has caught up with the coach now", "was fixed") is '
+    'resolved: a low-severity concern whose point ends "(now resolved)", and it weighs little. Severity follows the '
+    'words, not the topic: high only for a risk of withdrawal, a complaint or safeguarding. '
+    'coach: judged true only when the learner\'s words judge the coach personally; then rating is your 1-5 reading of '
+    'what they said about the coach alone (never the course score): 5 clear praise, 4 positive with a small reservation, '
+    '3 mixed or lukewarm, 2 a clear criticism still standing, 1 a serious or repeated failure (for example no contact '
+    'for weeks, rude, harmful). A single resolved problem, or praise with a resolved problem, is 3 or more, never 1 or 2. '
+    'reason: one plain sentence (at most 200 characters) explaining the rating from the words; quote: the exact words it '
+    'rests on, copied as for points. judged false (rating null, quote "") when nothing judges the coach, including a '
+    'request to speak to them or unhappiness with no reason; reason then says briefly why there is nothing to judge.'
 )
 
 
@@ -481,7 +514,9 @@ SYNTHESIS_PROMPT = (
     'common_issues, strengths and weaknesses are arrays of {"title", "detail", "review_ids"}; recommendations are arrays '
     'of {"title", "detail", "priority", "review_ids"} with priority high/medium/low. title at most 80 characters, detail '
     'at most 400 characters, review_ids the ids of ALL the reviews that support the point (at least one; only ids given '
-    'to you). Use empty arrays when the reviews give nothing for a field: do not pad.'
+    'to you). Use empty arrays when the reviews give nothing for a field: do not pad. A '
+    'request to speak to someone is a follow-up, not a weakness of that person; a problem the learner says is resolved '
+    'is not a current weakness unless it recurs; and one review is an instance, not a pattern.'
 )
 
 
@@ -599,7 +634,10 @@ COACH_PROMPT = (
     'strengths, weaknesses and not_the_coach are arrays of {"title", "detail", "review_ids"}: title at most 80 '
     'characters, detail at most 300 characters, review_ids the ids of ALL the reviews that support the point (at least '
     'one; only ids given to you). Use empty arrays when the reviews give nothing for a field: do not pad. A coach '
-    'learners only praise has no weaknesses.'
+    'learners only praise has no weaknesses. A learner asking to speak to or meet their coach is not a weakness of the '
+    'coach, nor is unhappiness that gives no reason. A problem the learner says is resolved is a weakness only when it '
+    'recurs across reviews; say it was resolved. One review is an instance, not a pattern: never call it "often" or '
+    '"repeatedly", and say how many reviews a point rests on.'
 )
 
 

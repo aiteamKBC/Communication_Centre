@@ -18,8 +18,10 @@ from .models import CallIntent, TicketEvent
 from .services import CASE_FEEDBACK, answer_key
 
 SUBJECTS = ('tutor', 'coach', 'lms')
-# The AI's reading of what a learner said about their coach, as a score out of 5 when they gave no rating.
-SENTIMENT_SCORE = {'positive': 5, 'mixed': 3, 'neutral': 3, 'negative': 1}
+# The AI's reading of what a learner said about their coach, as a score out of 5 when they gave no rating and the AI
+# gave none either. A mood alone is weaker evidence than a rating, so it never makes the extremes: 1 and 5 come only
+# from the learner's own rating or the AI's reasoned judgement of the coach.
+SENTIMENT_SCORE = {'positive': 4, 'mixed': 3, 'neutral': 3, 'negative': 2}
 CASE_NAMES = {
     'attendance': 'Missed lecture', 'pr': 'Progress review', 'mcm': 'Monthly coaching', 'pr_missed': 'Missed progress review',
     'mcm_missed': 'Missed monthly coaching', 'epa': 'EPA preparation', 'tech_support': 'Technical issue',
@@ -88,6 +90,12 @@ def coach_sentiment(review, row):
         return area['state'], area['point']
     if not row or row.state != 'ready':
         return None
+    judged = row.result.get('coach')
+    if judged is not None:   # the reading's reasoned judgement of the coach personally (satisfaction_insights v3)
+        if not judged['judged']:
+            return None
+        rating = judged['rating']
+        return ('positive' if rating >= 4 else 'mixed' if rating == 3 else 'negative'), judged['reason'], rating
     praise = [point['point'] for point in row.result['praise'] if point.get('about') == 'coach']
     concerns = [point['point'] for point in row.result['concerns'] if point.get('about') == 'coach']
     if not praise and not concerns:
@@ -119,7 +127,7 @@ def review_items(reviews, found, answers):
                 'at': review['completed_at'], 'by': '', 'learner_name': review['learner_name'],
                 'learner_email': review['learner_email'], 'coach': review['coach'].strip(), 'programme': review['programme'],
                 'cases': [{'id': review['case_id'], 'kind': 'Learner satisfaction', 'module': ''}], 'review_id': review['id'],
-                'ai': {'state': ai[0], 'point': ai[1]} if ai else None,
+                'ai': {'state': ai[0], 'point': ai[1], **({'rating': ai[2]} if len(ai) > 2 else {})} if ai else None,
             })
     return items
 
@@ -129,7 +137,7 @@ def scored(item):
     if item['rating']:
         return item['rating'], 'rated'
     if item.get('ai'):
-        return SENTIMENT_SCORE[item['ai']['state']], 'ai'
+        return item['ai'].get('rating') or SENTIMENT_SCORE[item['ai']['state']], 'ai'
     return None, None
 
 

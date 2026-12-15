@@ -26,6 +26,7 @@ Like the rest of the AI, it runs from the worker, only with ``CALLCENTRE_AI_ENAB
 name, email and phone number are not sent; the transcript is, as for every call review (``ai.py``).
 """
 import logging
+from datetime import datetime, timezone as dt_timezone
 
 from django.conf import settings
 from django.db import ProgrammingError, transaction
@@ -42,6 +43,9 @@ logger = logging.getLogger(__name__)
 VERSION = 1
 # When reading the calls started: feedback completed before it is not read back (no backfill of older reviews).
 SINCE = 'satisfaction_calls_since'
+# One backfill of every review completed before reading the calls started, done once (its mark is never removed).
+BACKFILL = 'satisfaction_call_ai_backfill_1'
+BACKFILL_FROM = datetime(2000, 1, 1, tzinfo=dt_timezone.utc)
 # Reviews read per run; the rest in the next cycle.
 PER_RUN = 60
 NOTE = 'feedback_ai_added'
@@ -69,11 +73,18 @@ CASE_TOPICS = {
 
 
 def since(now=None):
-    """When reading the calls started: set by the first run, so only feedback completed from then on is read."""
-    row, _ = CycleState.objects.get_or_create(name=SINCE, defaults={'last_success_at': now or timezone.now()})
-    if row.last_success_at is None:
-        row.last_success_at = now or timezone.now()
-        row.save(update_fields=['last_success_at'])
+    """When reading the calls started: set by the first run, so only feedback completed from then on is read. Once, the
+    director had every earlier review read back too (BACKFILL): the start moves to the beginning a single time, marked
+    done, so the older calls are read once (each reading is kept and never repeated) and then it works as before."""
+    with transaction.atomic(using=DB):
+        row, _ = CycleState.objects.select_for_update().get_or_create(name=SINCE, defaults={'last_success_at': now or timezone.now()})
+        if not CycleState.objects.filter(name=BACKFILL).exists():
+            row.last_success_at = BACKFILL_FROM
+            row.save(update_fields=['last_success_at'])
+            CycleState.objects.create(name=BACKFILL, last_success_at=now or timezone.now())
+        elif row.last_success_at is None:
+            row.last_success_at = now or timezone.now()
+            row.save(update_fields=['last_success_at'])
     return row.last_success_at
 
 
