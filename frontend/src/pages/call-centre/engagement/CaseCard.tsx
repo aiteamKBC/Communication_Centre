@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Overview } from '../api';
+import type { Overview, OverviewCase } from '../api';
 import type { Session } from './actions';
 import AttendancePanel from './AttendancePanel';
 import BookSession from './BookSession';
@@ -21,6 +21,12 @@ import CaseQuestion from './CaseQuestion';
 
 type Props = {
   id: number; overview: Overview; session: Session; selected: boolean;
+  /** The learner's open cases, so a question asked by several of them is shown once (CaseQuestion). */
+  related?: OverviewCase[];
+  /** Missed lectures shown as one: this card stands for them all (its own lecture first), the others listed in it. */
+  lectures?: OverviewCase[];
+  /** False for a lecture inside the combined card: its question is the combined card's. */
+  question?: boolean;
   onSaved: (message: string) => void; notify: (message: string, error?: boolean) => void; onRefresh: () => void;
 };
 
@@ -39,7 +45,7 @@ function pair(done?: string | number, total?: string | number, status?: string |
 /** One of the learner's open cases in Full case: what it is about and what to achieve, the meeting and employer steps
  * for tomorrow's reviews, the actions (book, email, report an issue), and, tucked away, the call guide and recording an
  * outcome by hand. The call itself is made and recorded once for all cases, at the top of Full case. */
-export default function CaseCard({ id, overview, session, selected, onSaved, notify, onRefresh }: Props) {
+export default function CaseCard({ id, overview, session, selected, onSaved, notify, onRefresh, related = [], lectures, question = true }: Props) {
   const { detail, error, refresh } = useCase(id, session.agentId);
   const [emailOpen, setEmailOpen] = useState(false);
   const [bookingEmailOpen, setBookingEmailOpen] = useState(false);
@@ -64,8 +70,8 @@ export default function CaseCard({ id, overview, session, selected, onSaved, not
     <article className={`lf-case${selected ? ' selected' : ''}${late ? ' late' : ''}`} id={`ed-case-${id}`} aria-label={`${issueLabel(c)}: ${caseWhen(c)}`}>
       <header className="lf-case-head">
         <div>
-          <p className="lf-kind">{issueLabel(c)}</p>
-          <h3>{caseWhen(c)}</h3>
+          <p className="lf-kind">{lectures ? 'Missed lectures' : issueLabel(c)}</p>
+          <h3>{lectures ? `${lectures.length} missed lectures, talked about once` : caseWhen(c)}</h3>
         </div>
         <div className="lf-case-state">
           <span className={`ec-tag ${c.status === 'resolved' ? 'green' : late ? 'red' : ''}`}>{STATUS_NAMES[c.status] || human(c.status)}</span>
@@ -77,6 +83,13 @@ export default function CaseCard({ id, overview, session, selected, onSaved, not
       <div className={attendance ? 'lf-case-split' : undefined}>
         <div className="lf-case-body">
           <p className="lf-purpose">{casePurpose(c)}</p>
+          {lectures && (
+            <ul className="lf-lectures" aria-label="The missed lectures">
+              {lectures.map(item => (
+                <li key={item.id}><span>{caseWhen(item)}</span><small className={item.sla_breached ? 'danger' : ''}>{dueText(item)}</small></li>
+              ))}
+            </ul>
+          )}
           <FormLink c={c} />
           {late && <p className="lf-warning">This call is {c.sla_days_overdue} {c.sla_days_overdue === 1 ? 'day' : 'days'} late: first check where the learner is now.</p>}
           <CaseDates ticket={c} />
@@ -86,7 +99,7 @@ export default function CaseCard({ id, overview, session, selected, onSaved, not
           )}
           {employer && <p className="lf-note">Learners: {c.employer_learners?.map(l => l.name).join(', ') || 'none in the directory'}</p>}
           {c.ai_summary && <p className="lf-note">AI case review: {c.ai_summary}</p>}
-          {open && <CaseQuestion c={c} onCall={onCall} saved={detail.open_call?.answers || {}} session={session} notify={notify} onSaved={changed} />}
+          {open && question && <CaseQuestion c={c} onCall={onCall} related={related} saved={detail.open_call?.answers || {}} session={session} notify={notify} onSaved={changed} />}
 
           {open && (c.meeting || c.employer_check) && (
             <div className="lf-steps">
@@ -135,6 +148,15 @@ export default function CaseCard({ id, overview, session, selected, onSaved, not
         </div>
         {attendance && <AttendancePanel caseId={c.id} open={open} session={session} notify={notify} onChanged={changed} />}
       </div>
+      {lectures && lectures.length > 1 && (
+        <details className="lf-more lf-each-lecture">
+          <summary>Each lecture’s case: record one by hand, mark attended, or add a note</summary>
+          {lectures.slice(1).map(item => (
+            <CaseCard key={item.id} id={item.id} overview={overview} session={session} selected={false} question={false}
+              onSaved={onSaved} notify={notify} onRefresh={onRefresh} />
+          ))}
+        </details>
+      )}
 
       <Dialog open={bookingEmailOpen} onClose={() => setBookingEmailOpen(false)}>
         {bookingEmailOpen && <BookingEmail key={c.id} caseId={c.id} session={session} />}

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { CallRating } from '../api';
 import { RatingTag } from './CallReview';
 import TranscriptPanel from './TranscriptPanel';
@@ -176,11 +177,15 @@ function Points({ items, nameOf, onShow, empty }: { items: Cited[]; nameOf: (id:
   );
 }
 
+type Tab = 'answers' | 'people' | 'problems' | 'findings';
+
 /** The list's analysis, like the Satisfaction dashboard: the figures counted from every learner's AI form (never by the
- * AI), the answers to each question, each person learners talked about, the problems, and the AI's overall reading. */
+ * AI), then one of four panels at a time (the form's answers, the people learners talked about, the problems, the
+ * AI's findings), each laid out across the page instead of one long column. */
 export default function ExtraCallsAnalysis({ analysis, busy, onAnalyse, nameOf, onShow }: {
   analysis: Analysis; busy: boolean; onAnalyse: () => void; nameOf: (id: number) => string; onShow: (id: number) => void;
 }) {
+  const [tab, setTab] = useState<Tab>('answers');
   if (analysis.state === 'not_set_up') {
     return <div className="ec-alert" role="note"><strong>AI analysis not set up.</strong> {analysis.message}</div>;
   }
@@ -190,16 +195,31 @@ export default function ExtraCallsAnalysis({ analysis, busy, onAnalyse, nameOf, 
   const verdicts = Object.fromEntries((insight?.people || []).map(person => [person.name.toLowerCase(), person]));
   const status = !analysis.ai_enabled ? 'AI analysis is switched off on this server.'
     : analysis.requested ? 'A new analysis was asked for: it starts within a minute.'
-      : analysis.waiting ? `${analysis.waiting} learner${analysis.waiting === 1 ? '’s calls are' : 's’ calls are'} waiting to be read (each cycle, about every 5 minutes).`
+      : analysis.waiting ? `${analysis.waiting} learner${analysis.waiting === 1 ? '’s calls are' : 's’ calls are'} waiting to be read (about every 5 minutes).`
         : '';
+  const tabs: [Tab, string][] = figures ? [
+    ['answers', `The form (${figures.questions.length} questions)`],
+    ['people', `People (${figures.people.length})`],
+    ['problems', `Problems (${figures.problems.length})`],
+    ...(insight ? [['findings', 'Findings and next steps'] as [Tab, string]] : []),
+  ] : [];
+  const current = tabs.some(([key]) => key === tab) ? tab : 'answers';
   return (
     <section className="xa" aria-label="AI analysis of this list">
       <div className="xa-head">
         <div>
-          <h3>AI analysis of the calls</h3>
-          <p className="ec-muted">The AI reads every answered call’s transcript and fills in the form below for each learner, from what was
-            actually said, instead of the specialist filling in a form. It also takes out what learners said about each person (each coach
-            apart, even when the purpose names nobody), the problems they raised and what was agreed. The figures are counted from those forms.</p>
+          {insight && analysis.insight ? (
+            <div className="xa-verdict">
+              <strong>{insight.headline}</strong>
+              <p>{insight.verdict}</p>
+              <small className="ec-muted">From {analysis.insight.reading_count} learners’ calls, {when(analysis.insight.created_at)}
+                {analysis.insight.requested_by ? `, asked by ${analysis.insight.requested_by}` : ''}. AI confidence {Math.round(insight.confidence * 100)}%.
+                {analysis.insight.out_of_date ? ' New calls since: it is analysed again within 30 minutes.' : ''}</small>
+            </div>
+          ) : (
+            <p className="ec-muted">The AI reads each answered call’s transcript and fills in the form for that learner from what was actually said.
+              The figures below are counted from those forms.</p>
+          )}
           {status && <p className="ec-muted" role="status">{status}</p>}
           {(formError || analysis.last_error) && <p className="ec-status danger" role="alert">{formError || analysis.last_error}</p>}
         </div>
@@ -209,21 +229,10 @@ export default function ExtraCallsAnalysis({ analysis, busy, onAnalyse, nameOf, 
         )}
       </div>
 
-      {insight && analysis.insight && (
-        <div className="xa-verdict">
-          <strong>{insight.headline}</strong>
-          <p>{insight.verdict}</p>
-          <small className="ec-muted">From {analysis.insight.reading_count} learners’ calls · {when(analysis.insight.created_at)}
-            {analysis.insight.requested_by ? ` · asked by ${analysis.insight.requested_by}` : ''} · AI confidence {Math.round(insight.confidence * 100)}%
-            {analysis.insight.out_of_date ? ' · new calls since: it is analysed again within 30 minutes' : ''}</small>
-        </div>
-      )}
-
       {figures && (
-        <div className="ed-log-totals">
-          <article><span>Learners</span><strong>{figures.learners}</strong><small>{figures.called} called</small></article>
-          <article><span>Spoke with</span><strong>{figures.reached}</strong><small>{figures.analysed} calls read by AI</small></article>
-          <article><span>Satisfaction</span><strong>{figures.satisfaction.average ?? '–'}</strong><small>{figures.satisfaction.count} gave a view · out of 5</small></article>
+        <div className="ed-log-totals xa-figures">
+          <article><span>Spoke with</span><strong>{figures.reached}</strong><small>of {figures.learners} learners · {figures.analysed} calls read</small></article>
+          <article><span>Satisfaction</span><strong>{figures.satisfaction.average ?? '–'}</strong><small>out of 5 · {figures.satisfaction.count} gave a view</small></article>
           <article><span>Positive</span><strong>{figures.sentiments.positive}</strong><small>{figures.sentiments.mixed} mixed · {figures.sentiments.negative} negative</small></article>
           <article><span>To follow up</span><strong>{figures.follow_up.length}</strong><small>Someone should act or call back</small></article>
         </div>
@@ -233,84 +242,103 @@ export default function ExtraCallsAnalysis({ analysis, busy, onAnalyse, nameOf, 
       )}
 
       {figures && (
-        <div className="xa-grid">
-          <section>
-            <h4>The form: answers from every call</h4>
-            {figures.questions.map(question => (
-              <div key={question.id} className="xa-person">
-                <header><strong>{question.question}</strong><small>{question.answered} answered
-                  {question.type === 'scale' && question.average != null ? ` · average ${question.average} / 5` : ''}</small></header>
-                {question.counts && Object.entries(question.counts).map(([label, value]) => (
-                  <Bar key={label} label={question.type === 'yes_no' ? (label === 'yes' ? 'Yes' : 'No') : question.type === 'scale' ? `${label} / 5` : label}
-                    value={value} total={question.answered} />
+        <>
+          <div className="xa-tabs" role="tablist" aria-label="Parts of the analysis">
+            {tabs.map(([key, label]) => (
+              <button key={key} type="button" role="tab" aria-selected={current === key} onClick={() => setTab(key)}>{label}</button>
+            ))}
+          </div>
+          <div className="xa-panel" role="tabpanel">
+            {current === 'answers' && (
+              <div className="xa-cards">
+                {figures.questions.map(question => (
+                  <article key={question.id} className="xa-card">
+                    <header><strong>{question.question}</strong><small>{question.answered} answered
+                      {question.type === 'scale' && question.average != null ? `, average ${question.average} / 5` : ''}</small></header>
+                    {question.counts && Object.entries(question.counts).map(([label, value]) => (
+                      <Bar key={label} label={question.type === 'yes_no' ? (label === 'yes' ? 'Yes' : 'No') : question.type === 'scale' ? `${label} / 5` : label}
+                        value={value} total={question.answered} />
+                    ))}
+                    {question.type === 'text' && (
+                      <ul>{question.answers.slice(0, 6).map(item => <li key={item.case_id}>{item.answer} <Cites ids={[item.case_id]} nameOf={nameOf} onShow={onShow} /></li>)}</ul>
+                    )}
+                  </article>
                 ))}
-                {question.type === 'text' && (
-                  <ul>{question.answers.slice(0, 8).map(item => <li key={item.case_id}>{item.answer} <Cites ids={[item.case_id]} nameOf={nameOf} onShow={onShow} /></li>)}</ul>
+              </div>
+            )}
+
+            {current === 'people' && (!figures.people.length ? <p className="ec-muted">No learner gave a view about a particular person.</p> : (
+              <div className="xa-cards">
+                {figures.people.map(person => {
+                  const verdict = verdicts[person.name.toLowerCase()];
+                  const strengths = verdict?.strengths.length ? verdict.strengths : person.praise.slice(0, 4).map(item => item.point);
+                  const concerns = verdict?.concerns.length ? verdict.concerns : person.concerns.slice(0, 4).map(item => item.point);
+                  return (
+                    <article key={person.name} className="xa-card">
+                      <header><strong>{person.name}</strong>
+                        <small>{ROLE[person.role] || human(person.role)}, {person.learners} learner{person.learners === 1 ? '' : 's'}
+                          {person.average != null ? `, ${person.average} / 5 (${person.scored} rated)` : ''}</small></header>
+                      <div className="xa-split" aria-label="How learners spoke about them">
+                        {(['positive', 'mixed', 'negative'] as Sentiment[]).map(key => person.sentiments[key] > 0 && (
+                          <span key={key} className={`xa-split-${key}`} style={{ flexGrow: person.sentiments[key] }}>{person.sentiments[key]} {SENTIMENT[key][0].toLowerCase()}</span>
+                        ))}
+                      </div>
+                      {verdict && <p>{verdict.verdict}</p>}
+                      {strengths.length > 0 && <ul className="xa-plus">{strengths.map(point => <li key={point}>{point}</li>)}</ul>}
+                      {concerns.length > 0 && <ul className="xa-minus">{concerns.map(point => <li key={point}>{point}</li>)}</ul>}
+                      {person.quotes.slice(0, 1).map(item => <Quote key={`${item.case_id}-${item.quote}`} text={item.quote} />)}
+                      <Cites ids={person.case_ids} nameOf={nameOf} onShow={onShow} />
+                    </article>
+                  );
+                })}
+              </div>
+            ))}
+
+            {current === 'problems' && (
+              <div className="xa-cards">
+                {!figures.problems.length && <p className="ec-muted">No learner raised a problem.</p>}
+                {figures.problems.map(row => (
+                  <article key={row.theme} className="xa-card">
+                    <header><strong>{row.label}</strong><small>{row.learners} learner{row.learners === 1 ? '' : 's'}, {row.open} not fixed{row.serious ? `, ${row.serious} serious` : ''}</small></header>
+                    <ul>{row.items.slice(0, 5).map(item => (
+                      <li key={`${item.case_id}-${item.detail}`}>{item.detail} <span className={`ec-tag ${PROBLEM_STATUS[item.status][1]}`}>{PROBLEM_STATUS[item.status][0]}</span>
+                        <Cites ids={[item.case_id]} nameOf={nameOf} onShow={onShow} /></li>
+                    ))}</ul>
+                  </article>
+                ))}
+                {insight && insight.problems.length > 0 && (
+                  <article className="xa-card xa-card-ai">
+                    <header><strong>What the AI says still does not work</strong></header>
+                    <Points items={insight.problems} nameOf={nameOf} onShow={onShow} empty="" />
+                  </article>
                 )}
               </div>
-            ))}
-          </section>
+            )}
 
-          <section>
-            <h4>People the learners talked about</h4>
-            {!figures.people.length && <p className="ec-muted">No learner gave a view about a particular person.</p>}
-            {figures.people.map(person => {
-              const verdict = verdicts[person.name.toLowerCase()];
-              return (
-                <div key={person.name} className="xa-person">
-                  <header><strong>{person.name}</strong>
-                    <small>{ROLE[person.role] || human(person.role)} · {person.learners} learner{person.learners === 1 ? '' : 's'}
-                      {person.average != null ? ` · ${person.average} / 5 (${person.scored} rated)` : ''}</small></header>
-                  <Bar label="Positive" value={person.sentiments.positive} total={person.learners} />
-                  <Bar label="Mixed" value={person.sentiments.mixed} total={person.learners} />
-                  <Bar label="Negative" value={person.sentiments.negative} total={person.learners} />
-                  {verdict && <p>{verdict.verdict}</p>}
-                  {(verdict?.strengths.length ? verdict.strengths : person.praise.slice(0, 4).map(item => item.point)).length > 0 && (
-                    <ul>{(verdict?.strengths.length ? verdict.strengths : person.praise.slice(0, 4).map(item => item.point)).map(point => <li key={point}>+ {point}</li>)}</ul>
-                  )}
-                  {(verdict?.concerns.length ? verdict.concerns : person.concerns.slice(0, 4).map(item => item.point)).length > 0 && (
-                    <ul>{(verdict?.concerns.length ? verdict.concerns : person.concerns.slice(0, 4).map(item => item.point)).map(point => <li key={point}>− {point}</li>)}</ul>
-                  )}
-                  {person.quotes.slice(0, 2).map(item => <Quote key={`${item.case_id}-${item.quote}`} text={item.quote} />)}
-                  <Cites ids={person.case_ids} nameOf={nameOf} onShow={onShow} />
-                </div>
-              );
-            })}
-          </section>
-
-          <section>
-            <h4>Problems learners raised</h4>
-            {!figures.problems.length && <p className="ec-muted">No learner raised a problem.</p>}
-            {figures.problems.map(row => (
-              <div key={row.theme} className="xa-person">
-                <header><strong>{row.label}</strong><small>{row.learners} learner{row.learners === 1 ? '' : 's'} · {row.open} not fixed{row.serious ? ` · ${row.serious} serious` : ''}</small></header>
-                <ul>{row.items.slice(0, 5).map(item => (
-                  <li key={`${item.case_id}-${item.detail}`}>{item.detail} <span className={`ec-tag ${PROBLEM_STATUS[item.status][1]}`}>{PROBLEM_STATUS[item.status][0]}</span>
-                    <Cites ids={[item.case_id]} nameOf={nameOf} onShow={onShow} /></li>
-                ))}</ul>
+            {current === 'findings' && insight && (
+              <div className="xa-columns">
+                <article className="xa-card">
+                  <header><strong>Main findings</strong></header>
+                  <Points items={insight.findings} nameOf={nameOf} onShow={onShow} empty="No findings." />
+                </article>
+                <article className="xa-card">
+                  <header><strong>Recommendations</strong></header>
+                  <Points items={insight.recommendations} nameOf={nameOf} onShow={onShow} empty="No recommendations." />
+                </article>
+                {insight.follow_ups.length > 0 && (
+                  <article className="xa-card">
+                    <header><strong>Learners to contact</strong><small>{insight.follow_ups.length}</small></header>
+                    <ul className="xa-points">{insight.follow_ups.map(item => (
+                      <li key={item.case_id}><Cites ids={[item.case_id]} nameOf={nameOf} onShow={onShow} /> {item.reason}</li>
+                    ))}</ul>
+                  </article>
+                )}
               </div>
-            ))}
-            {insight && insight.problems.length > 0 && <><h4>The AI on what still does not work</h4>
-              <Points items={insight.problems} nameOf={nameOf} onShow={onShow} empty="" /></>}
-          </section>
-
-          {insight && (
-            <section>
-              <h4>Main findings</h4>
-              <Points items={insight.findings} nameOf={nameOf} onShow={onShow} empty="No findings." />
-              <h4>Recommendations</h4>
-              <Points items={insight.recommendations} nameOf={nameOf} onShow={onShow} empty="No recommendations." />
-              {insight.follow_ups.length > 0 && <>
-                <h4>Learners to contact</h4>
-                <ul className="xa-points">{insight.follow_ups.map(item => (
-                  <li key={item.case_id}><Cites ids={[item.case_id]} nameOf={nameOf} onShow={onShow} /> {item.reason}</li>
-                ))}</ul>
-              </>}
-            </section>
-          )}
-        </div>
+            )}
+          </div>
+        </>
       )}
-      <p className="ec-muted">AI findings are a guide built from automatic transcripts; listen to the call before acting on a single learner’s answer.</p>
+      <p className="ec-muted xa-foot">AI findings are a guide built from automatic transcripts: listen to the call before acting on one learner’s answer.</p>
     </section>
   );
 }

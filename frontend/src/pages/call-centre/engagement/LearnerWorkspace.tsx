@@ -8,7 +8,7 @@ import CaseHistory from './CaseHistory';
 import RecallTries from './Recall';
 import { AskForFeedback } from './SatisfactionFeedback';
 import { STATUS_NAMES, caseWhen, dueText } from './caseWords';
-import { activeCase, contactKey, dueForCall, human, isSatisfaction, issueLabel, when } from './model';
+import { activeCase, contactKey, dueForCall, human, isSatisfaction, issueLabel, shortDate, when } from './model';
 import { useCase } from './useCase';
 
 /** Full case: one person and everything about them, for Today, the lists and the director.
@@ -46,6 +46,12 @@ export default function LearnerWorkspace({ id, overview, session, onSaved, notif
   const callIds = called || detail?.open_call?.ticket_ids || null;
   const callCases = callIds && callIds.join() !== recorded ? overview.cases.filter(c => callIds.includes(c.id)) : [];
   const employer = person?.source_type === 'employer_feedback';
+  // The learner's missed lectures are talked about once, as one case: one card and one entry for them all (oldest
+  // first), with one tutor question. Each lecture's own case is still inside that card.
+  const caseOf = (caseId: number) => listed.find(item => item.id === caseId) || detail?.issues.find(item => item.id === caseId);
+  const lectures = listed.filter(c => c.source_type === 'attendance').sort((a, b) => a.id - b.id);
+  const grouped = lectures.length > 1;
+  const shownIds = grouped ? caseIds.filter(caseId => caseId === lectures[0].id || !lectures.some(c => c.id === caseId)) : caseIds;
 
   async function call() {
     if (!callFrom) return;
@@ -124,10 +130,22 @@ export default function LearnerWorkspace({ id, overview, session, onSaved, notif
           <nav aria-label="Why you are calling">
             <h3>Why you’re calling</h3>
             <ul className="lf-reasons">
-              {caseIds.map(caseId => {
-                const c = listed.find(item => item.id === caseId) || detail?.issues.find(item => item.id === caseId);
+              {shownIds.map(caseId => {
+                const c = caseOf(caseId);
                 if (!c) return null;
                 const full = 'sla_breached' in c ? (c as OverviewCase) : null;
+                if (grouped && caseId === lectures[0].id) {
+                  const late = lectures.filter(item => item.sla_breached).length;
+                  return (
+                    <li key={caseId}>
+                      <button type="button" aria-current={selected === caseId ? 'true' : undefined} data-contact-case={caseId} onClick={() => open(caseId)}>
+                        <strong>Missed lectures ×{lectures.length}</strong>
+                        <span>{[...new Set(lectures.map(item => (item.issue_date ? shortDate(item.issue_date) : '')))].filter(Boolean).join(', ')}</span>
+                        <small className={late ? 'danger' : ''}>{late ? `${late} late` : dueText(lectures[0])}</small>
+                      </button>
+                    </li>
+                  );
+                }
                 return (
                   <li key={caseId}>
                     <button type="button" aria-current={selected === caseId ? 'true' : undefined} data-contact-case={caseId} onClick={() => open(caseId)}>
@@ -161,8 +179,9 @@ export default function LearnerWorkspace({ id, overview, session, onSaved, notif
         </aside>
 
         <div className="lf-main">
-          {caseIds.map(caseId => (
+          {shownIds.map(caseId => (
             <CaseCard key={caseId} id={caseId} overview={overview} session={session} selected={selected === caseId}
+              related={listed} lectures={grouped && caseId === lectures[0].id ? lectures : undefined}
               onSaved={message => { refresh(); onSaved(message); }} notify={notify} onRefresh={() => { refresh(); onRefresh(); }} />
           ))}
           <CaseHistory detail={detail} onOpenCase={open} />

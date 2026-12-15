@@ -378,7 +378,7 @@ export const csvText = (headers: string[], rows: Record<string, unknown>[]) =>
  * call reviews and achievements as tabs. */
 export const DESK_PAGES: [string, string, string][] = [
   ['today', 'Today', 'grid'], ['lists', 'My lists', 'file'], ['learners', 'Call a learner', 'phone'], ['rang', 'Missed calls', 'phone'],
-  ['calls', 'My calls', 'clock'], ['doing', 'How I’m doing', 'chart'], ['bookings', 'Booking links', 'calendar'],
+  ['calls', 'My calls', 'clock'], ['doing', 'How I’m doing', 'chart'], ['report', 'Extra call report', 'file'], ['bookings', 'Booking links', 'calendar'],
 ];
 export const DOING_TABS: [string, string][] = [['week', 'This week'], ['month', 'This month'], ['reviews', 'Call reviews'], ['achievements', 'Achievements']];
 // Sections from before the desk was regrouped, so saved links still open the right place.

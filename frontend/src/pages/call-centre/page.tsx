@@ -58,13 +58,13 @@ const TITLES: Record<string, string> = {
   director: 'Overview', specialists: 'Specialists', specialist: 'Specialists', coaches: 'Coaches', scorecards: 'Scorecards', satisfaction: 'Learner satisfaction', calls: 'Calls',
   bookings: 'Coach booking links', allocations: 'Learner allocation', 'event-allocation': 'Event allocation',
   phone: 'Zoom Phone', settings: 'Settings', meetings: 'Review meetings', outcomes: 'Review outcomes', missed: 'Missed calls & voicemails',
-  'zoom-history': 'Zoom call history', 'extra-report': 'Extra call report',
+  'zoom-history': 'Zoom call history',
   delegation: 'Task delegation', 'extra-calls': 'Extra calls by manager', attendance: 'Attendance edits', emails: 'Emails',
 };
 // Pages folded into another: Import & export and Connections & rules sit in Settings, call quality in Calls.
 const MOVED: Record<string, string> = { imports: 'settings', connections: 'settings', quality: 'calls', cases: 'director' };
 const LIVE_VIEWS = new Set(['director', 'specialists', 'specialist']);
-const SPECIALIST_PAGES = [{ key: 'view:extra-report', label: 'Extra call report', icon: 'chart' }, { key: 'view:phone', label: 'Zoom Phone', icon: 'settings' }];
+const SPECIALIST_PAGES = [{ key: 'view:phone', label: 'Zoom Phone', icon: 'settings' }];
 
 /** The Engagement Centre: the director workspace and each specialist's calling desk. */
 export default function CallCentrePage() {
@@ -102,7 +102,7 @@ export default function CallCentrePage() {
   const director = role === 'director';
   const asked = params.get('view') || 'director';
   // A specialist's own pages beside the desk: Zoom Phone, and the Extra call report of the tasks given to them.
-  const view = director ? MOVED[asked] || asked : ['phone', 'extra-report'].includes(asked) ? asked : 'operator';
+  const view = director ? MOVED[asked] || asked : asked === 'phone' ? 'phone' : 'operator';
   const inDesk = view === 'operator';
   const caseId = director && params.get('case') ? Number(params.get('case')) : null;
   const specialistId = Number(params.get('agent')) || null;
@@ -227,8 +227,6 @@ export default function CallCentrePage() {
           {caseId ? (
             <LearnerWorkspace key={caseId} id={caseId} overview={overview} session={session}
               onSaved={text => { notify(text); refresh(); }} notify={notify} onRefresh={refresh} />
-          ) : view === 'extra-report' ? (
-            <ExtraCalls mine csrf={config.data?.csrf_token || ''} onChanged={refresh} notify={notify} />
           ) : view === 'allocations' ? (
             <>
               <EmployerSpecialists session={session} onChanged={refresh} notify={notify} />

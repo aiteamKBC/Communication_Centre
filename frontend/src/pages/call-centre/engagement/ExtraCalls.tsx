@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, post } from '../api';
 import Dialog from './Dialog';
 import ExtraCallsAnalysis, { LearnerCalls, LearnerReading } from './ExtraCallsAnalysis';
@@ -22,6 +22,8 @@ type Props = {
   csrf: string; onOpenCase?: (id: number) => void; onChanged: () => void; notify: (message: string, error?: boolean) => void;
   /** A specialist's own Extra call report: only the lists and learners on their desk, nothing to end. */
   mine?: boolean;
+  /** A director previewing a specialist's desk: that specialist's report. */
+  agentId?: number;
 };
 
 const STATE: Record<Row['state'], [string, string]> = { open: ['Open', 'amber'], done: ['Done', 'green'], ended: ['Ended', ''] };
@@ -33,14 +35,17 @@ const outcomeLabel = (result: Result) => OUTCOMES[result.outcome] || human(resul
 
 /** Director page: each list of extra calls sent with Request a call, with how far its calls have got and what each
  * learner's last call recorded. Ending a list closes its open calls, so they leave the specialists' Extra Calls. */
-export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify, mine = false }: Props) {
+export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify, mine = false, agentId }: Props) {
   const base = mine ? 'requests/mine/' : 'requests/lists/';
+  const desk = mine && agentId ? `agent_id=${agentId}` : '';
   const [lists, setLists] = useState<List[] | null>(null);
   const [error, setError] = useState('');
   const [key, setKey] = useState('');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [opened, setOpened] = useState<Set<number>>(new Set());
+  const [view, setView] = useState<'learners' | 'analysis'>('analysis');
+  const [picked, setPicked] = useState<number | null>(null);
+  const [search, setSearch] = useState('');
   const [asking, setAsking] = useState(false);
   const [filter, setFilter] = useState('');
   const [ending, setEnding] = useState<List | null>(null);
@@ -48,24 +53,28 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify, mine =
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
-    api<{ lists: List[] }>(base)
+    api<{ lists: List[] }>(desk ? `${base}?${desk}` : base)
       .then(result => { setLists(result.lists); setError(''); })
       .catch(failure => setError(failure instanceof Error ? failure.message : 'The extra calls could not load.'));
-  }, [base]);
+  }, [base, desk]);
   useEffect(load, [load]);
 
   const loadRows = useCallback((which: string) => {
     setRows(null);
     setAnalysis(null);
-    api<{ cases: Row[]; analysis: Analysis }>(`${base}?key=${encodeURIComponent(which)}`)
+    api<{ cases: Row[]; analysis: Analysis }>(`${base}?key=${encodeURIComponent(which)}${desk ? `&${desk}` : ''}`)
       .then(result => { setRows(result.cases); setAnalysis(result.analysis); setError(''); })
       .catch(failure => setError(failure instanceof Error ? failure.message : 'The list could not load.'));
-  }, [base]);
+  }, [base, desk]);
   useEffect(() => { if (key) loadRows(key); }, [key, loadRows]);
 
   const chosen = lists?.find(list => list.key === key) || null;
-  const shown = useMemo(() => (rows || []).filter(row => !filter || row.state === filter
-    || (filter === 'not_called' && row.state === 'open' && !row.calls)), [rows, filter]);
+  const shown = useMemo(() => {
+    const words = search.trim().toLowerCase();
+    return (rows || []).filter(row => (!filter || row.state === filter || (filter === 'not_called' && row.state === 'open' && !row.calls))
+      && (!words || `${row.learner_name} ${row.learner_email} ${row.learner_phone}`.toLowerCase().includes(words)));
+  }, [rows, filter, search]);
+  const current = shown.find(row => row.id === picked) || shown[0] || null;
 
   async function end() {
     if (!ending) return;
@@ -93,7 +102,7 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify, mine =
     if (!key) return;
     setAsking(true);
     try {
-      await post(base, csrf, { action: 'analyse', key });
+      await post(desk ? `${base}?${desk}` : base, csrf, { action: 'analyse', key });
       notify('The AI analysis of this list starts within a minute. Refresh in a few minutes to see it.');
       loadRows(key);
     } catch (failure) {
@@ -103,21 +112,21 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify, mine =
     }
   }
 
-  const toggle = (id: number) => setOpened(current => {
-    const next = new Set(current);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
   const names = useMemo(() => Object.fromEntries((rows || []).map(row => [row.id, row.learner_name || row.learner_email])), [rows]);
+  // A learner named in the analysis: open the Learners view on them.
   const show = (id: number) => {
     setFilter('');
-    setOpened(current => new Set(current).add(id));
-    window.setTimeout(() => document.getElementById(`xc-row-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+    setSearch('');
+    setView('learners');
+    setPicked(id);
+    window.setTimeout(() => document.getElementById(`xc-row-${id}`)?.scrollIntoView({ block: 'nearest' }), 50);
   };
+  const close = () => { setKey(''); setRows(null); setAnalysis(null); setPicked(null); setFilter(''); setSearch(''); };
+  const open = (which: string) => { setKey(which); setView('analysis'); setPicked(null); };
   const questions: Question[] = analysis?.form && 'questions' in analysis.form ? analysis.form.questions : [];
 
   return (
-    <section className="ec-card" aria-label="Extra calls">
+    <section className="ec-card xc-page" aria-label="Extra calls">
       <div className="ec-head">
         <div>
           <h2>{chosen ? chosen.title : mine ? 'Extra call report' : 'Extra calls by manager'}</h2>
@@ -129,7 +138,7 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify, mine =
           {chosen?.form_url && <p className="ec-muted">Form: <a href={chosen.form_url} target="_blank" rel="noreferrer">{chosen.form_url}</a></p>}
         </div>
         <div className="ec-buttons">
-          {chosen && <button type="button" onClick={() => { setKey(''); setRows(null); setAnalysis(null); setOpened(new Set()); setFilter(''); }}>← All lists</button>}
+          {chosen && <button type="button" onClick={close}>All lists</button>}
           {!mine && chosen && chosen.open > 0 && <button type="button" className="danger" onClick={() => setEnding(chosen)}>End this list</button>}
           <button type="button" onClick={refresh}>Refresh</button>
         </div>
@@ -154,7 +163,7 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify, mine =
                   <td>{list.ended || ''}</td>
                   <td>
                     <div className="ec-buttons">
-                      <button type="button" onClick={() => setKey(list.key)}>Results</button>
+                      <button type="button" onClick={() => open(list.key)}>Results</button>
                       {!mine && list.open > 0 && <button type="button" className="danger" onClick={() => setEnding(list)}>End</button>}
                     </div>
                   </td>
@@ -168,77 +177,86 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify, mine =
 
       {chosen && (
         <>
-          <div className="ed-log-totals">
-            <article><span>Learners</span><strong>{chosen.total}</strong><small>On the list</small></article>
-            <article><span>Called</span><strong>{chosen.called}</strong><small>At least one call recorded</small></article>
-            <article><span>Done</span><strong>{chosen.done}</strong><small>Resolved</small></article>
-            <article><span>Open</span><strong>{chosen.open}</strong><small>Still on a desk</small></article>
-            {chosen.ended > 0 && <article><span>Ended</span><strong>{chosen.ended}</strong><small>Taken off by ending the list</small></article>}
-          </div>
-          {analysis && (
-            <ExtraCallsAnalysis analysis={analysis} busy={asking} onAnalyse={analyse} nameOf={id => names[id] || `Case ${id}`} onShow={show} />
-          )}
-          <div className="ec-tools">
-            <label>Show
-              <select value={filter} onChange={event => setFilter(event.target.value)}>
-                <option value="">Everyone</option><option value="open">Open</option><option value="not_called">Open, not called yet</option>
-                <option value="done">Done</option><option value="ended">Ended</option>
-              </select>
-            </label>
+          <div className="xc-switch" role="tablist" aria-label="Results of this list">
+            <button type="button" role="tab" aria-selected={view === 'analysis'} onClick={() => setView('analysis')}>
+              <strong>AI analysis</strong><span>{analysis?.insight?.result.headline || 'What learners said, across the list'}</span>
+            </button>
+            <button type="button" role="tab" aria-selected={view === 'learners'} onClick={() => setView('learners')}>
+              <strong>Learners</strong>
+              <span>{chosen.total} on the list · {chosen.called} called · {chosen.done} done · {chosen.open} open{chosen.ended ? ` · ${chosen.ended} ended` : ''}</span>
+            </button>
           </div>
           {!rows && !error && <p role="status">Loading the list…</p>}
-          {rows && (
-            <div className="ec-table-wrap">
-              <table>
-                <thead><tr><th>Learner</th><th>Given to</th><th>Where it stands</th><th>Calls</th><th>Last result</th><th>AI form</th><th /></tr></thead>
-                <tbody>
+
+          {rows && view === 'analysis' && analysis && (
+            <ExtraCallsAnalysis analysis={analysis} busy={asking} onAnalyse={analyse} nameOf={id => names[id] || `Case ${id}`} onShow={show} />
+          )}
+
+          {rows && view === 'learners' && (
+            <div className="xc-split">
+              <div className="xc-roster">
+                <div className="xc-roster-tools">
+                  <input type="search" placeholder="Find a learner" aria-label="Find a learner" value={search} onChange={event => setSearch(event.target.value)} />
+                  <select aria-label="Show" value={filter} onChange={event => setFilter(event.target.value)}>
+                    <option value="">Everyone ({rows.length})</option><option value="open">Open</option><option value="not_called">Not called yet</option>
+                    <option value="done">Done</option><option value="ended">Ended</option>
+                  </select>
+                </div>
+                <ul aria-label="Learners on this list">
                   {shown.map(row => {
                     const reading = analysis?.readings[String(row.id)];
-                    const open = opened.has(row.id);
+                    const mood = reading?.state === 'ready' ? reading.result.sentiment : '';
                     return (
-                    <Fragment key={row.id}>
-                    <tr id={`xc-row-${row.id}`}>
-                      <td>{row.learner_name || row.learner_email}<small>{row.learner_email}{row.learner_phone ? ` · ${row.learner_phone}` : ''}</small></td>
-                      <td>{row.given_to}{row.claimed_by && <small>On a call with {row.claimed_by}</small>}</td>
-                      <td>
-                        <span className={`ec-tag ${STATE[row.state][1]}`}>{STATE[row.state][0]}</span>
-                        {row.state === 'open' && row.next_followup_at && <small>Next try {when(row.next_followup_at)}</small>}
-                        {row.state === 'done' && <small>{row.resolved_by ? `By ${row.resolved_by}, ` : ''}{when(row.resolved_at)}</small>}
-                        {row.ended && <small>By {row.ended.by}, {when(row.ended.at)}</small>}
-                        {chosen.form_url && row.form_saved && <small>Form saved</small>}
-                      </td>
-                      <td>{row.calls}</td>
-                      <td>{row.last
-                        ? <><strong>{outcomeLabel(row.last)}</strong>{row.last.option && row.last.option !== 'other' ? ` · ${human(row.last.option)}` : ''}
-                          <small>{row.last.by}, {when(row.last.at)}</small>{row.last.note && <small>{row.last.note}</small>}</>
-                        : <span className="ec-muted">Not called yet</span>}</td>
-                      <td>{reading?.state === 'ready'
-                        ? <><span className={`ec-tag ${reading.result.sentiment === 'positive' ? 'green' : reading.result.sentiment === 'negative' ? 'red' : 'amber'}`}>
-                          {human(reading.result.sentiment)}{reading.result.satisfaction != null ? ` · ${reading.result.satisfaction}/5` : ''}</span>
-                          {reading.result.follow_up && <small className="danger">Follow up</small>}<small>{reading.result.summary.slice(0, 110)}{reading.result.summary.length > 110 ? '…' : ''}</small></>
-                        : reading?.state === 'error' ? <small className="danger">{reading.error}</small>
-                          : <small className="ec-muted">{row.call_list.some(call => call.result === 'answered') ? 'Waiting for the transcript or the AI' : '—'}</small>}</td>
-                      <td>
-                        <div className="ec-buttons">
-                          <button type="button" aria-expanded={open} onClick={() => toggle(row.id)}>{open ? 'Hide calls' : `Calls (${row.call_list.length})`}</button>
-                          {onOpenCase && <button type="button" onClick={() => onOpenCase(row.id)}>Open case</button>}
-                        </div>
-                      </td>
-                    </tr>
-                    {open && (
-                      <tr className="xc-row-calls">
-                        <td colSpan={7}>
-                          {reading?.state === 'ready' && <LearnerReading reading={reading.result} questions={questions} stale={!reading.current} />}
-                          <LearnerCalls calls={row.call_list} />
-                        </td>
-                      </tr>
-                    )}
-                    </Fragment>
+                      <li key={row.id} id={`xc-row-${row.id}`}>
+                        <button type="button" aria-current={current?.id === row.id ? 'true' : undefined} onClick={() => setPicked(row.id)}>
+                          <span className="xc-who"><strong>{row.learner_name || row.learner_email}</strong>
+                            <small>{row.last ? `${outcomeLabel(row.last)}, ${when(row.last.at)}` : 'Not called yet'}</small></span>
+                          <span className="xc-marks">
+                            {mood && <i className={`xc-mood xc-mood-${mood}`} title={`AI: ${human(mood)}`} />}
+                            {reading?.state === 'ready' && reading.result.follow_up && <span className="ec-tag red">Follow up</span>}
+                            <span className={`ec-tag ${STATE[row.state][1]}`}>{STATE[row.state][0]}</span>
+                          </span>
+                        </button>
+                      </li>
                     );
                   })}
-                  {!shown.length && <tr><td colSpan={7}>No learner here.</td></tr>}
-                </tbody>
-              </table>
+                  {!shown.length && <li className="ec-muted xc-empty">No learner matches.</li>}
+                </ul>
+              </div>
+
+              <div className="xc-detail" aria-live="polite">
+                {!current ? <p className="ec-muted">Choose a learner to see their calls.</p> : (() => {
+                  const reading = analysis?.readings[String(current.id)];
+                  return (
+                    <>
+                      <header className="xc-detail-head">
+                        <div>
+                          <h3>{current.learner_name || current.learner_email}</h3>
+                          <p className="ec-muted">{[current.learner_email, current.learner_phone, current.programme, current.coach && `Coach ${current.coach}`].filter(Boolean).join(' · ')}</p>
+                        </div>
+                        {onOpenCase && <button type="button" onClick={() => onOpenCase(current.id)}>Open case</button>}
+                      </header>
+                      <dl className="xc-facts">
+                        <div><dt>Given to</dt><dd>{current.given_to}{current.claimed_by ? ` (on a call with ${current.claimed_by})` : ''}</dd></div>
+                        <div><dt>Where it stands</dt><dd><span className={`ec-tag ${STATE[current.state][1]}`}>{STATE[current.state][0]}</span>{' '}
+                          {current.state === 'open' && current.next_followup_at && `Next try ${when(current.next_followup_at)}`}
+                          {current.state === 'done' && `${current.resolved_by ? `By ${current.resolved_by}, ` : ''}${when(current.resolved_at)}`}
+                          {current.ended && `By ${current.ended.by}, ${when(current.ended.at)}`}
+                          {chosen.form_url && current.form_saved ? ' · Form saved' : ''}</dd></div>
+                        <div><dt>Last result</dt><dd>{current.last
+                          ? <>{outcomeLabel(current.last)}{current.last.option && current.last.option !== 'other' ? `, ${human(current.last.option)}` : ''}. {current.last.by}, {when(current.last.at)}.
+                            {current.last.note && <span className="xc-note">{current.last.note}</span>}</>
+                          : 'Not called yet'}</dd></div>
+                      </dl>
+                      {reading?.state === 'ready' && <LearnerReading reading={reading.result} questions={questions} stale={!reading.current} />}
+                      {reading?.state === 'error' && <p className="ec-status danger">{reading.error}</p>}
+                      {!reading && current.call_list.some(call => call.result === 'answered') && <p className="ec-muted">The AI form appears once the call’s transcript is ready and read.</p>}
+                      <h4 className="xc-calls-title">Calls ({current.call_list.length})</h4>
+                      <LearnerCalls calls={current.call_list} />
+                    </>
+                  );
+                })()}
+              </div>
             </div>
           )}
         </>

@@ -10,8 +10,9 @@ import { issueLabel } from './model';
 type Saved = { rating: number | null; text: string; declined: boolean };
 type QuestionCase = Pick<OverviewCase, 'id' | 'source_type' | 'coach' | 'issue_name' | 'issue_date' | 'missed_lecture' | 'optional'>;
 type Props = {
-  /** This case, and the open cases on the call being made (none before the call). */
-  c: QuestionCase; onCall: QuestionCase[];
+  /** This case, the open cases on the call being made (none before the call), and the learner's open cases (the
+   * question is shown once among them before the call too). */
+  c: QuestionCase; onCall: QuestionCase[]; related?: QuestionCase[];
   /** The answers already saved in the call's cases. */
   saved: Partial<Record<Subject, Saved>>;
   session: Session; notify: (message: string, error?: boolean) => void; onSaved: () => void;
@@ -20,23 +21,30 @@ type Props = {
 /** A case's own question, in the case: a rating out of 5 and what the learner said about its subject (a missed lecture:
  * the tutor; a review, coaching meeting or EPA: the coach; a technical issue: the LMS). Asked once for the call: the
  * first case on the call that asks it holds the question and the answer goes on every one of them. */
-export default function CaseQuestion({ c, onCall, saved, session, notify, onSaved }: Props) {
+export default function CaseQuestion({ c, onCall, related = [], saved, session, notify, onSaved }: Props) {
   const subjects = c.optional ? [] : CASE_SUBJECTS[c.source_type] || [];
   if (!subjects.length) return null;
   return <>{subjects.map(subject => (
-    <Question key={subject} subject={subject} c={c} onCall={onCall} saved={saved[subject]} session={session} notify={notify} onSaved={onSaved} />
+    <Question key={subject} subject={subject} c={c} onCall={onCall} related={related} saved={saved[subject]} session={session} notify={notify} onSaved={onSaved} />
   ))}</>;
 }
 
-function Question({ subject, c, onCall, saved, session, notify, onSaved }: Omit<Props, 'saved'> & { subject: Subject; saved?: Saved }) {
+function Question({ subject, c, onCall, related = [], saved, session, notify, onSaved }: Omit<Props, 'saved'> & { subject: Subject; saved?: Saved }) {
   const [answer, setAnswer] = useState<SubjectAnswer>(EMPTY_ANSWER);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const calling = onCall.some(item => item.id === c.id);
-  const group = calling ? onCall.filter(item => !item.optional && (CASE_SUBJECTS[item.source_type] || []).includes(subject)) : [c];
+  // The cases asking it: on the call, or before it the learner's open cases. The one whose own subject it is first (a
+  // missed lecture holds the tutor question, not a missing signature), then the oldest.
+  const pool = calling ? onCall : related.some(item => item.id === c.id) ? related : [c];
+  const group = pool.filter(item => !item.optional && (CASE_SUBJECTS[item.source_type] || []).includes(subject))
+    .sort((a, b) => Number(CASE_SUBJECTS[a.source_type][0] !== subject) - Number(CASE_SUBJECTS[b.source_type][0] !== subject) || a.id - b.id);
   const first = group[0]?.id === c.id;
   const label = SUBJECT_LABELS[subject];
-  const others = group.length > 1 ? `Asked once for the ${group.length} cases on this call that ask about the ${label.toLowerCase()}` : '';
+  const others = group.length > 1 ? `Asked once for the ${group.length} cases${calling ? ' on this call' : ''} that ask about the ${label.toLowerCase()}` : '';
+  if (!first && !(calling && saved)) {
+    return <p className="lf-question-pointer">{label} feedback: asked once, in {issueLabel(group[0])} above.</p>;
+  }
 
   async function save() {
     setBusy(true);
@@ -58,7 +66,7 @@ function Question({ subject, c, onCall, saved, session, notify, onSaved }: Omit<
     <section className="lf-question" aria-label={`${label} feedback`}>
       <h4>{label} feedback <small>rating out of 5 and what they said</small></h4>
       <p className="lf-question-ask">{subjectQuestion(subject, group, c.coach)}</p>
-      {!calling ? <small className="ec-muted">Asked on the call: press Call, then record the answer here.</small>
+      {!calling ? <small className="ec-muted">{others ? `${others}. ` : ''}Asked on the call: press Call, then record the answer here.</small>
         : saved && !editing ? (
           <p className="lf-question-saved">
             <strong>{saved.rating ? `${saved.rating}/5` : 'Would not rate'}</strong> · {saved.text}

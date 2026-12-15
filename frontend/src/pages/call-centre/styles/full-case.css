@@ -164,3 +164,9 @@
   .kbc-portals .lf-history .cl-body { padding-left: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .kbc-portals .lf-case { transition: none; } }
+.lf-lectures{list-style:none;margin:.5rem 0;padding:0;display:grid;gap:.25rem;max-height:16rem;overflow:auto}
+.lf-lectures li{display:flex;justify-content:space-between;gap:.75rem;padding:.3rem .5rem;border-bottom:1px solid #eee}
+.lf-lectures li small.danger{color:#8f3341}
+.lf-question-pointer{margin:.5rem 0;font-size:.85rem;color:#6b6b6b}
+.lf-each-lecture{margin-top:.75rem}
+.lf-each-lecture > .lf-case{margin-top:.75rem}

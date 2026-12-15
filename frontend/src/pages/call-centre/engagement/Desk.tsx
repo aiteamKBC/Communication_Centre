@@ -20,6 +20,7 @@ import LearnerWorkspace from './LearnerWorkspace';
 import { IncomingBanner } from './LiveCalls';
 import { liveSeconds, useLive } from './live';
 import MissedCalls from './MissedCalls';
+import ExtraCalls from './ExtraCalls';
 import MonthlyHistory from './MonthlyHistory';
 import { MissingRecordings, Scorecard, TranscriptSearch } from './Scorecard';
 import { TalkMeter } from './Switchboard';
@@ -168,6 +169,9 @@ export default function Desk({ overview, agent, session, section, page, lists, r
     body = <Scorecard manager={false} revision={overview.generated_at} />;
   } else if (section === 'bookings') {
     body = <BookingLinksView overview={overview} />;
+  } else if (section === 'report') {
+    // The extra call tasks given to this desk; a director previewing it sees that specialist's.
+    body = <ExtraCalls mine agentId={session.isManager ? agent?.id : undefined} csrf={session.csrf} onChanged={onRefresh} notify={notify} />;
   } else if (section === 'achievements') {
     const today = agent?.today || { attempts: 0, connected: 0, seconds: 0, event_attempts: 0, event_connected: 0, event_seconds: 0 };
     const earned = badges(today, agent?.target_seconds || 0);
