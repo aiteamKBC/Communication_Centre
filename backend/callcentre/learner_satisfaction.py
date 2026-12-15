@@ -221,10 +221,15 @@ def generate_employers(people, now=None):
     return counts
 
 
+def clean_rating(value, what='a satisfaction score'):
+    if type(value) is not int or value not in range(1, 6):
+        raise ValueError(f'Choose {what} from 1 to 5.')
+    return value
+
+
 def clean_feedback(score, problem, action, note):
-    """The feedback form's fields, checked; raises ValueError with what to fix."""
-    if type(score) is not int or score not in range(1, 6):
-        raise ValueError('Choose a satisfaction score from 1 to 5.')
+    """The employer feedback form's fields, checked; raises ValueError with what to fix."""
+    clean_rating(score)
     note, problem, action = (str(value or '').strip() for value in (note, problem, action))
     if len(note) < 10 or not action or not problem:
         raise ValueError('Record the feedback, any issue (or None) and the agreed action (or No action needed).')
@@ -233,23 +238,54 @@ def clean_feedback(score, problem, action, note):
     return {'score': score, 'problem': problem, 'agreed_action': action, 'note': note}
 
 
+# The learner's review: a score out of 5, and what they said about their tutor, their coach, the curriculum and the
+# course overall (``note``). A rating for the tutor or the coach is kept when it was asked on the call.
+LEARNER_TEXTS = (('tutor', 'their tutor'), ('coach', 'their coach'), ('curriculum', 'the curriculum'), ('note', 'the course overall'))
+LEARNER_RATINGS = ('tutor_rating', 'coach_rating')
+FORM_KEYS = ('score', 'problem', 'agreed_action', 'note', 'tutor', 'coach', 'curriculum') + LEARNER_RATINGS
+
+
+def clean_learner_feedback(form):
+    """The learner review's fields, checked; raises ValueError with what to fix."""
+    fields = {'score': clean_rating(form.get('score'))}
+    for key, about in LEARNER_TEXTS:
+        text = str(form.get(key) or '').strip()
+        if len(text) < (10 if key == 'note' else 2):
+            raise ValueError(f'Write what they said about {about}.')
+        if len(text) > 3500:
+            raise ValueError('Each feedback field must be at most 3500 characters.')
+        fields[key] = text
+    for key in LEARNER_RATINGS:
+        if form.get(key) is not None:
+            fields[key] = clean_rating(form[key], f'a rating for the {key.split("_")[0]}')
+    return fields
+
+
+def clean_form(source_type, form):
+    """A review's feedback form, checked for its kind: the employer's (score, issue, action, what they said) or the
+    learner's (score; tutor, coach, curriculum and overall)."""
+    if source_type == EMPLOYER:
+        return clean_feedback(form.get('score'), form.get('problem'), form.get('agreed_action'), form.get('note'))
+    return clean_learner_feedback(form)
+
+
 COMPLETED = ('learner_feedback_completed', 'employer_feedback_completed')
 
 
 @transaction.atomic(using=DB)
-def complete(ticket_id, user, *, score, problem, action, note, acting_agent=None):
+def complete(ticket_id, user, form, acting_agent=None):
     """Complete the review now, like any outcome; nobody waits for Zoom. The feedback goes with the last Call press for
     the review, never an earlier call. When Zoom has reported that call it is recorded with it; otherwise the review is
     completed without a call and the call is attached when Zoom reports it (``apply_pending_feedback``). Zoom never
     refuses feedback: a call it reports as not answered is flagged (``flag_unanswered``).
-    Returns True when the call was attached now."""
+    ``form`` is the review's fields (``clean_form``). Returns True when the call was attached now."""
     ticket = CaseTicket.objects.select_for_update().get(pk=ticket_id)
     agent = can_work(ticket, user, acting_agent=acting_agent)
     if ticket.source_type not in (SOURCE, EMPLOYER) or ticket.archived or not ticket.source_data.get('eligible', True):
         raise Conflict('This is not an active satisfaction case.')
     if ticket.status == 'resolved':
         raise Conflict('This satisfaction review has already been completed.')
-    fields = clean_feedback(score, problem, action, note)
+    fields = clean_form(ticket.source_type, form)
     actor = None if agent else user.get_username()
     intent = latest_press(ticket, agent)
     link = (system_case_calls(ticket.calls.all()).select_related('match__call', 'match__agent')
@@ -317,7 +353,7 @@ def apply_pending_feedback(ticket, match):
         event(ticket, 'feedback_pending_dropped', {'reason': 'Zoom did not report an answered call.', 'pending_event': pending.pk},
               match.agent, call=call)
         return
-    fields = {key: pending.data[key] for key in ('score', 'problem', 'agreed_action', 'note')}
+    fields = {key: pending.data[key] for key in FORM_KEYS if key in pending.data}
     record_feedback(ticket, match.agent, None, fields, call)
 
 
@@ -338,13 +374,14 @@ CLOSE_REASONS = {'wrong_number': 'Wrong number', 'refused': 'Refused feedback', 
 
 
 @transaction.atomic(using=DB)
-def close_without_feedback(ticket_id, user, reason, note, acting_agent=None):
+def close_without_feedback(ticket_id, user, reason, note, acting_agent=None, on_call=False):
     """The specialist (or a manager) closes a review that cannot be done; the next one is due three months later,
-    like completed feedback."""
+    like completed feedback. ``on_call``: saved with the call it was declined on (``services.save_call``), which is the
+    call this cycle even before Zoom reports it."""
     ticket = CaseTicket.objects.select_for_update().get(pk=ticket_id)
     agent = can_work(ticket, user, acting_agent=acting_agent)
     # A specialist closes a review only after trying to call in this cycle; a manager may close it outright.
-    if not is_director(user) and not system_case_calls(ticket.calls.all()).filter(
+    if not on_call and not is_director(user) and not system_case_calls(ticket.calls.all()).filter(
             match__call__started_at__gte=ticket.evidence_after or ticket.created_at).exists():
         raise ValueError('Call them first: a review is closed without feedback only after a call in this cycle.')
     if ticket.source_type not in (SOURCE, EMPLOYER) or ticket.archived:

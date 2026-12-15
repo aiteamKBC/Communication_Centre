@@ -216,7 +216,7 @@ class DashboardTests(TestCase):
                                 for item in payload['reviews']]}
 
         with mock.patch.object(insights, 'ask', side_effect=fake):
-            self.assertEqual(insights.run(), {'read': 3, 'overall': 'ready'})
+            self.assertEqual(insights.run(), {'read': 3, 'calls_read': 0, 'overall': 'ready'})
         # Nothing that names the learner goes to the AI.
         text = json.dumps(sent)
         for secret in ('Ann', 'ann@x.test', 'Carol'):
@@ -236,14 +236,14 @@ class DashboardTests(TestCase):
 
         # Nothing new: no AI call. A new review is read at once; the overall analysis waits for the hourly gap.
         with mock.patch.object(insights, 'ask', side_effect=fake) as asked:
-            self.assertEqual(insights.run(), {'read': 0})
+            self.assertEqual(insights.run(), {'read': 0, 'calls_read': 0})
             self.review('dan', 4)
-            self.assertEqual(insights.run(), {'read': 1})
+            self.assertEqual(insights.run(), {'read': 1, 'calls_read': 0})
             self.assertEqual(asked.call_count, 1)
         self.assertFalse(self.send(self.director)[1]['ai']['insight']['up_to_date'])
         SatisfactionInsight.objects.update(created_at=self.now - timedelta(hours=2))
         with mock.patch.object(insights, 'ask', side_effect=fake):
-            self.assertEqual(insights.run(), {'read': 0, 'overall': 'ready'})
+            self.assertEqual(insights.run(), {'read': 0, 'calls_read': 0, 'overall': 'ready'})
         self.assertEqual(SatisfactionInsight.objects.count(), 2)
 
     @override_settings(**AI_ON)
@@ -331,7 +331,7 @@ class CoachTests(TestCase):
         self.review('dan', 2, ticket=self.case('dan', status='resolved', coach='Dave'))
         calls = []
         with mock.patch.object(insights, 'ask', side_effect=self.fake(calls)):
-            self.assertEqual(insights.run(), {'read': 4, 'overall': 'ready'})
+            self.assertEqual(insights.run(), {'read': 4, 'calls_read': 0, 'overall': 'ready'})
         coach_calls = [payload for system, payload in calls if system == insights.COACH_PROMPT]
         self.assertEqual(len(coach_calls), 1)   # Dave has one review: too few to judge
         self.assertEqual(sorted(item['id'] for item in coach_calls[0]['reviews']), sorted(e.pk for e in carol))

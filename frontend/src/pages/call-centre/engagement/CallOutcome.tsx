@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 import type { OverviewCase } from '../api';
 import { caseAction } from './actions';
 import type { Session } from './actions';
-import Dialog from './Dialog';
-import SatisfactionFeedback from './SatisfactionFeedback';
+import { CallQuestions, FeedbackFields, SubjectFields } from './SatisfactionFeedback';
+import { EMPTY_ANSWER, EMPTY_FEEDBACK, SUBJECTS, SUBJECT_LABELS, callSubjects, feedbackPayload, feedbackProblem } from './feedbackForm';
+import type { FeedbackForm, Subject, SubjectAnswer } from './feedbackForm';
 import {
   QUICK_FOLLOW_UPS, closesCase, isSatisfaction, issueLabel, londonInput, longDate, outcomeChoices, outcomeHelp, shortDate, splitOutcome, workdayInput,
 } from './model';
@@ -12,6 +13,12 @@ import {
 // The server's save_call outcomes beyond the call sheet's: close a case the specialist closes, or leave one undiscussed.
 const RESOLVE = 'resolve';
 const NOT_DISCUSSED = 'not_discussed';
+// A satisfaction review on an answered call: the feedback given on it, or they declined. The server accepts nothing
+// else for it on an answered call, so a review is never forgotten once the learner picks up.
+const FEEDBACK = 'feedback';
+const DECLINED = 'declined';
+// A case's outcome that means it was not talked about, so its question is not asked (services.UNDISCUSSED).
+const UNDISCUSSED = new Set(['no_answer', 'wrong_number', 'callback', NOT_DISCUSSED]);
 // The server's answer when the call was already recorded on another screen (Full case or Next call).
 const ALREADY_SAVED = 'This call has already been saved.';
 
@@ -25,9 +32,10 @@ const WHOLE_CALL_HELP: Record<string, string> = {
 
 /** What can happen to one case on an answered call. */
 function choicesFor(c: OverviewCase): [string, string][] {
-  const reached = isSatisfaction(c)
-    ? [['reached', 'Reached: complete the feedback after saving'] as [string, string]]
-    : outcomeChoices(c).filter(([value]) => splitOutcome(value).outcome === 'reached');
+  if (isSatisfaction(c)) {
+    return [[FEEDBACK, 'Gave feedback: fill it in below'], [DECLINED, 'Declined to give feedback'], ['callback', 'Asked to give it another time']];
+  }
+  const reached = outcomeChoices(c).filter(([value]) => splitOutcome(value).outcome === 'reached');
   return [
     ...reached,
     ...(c.specialist_closes ? [[RESOLVE, 'Done: resolve the case'] as [string, string]] : []),
@@ -40,6 +48,9 @@ function helpFor(choice: string, c: OverviewCase) {
     return 'A progress review is confirmed with the employer too: save the employer step first, or choose another outcome.';
   }
   if (choice === RESOLVE) return 'The case is resolved when you save.';
+  if (choice === FEEDBACK) return 'Saving the call completes the review with this feedback; the next one is due in three months. The AI adds what they said on the call.';
+  if (choice === DECLINED) return 'The review closes as declined, with your note of what they said; the next one is due in three months.';
+  if (choice === 'callback' && isSatisfaction(c)) return 'The review comes back at the time you choose, to ask for the feedback then.';
   if (choice === NOT_DISCUSSED) return 'Nothing is recorded; the case comes back on the follow-up date, or the next working morning.';
   return outcomeHelp(choice, c);
 }
@@ -76,8 +87,10 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
   const [note, setNote] = useState('');
   const [followUp, setFollowUp] = useState('');
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<OverviewCase[]>([]);
-  const [savedMessage, setSavedMessage] = useState('');
+  // Each satisfaction review's feedback, filled in on the call form and saved with the call.
+  const [forms, setForms] = useState<Map<number, FeedbackForm>>(new Map());
+  // The answers to the call's questions: each subject (tutor, coach, LMS) once for the call, however many cases ask it.
+  const [answers, setAnswers] = useState<Map<Subject, SubjectAnswer>>(new Map());
   // Shown in the form as well as notified: in Full case the page's messages sit behind the pop-up.
   const [error, setError] = useState('');
 
@@ -86,6 +99,19 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
   const answered = answer === 'answered';
   const choiceOf = (c: OverviewCase) => (answered ? picked.get(c.id) || '' : answer);
   const missing = answered ? open.filter(c => !picked.has(c.id)).length : 0;
+  const reviews = open.filter(c => isSatisfaction(c));
+  const formOf = (c: OverviewCase) => forms.get(c.id) || EMPTY_FEEDBACK;
+  // The questions this call must ask: each discussed case's subject, and the tutor and coach for a learner's review
+  // completed on the call (its own tutor and coach feedback are these answers). A case's subject needs a rating.
+  const discussed = answered ? open.filter(c => !UNDISCUSSED.has(splitOutcome(picked.get(c.id) || '').outcome) && picked.has(c.id)) : [];
+  const caseSubjects = callSubjects(discussed.filter(c => !isSatisfaction(c)));
+  const learnerReview = discussed.filter(c => c.source_type === 'learner_satisfaction' && picked.get(c.id) === FEEDBACK);
+  const subjects = SUBJECTS.flatMap(subject => {
+    const cases = caseSubjects.find(item => item.subject === subject)?.cases || [];
+    const review = (subject === 'tutor' || subject === 'coach') && learnerReview.length > 0;
+    return cases.length || review ? [{ subject, cases, rated: cases.length > 0, review }] : [];
+  });
+  const answerOf = (subject: Subject) => answers.get(subject) || EMPTY_ANSWER;
   const closing = open.length > 0 && answered && open.every(c => picked.get(c.id) === RESOLVE || closesCase(picked.get(c.id) || '', c));
 
   function pick(cases: OverviewCase[], choice: string) {
@@ -100,7 +126,11 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
   /** Sets every case to the same kind of outcome; "agreed" is each case's first agreed action. */
   function pickAll(choice: string) {
     const next = new Map(picked);
-    for (const c of open) next.set(c.id, choice === 'agreed' ? choicesFor(c)[0][0] : choice);
+    for (const c of open) {
+      const value = choice === 'agreed' ? choicesFor(c)[0][0] : choice;
+      // A review takes only its own choices: feedback, declined or another time.
+      if (choicesFor(c).some(([option]) => option === value)) next.set(c.id, value);
+    }
     setPicked(next);
   }
 
@@ -108,6 +138,17 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
     if (!open.length) return '';
     if (!answer) return `Choose whether ${name} answered.`;
     if (missing) return `${missing} ${missing === 1 ? 'case still needs' : 'cases still need'} an outcome.`;
+    for (const c of reviews) {
+      const missingFeedback = answered && picked.get(c.id) === FEEDBACK
+        ? feedbackProblem(formOf(c), c.source_type === 'employer_feedback', c.source_type === 'learner_satisfaction') : '';
+      if (missingFeedback) return `${issueLabel(c)}: ${missingFeedback}`;
+    }
+    for (const { subject, rated } of subjects) {
+      const given = answerOf(subject);
+      const label = SUBJECT_LABELS[subject];
+      if (rated && !given.declined && !given.rating) return `${label}: choose the rating they gave, or tick that they would not give one.`;
+      if (given.text.trim().length < (given.declined ? 10 : 2)) return `${label}: write what they said${given.declined ? ' (at least 10 characters)' : ''}.`;
+    }
     if (answered && open.some(c => c.form_url && picked.get(c.id) === RESOLVE && !formsSaved.has(c.id))) return 'Tick that you saved the form, or choose another outcome.';
     if (answer !== 'no_answer' && note.trim().length < 10) return 'Add a short note: what was agreed and the next action (at least 10 characters).';
     if (open.some(c => choiceOf(c) === 'callback') && !followUp) return 'Choose the date and time for the callback.';
@@ -130,21 +171,18 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
     try {
       const items = open.map(c => {
         const { outcome, option } = splitOutcome(choiceOf(c));
-        return { id: c.id, outcome, option, note: answered ? (caseNotes.get(c.id) || '').trim() : '', form_saved: formsSaved.has(c.id) };
+        const form = formOf(c);
+        return { id: c.id, outcome, option, note: answered ? (caseNotes.get(c.id) || '').trim() : '', form_saved: formsSaved.has(c.id),
+          ...(answered && outcome === FEEDBACK ? { feedback: feedbackPayload(form, c.source_type === 'employer_feedback') } : {}) };
       });
+      const given = Object.fromEntries(subjects.map(({ subject }) => {
+        const answer = answerOf(subject);
+        return [subject, { rating: answer.rating ? Number(answer.rating) : null, text: answer.text.trim(), declined: answer.declined }];
+      }));
       await caseAction(session, callFrom, 'save_call', {
-        items, note: note.trim(), callback_at: followUp ? londonInput(followUp).toISOString() : null,
+        items, note: note.trim(), callback_at: followUp ? londonInput(followUp).toISOString() : null, answers: given,
       });
-      const message = `Saved for ${name}.`;
-      // A reached review is completed in its own form; the other cases are already saved.
-      const reviews = answered ? open.filter(c => isSatisfaction(c) && picked.get(c.id) === 'reached') : [];
-      if (reviews.length) {
-        notify(message);
-        setSavedMessage(message);
-        setFeedback(reviews);
-      } else {
-        onSaved(message);
-      }
+      onSaved(`Saved for ${name}.`);
     } catch (failure) {
       const message = failure instanceof Error ? failure.message : 'The outcome could not be saved.';
       if (message === ALREADY_SAVED) {
@@ -156,11 +194,6 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
     } finally {
       setBusy(false);
     }
-  }
-
-  function finishFeedback() {
-    setFeedback([]);
-    onSaved(savedMessage);
   }
 
   /** One case's outcome, help, note and actions; inside a group the help is kept to the tooltip, to keep the rows short. */
@@ -178,6 +211,13 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
           </select>
         </div>
         {choice && !inGroup && <small>{helpFor(choice, c)}</small>}
+        {choice === FEEDBACK && (
+          <div className="ec-form ed-call-feedback">
+            <FeedbackFields form={formOf(c)} onChange={form => setForms(new Map(forms).set(c.id, form))}
+              employer={c.source_type === 'employer_feedback'} shared={c.source_type === 'learner_satisfaction'} idPrefix={`call-fb-${c.id}`} />
+            {c.source_type === 'learner_satisfaction' && <small>Their tutor and coach feedback are the questions below, asked once for the call.</small>}
+          </div>
+        )}
         {choice === RESOLVE && c.form_url && (
           <label className="ed-form-saved">
             <input type="checkbox" checked={formsSaved.has(c.id)} disabled={busy}
@@ -238,14 +278,8 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
   const reason = problem();
   return (
     <div className="ed-call-outcome">
-      <Dialog open={feedback.length > 0} onClose={finishFeedback}>
-        {feedback[0] && <>
-          <SatisfactionFeedback key={feedback[0].id} caseId={feedback[0].id} name={feedback[0].learner_name}
-            employer={feedback[0].source_type === 'employer_feedback'} session={session}
-            onSaved={() => (feedback.length > 1 ? setFeedback(feedback.slice(1)) : finishFeedback())} />
-          <p className="ec-muted">The call is saved. If Zoom has not reported it yet, close this and complete the feedback from the case later.</p>
-        </>}
-      </Dialog>
+      <CallQuestions name={name} cases={open.filter(c => !isSatisfaction(c))} coach={open[0]?.coach}
+        review={reviews.some(c => c.source_type === 'learner_satisfaction') ? 'learner' : reviews.length ? 'employer' : null} />
 
       {open.length === 0 ? <p className="ec-tag">Every case on this call is already closed.</p> : (
         <fieldset className="ed-call-answer" disabled={busy}>
@@ -275,6 +309,20 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
             )}
           </div>
           {groups.map(groupRow)}
+        </section>
+      )}
+      {subjects.length > 0 && (
+        <section className="ed-call-questions" aria-label="Questions on this call">
+          <h3>Asked on this call</h3>
+          <small>Each one once for the call, for every case that asks it.</small>
+          {subjects.map(({ subject, cases, rated, review }) => (
+            <SubjectFields key={subject} subject={subject} answer={answerOf(subject)} rated={rated} idPrefix={`call-q-${subject}`}
+              why={[...new Set(cases.map(c => issueLabel(c)))].map(label => {
+                const count = cases.filter(c => issueLabel(c) === label).length;
+                return count > 1 ? `${label} ×${count}` : label;
+              }).concat(review ? ['Satisfaction review'] : []).join(', ')}
+              onChange={answer => setAnswers(new Map(answers).set(subject, answer))} />
+          ))}
         </section>
       )}
       {issues.filter(c => closed.has(c.id)).map(c => (

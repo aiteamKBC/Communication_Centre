@@ -20,12 +20,12 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from . import attendance_edits, contact_history, delegation, email_settings, employer_check, helpdesk, lms_booking, optional_calls, review_meetings, satisfaction_email
 from .aptem_summaries import parse_date_safe
-from .learner_satisfaction import close_without_feedback, complete as complete_learner_feedback, held_feedback
+from .learner_satisfaction import FORM_KEYS as FEEDBACK_FORM_KEYS, close_without_feedback, complete as complete_learner_feedback, held_feedback
 from .access import is_director, refused
 from .ai import ai_enabled, call_reviews
 from .cycle_requests import request_call_sync
 from .allocation import learner_owner, manager_owners, owners
-from .employer_desk import assigned_agent, optional, specialists
+from .employer_desk import apart_key, assigned_agent, given_apart, optional, specialists
 from .booking_email import (NO_BOOKING_EMAIL, employer_signature_missing, readiness as booking_email_readiness,
                             recipient_for, render as render_booking_email, send as send_booking_email, send_coach_notice,
                             send_confirmation)
@@ -363,6 +363,8 @@ def overview(request):
     listed = tickets[:OVERVIEW_CASE_LIMIT]
     # One contact per person, also when only some of their cases carry the person ID.
     keys = contact_keys(listed)
+    # An extra call given to someone other than the learner's specialist is a contact of its own (given_apart).
+    keys = {ticket.pk: apart_key(keys[ticket.pk], given_apart(ticket, allocated, team, active)) for ticket in listed}
     meetings = review_meeting_summaries(listed)
     # The director's tasks: which cases another specialist covers for now.
     coverage = delegation.Coverage(today=today)
@@ -523,7 +525,14 @@ def detail(request, pk):
         if ticket.learner_email:
             same_person |= same_contact(ticket)
         issues = CaseTicket.objects.open().exclude(source_type='employer_feedback').filter(same_person)
+    # An extra call given to someone other than the learner's specialist is not with the learner's other cases, and
+    # they are not with it (given_apart).
+    allocated, team = owners(), specialists()
+    apart = given_apart(ticket, allocated, team)
+    issues = [issue for issue in issues if given_apart(issue, allocated, team) == apart]
     payload = ticket_json(ticket)
+    if apart:
+        payload['contact_key'] = apart_key(payload['contact_key'], apart)
     payload['meeting'] = review_meeting_summaries([ticket]).get(ticket.pk)
     payload['manager_phone'] = employer_check.manager_phone(ticket)
     add_lecture_times([payload])
@@ -593,8 +602,7 @@ def action(request, pk, command):
                                recall=data.get('recall') is True)
         return JsonResponse(dial_json(intent, agent))
     if command == 'complete_feedback':
-        completed = complete_learner_feedback(pk, request.user, score=data.get('score'), problem=data.get('problem'),
-                                              action=data.get('agreed_action'), note=data.get('note'), acting_agent=agent)
+        completed = complete_learner_feedback(pk, request.user, {key: data.get(key) for key in FEEDBACK_FORM_KEYS}, acting_agent=agent)
         # Completed now; when Zoom has not reported the call yet, the worker fetches it now to attach it.
         if not completed:
             request_call_sync(request.user.get_username())
@@ -619,7 +627,8 @@ def action(request, pk, command):
                 isinstance(item, dict) and type(item.get('id')) is int and isinstance(item.get('outcome'), str) for item in items):
             raise ValueError('Send each case with its outcome.')
         applied = save_call(pk, request.user, items, note=str(data.get('note', ''))[:5000],
-                            callback_at=parse_moment(data['callback_at']) if data.get('callback_at') else None, acting_agent=agent)
+                            callback_at=parse_moment(data['callback_at']) if data.get('callback_at') else None, acting_agent=agent,
+                            answers=data.get('answers'))
         if not applied:
             request_call_sync(request.user.get_username())
         return JsonResponse({'ok': True, 'applied': applied})
@@ -1193,19 +1202,48 @@ def zoom_changes_view(request):
 @authenticated
 @require_GET
 def voicemail_audio(request, pk):
-    """Play a voicemail: streamed from Zoom, to a director or the specialist who sees its missed call."""
+    """Play a voicemail: streamed from Zoom, to a director (any voicemail: the Zoom call history) or the specialist who
+    sees its missed call."""
     from django.http import FileResponse
     from . import inbound
-    from .models import Inbound
+    from .models import Inbound, ZoomVoicemail
     from .voicemails import audio
-    agent = agent_for(request.user)
-    item = Inbound.objects.filter(voicemail_id=pk).select_related('voicemail').first()
-    if not item or not inbound.visible(Inbound.objects.filter(pk=item.pk), request.user, agent).exists():
-        raise PermissionDenied('This voicemail is not one of yours.')
-    file, content_type = audio(item.voicemail)
+    from .zoom_views import current_account_filter
+    if is_director(request.user):
+        voicemail = ZoomVoicemail.objects.filter(current_account_filter(), pk=pk).first()
+        if not voicemail:
+            raise PermissionDenied('This voicemail was not found.')
+    else:
+        agent = agent_for(request.user)
+        item = Inbound.objects.filter(voicemail_id=pk).select_related('voicemail').first()
+        if not item or not inbound.visible(Inbound.objects.filter(pk=item.pk), request.user, agent).exists():
+            raise PermissionDenied('This voicemail is not one of yours.')
+        voicemail = item.voicemail
+    file, content_type = audio(voicemail)
     response = FileResponse(file, content_type=content_type)
     response['Cache-Control'] = 'no-store'
     return response
+
+
+@authenticated
+@require_GET
+def zoom_history_view(request):
+    """Directors: every call on the team's Zoom accounts, as Zoom's call history lists them, with filters."""
+    from .call_history import history
+    if not is_director(request.user):
+        raise PermissionDenied('Only a director sees the Zoom call history.')
+    keys = ('from', 'to', 'agent_id', 'party', 'direction', 'result', 'q', 'page')
+    return JsonResponse(history({key: request.GET.get(key, '') for key in keys}))
+
+
+@authenticated
+@require_GET
+def zoom_history_voicemail(request, pk):
+    """Directors: one voicemail's transcript and the AI's reading of it."""
+    from .call_history import voicemail_detail
+    if not is_director(request.user):
+        raise PermissionDenied('Only a director sees the Zoom call history.')
+    return JsonResponse(voicemail_detail(pk))
 
 
 @authenticated

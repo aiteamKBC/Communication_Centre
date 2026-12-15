@@ -256,8 +256,8 @@ class SystemCallScopeTests(TestCase):
         with self.assertRaisesMessage(ValueError, 'Call them first'):
             close_without_feedback(self.ticket.pk, self.user, 'unreachable', 'Unable to reach learner.')
         # Feedback is never refused for want of a call, but a call made outside the system is not taken as its call.
-        complete(self.ticket.pk, self.user, score=4, problem='None', action='No action needed',
-                 note='Learner is happy with the programme.')
+        complete(self.ticket.pk, self.user, {'score': 4, 'tutor': 'Good.', 'coach': 'Helpful.', 'curriculum': 'Relevant.',
+                                             'note': 'Learner is happy with the programme.'})
         self.ticket.refresh_from_db()
         self.assertEqual((self.ticket.source_data['feedback']['call_id'], self.ticket.source_data['feedback']['without_call']), (None, True))
 
@@ -331,38 +331,41 @@ class SystemCallScopeTests(TestCase):
         self.ticket.refresh_from_db()
         self.assertEqual(self.ticket.status, 'ai_suggested_close')
 
-    def test_transcription_queue_skips_external_audio_and_retries_after_matching(self):
+    def test_transcription_queue_reads_system_calls_first_then_every_other_call(self):
+        # Every call's transcript is read for the director's Zoom call history; calls started here come first.
         internal = self.internal()
-        pending = self.call(started_at=self.now - timedelta(minutes=2))
-        external = self.call(callee_number='+447700999999')
+        external = self.call(callee_number='+447700999999', started_at=self.now - timedelta(minutes=2))
+        older = self.call(callee_number='+447700999998', started_at=self.now - timedelta(minutes=50))
         good = self.recording(internal, transcript_status='pending', transcript_text='')
-        later = self.recording(pending, transcript_status='pending', transcript_text='')
         outside = self.recording(external, transcript_status='pending', transcript_text='')
+        oldest = self.recording(older, transcript_status='pending', transcript_text='')
         client = Mock()
         client.recording_pages.return_value = []
         lease = Mock()
         lease.update.return_value = 1
         state = SimpleNamespace(recordings_covered_through=self.now.date())
         with patch('callcentre.zoom_recordings.ai_transcription_enabled', return_value=False), patch(
-                'callcentre.zoom_recordings.fetch_transcript', return_value=('ready', 'Hello', {})) as fetch:
+                'callcentre.zoom_recordings.fetch_transcript', return_value=('ready', 'Hello', {})) as fetch, \
+                patch('callcentre.zoom_recordings.TRANSCRIPTS_PER_SYNC', 2):
             sync_recordings(client, 'student', 'account', state, lease, self.now.date(), self.now.date())
-            self.assertEqual([args.args[1] for args in fetch.call_args_list], [good.recording_id])
-            self.intent()
-            self.assertIsNotNone(match_call(pending.pk))
+            self.assertEqual([args.args[1] for args in fetch.call_args_list], [good.recording_id, outside.recording_id])
             fetch.reset_mock()
             sync_recordings(client, 'student', 'account', state, lease, self.now.date(), self.now.date())
-            self.assertEqual([args.args[1] for args in fetch.call_args_list], [later.recording_id])
+            self.assertEqual([args.args[1] for args in fetch.call_args_list], [oldest.recording_id])
         outside.refresh_from_db()
-        self.assertEqual((outside.transcript_status, outside.transcript_text), ('pending', ''))
+        self.assertEqual((outside.transcript_status, outside.transcript_text), ('ready', 'Hello'))
 
-    def test_external_recordings_and_transcripts_are_not_exposed_even_to_manager(self):
+    def test_external_recordings_and_transcripts_are_for_a_director_only(self):
         call, _ = self.legacy()
         recording = self.recording(call)
-        self.user.is_superuser = True
         request = RequestFactory().get('/')
-        request.user = self.user
-        self.assertEqual(zoom_call_recordings(request, call.pk).status_code, 404)
-        self.assertEqual(zoom_recording_transcript(request, recording.pk).status_code, 404)
+        request.user = self.user   # the specialist on the (hand-matched) call: not a call started here
+        with patch('callcentre.zoom_views.refused', return_value=None):
+            self.assertEqual(zoom_recording_transcript(request, recording.pk).status_code, 404)
+            self.user.is_superuser = True   # a director: the Zoom call history reads every call
+            self.assertEqual(zoom_call_recordings(request, call.pk).status_code, 404)   # the case's call list stays system-only
+            response = zoom_recording_transcript(request, recording.pk)
+        self.assertEqual((response.status_code, json.loads(response.content)['text']), (200, 'A conversation.'))
 
     def test_a_recording_plays_from_zoom_and_nothing_is_kept(self):
         import io
@@ -406,15 +409,17 @@ class SystemCallScopeTests(TestCase):
         self.assertIn(older.pk, {pk for pk, _ in contact_cases(self.ticket)})   # closed cases count too
         self.assertEqual(result['missed_calls'], [])
 
-    def test_audio_fallback_only_downloads_internal_recording(self):
+    def test_audio_fallback_sends_system_calls_then_recent_other_calls(self):
         call = self.internal()
         external = self.call(callee_number='+447700999999')
+        old = self.call(callee_number='+447700999998', started_at=self.now - timedelta(days=20))
         good = self.recording(call, transcript_status='unavailable', transcript_text='')
         outside = self.recording(external, transcript_status='unavailable', transcript_text='')
+        too_old = self.recording(old, transcript_status='unavailable', transcript_text='')
         rows = [
             {'id': recording.recording_id, 'call_id': recording.call_id, 'call_log_id': recording.call_log_id,
              'date_time': recording.started_at.isoformat(), 'download_url': f'https://example.test/{recording.pk}'}
-            for recording in (good, outside)
+            for recording in (good, outside, too_old)
         ]
         client = Mock()
         client.recording_pages.return_value = [rows]
@@ -425,6 +430,8 @@ class SystemCallScopeTests(TestCase):
                 'callcentre.zoom_recordings.fetch_ai_transcript', return_value=('ready', 'Hello', {})) as audio:
             sync_recordings(client, 'student', 'account', SimpleNamespace(recordings_covered_through=self.now.date()),
                             lease, self.now.date(), self.now.date())
-        audio.assert_called_once_with(client, f'https://example.test/{good.pk}')
-        outside.refresh_from_db()
-        self.assertEqual(outside.transcript_text, '')
+        # Audio goes to the AI for calls started here first, then other calls of the last two weeks; never older ones.
+        self.assertEqual([args.args[1] for args in audio.call_args_list],
+                         [f'https://example.test/{good.pk}', f'https://example.test/{outside.pk}'])
+        too_old.refresh_from_db()
+        self.assertEqual(too_old.transcript_text, '')

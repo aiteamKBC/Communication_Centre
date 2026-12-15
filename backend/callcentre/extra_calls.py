@@ -76,7 +76,8 @@ def lists():
 
 
 def cases(key):
-    """One list's learners, each with who makes the call, where it stands and what the last call recorded."""
+    """One list's learners, each with who makes the call, where it stands, what the last call recorded and every call
+    made (with its recording), and the AI's analysis of the list (request_analysis)."""
     key = request_key(key)
     tickets = list(manual_cases(key).select_related('claimed_by', 'resolved_agent'))
     if not tickets:
@@ -99,6 +100,8 @@ def cases(key):
             'option': item.data.get('option') or '', 'note': item.data.get('note') or '', 'at': item.created_at,
             'by': item.agent.display_name if item.agent else item.actor,
         }
+    from . import request_analysis
+    call_lists = request_analysis.case_calls(tickets)
     rows = []
     for ticket in tickets:
         assigned = details(ticket).get('assigned_agent_id')
@@ -113,8 +116,10 @@ def cases(key):
             'resolved_at': ticket.resolved_at,
             'resolved_by': ticket.resolved_agent.display_name if ticket.resolved_agent else ticket.resolved_by,
             'ended': ended.get(ticket.pk),
+            # Every call made for this learner on the list, with its recordings (played, read and AI-reviewed there).
+            'call_list': call_lists.get(ticket.pk, []),
         })
-    return {'key': key, 'cases': rows}
+    return {'key': key, 'cases': rows, 'analysis': request_analysis.dashboard(key, rows, tickets, call_lists)}
 
 
 def end(key, actor, note=''):

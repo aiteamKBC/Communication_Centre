@@ -60,6 +60,23 @@ def assigned_agent(source_type, source_data, active=None):
     return pk if pk in active else None
 
 
+def given_apart(ticket, allocated, team, active=None):
+    """The specialist a director gave this extra call to, when they are not the learner's own specialist (None
+    otherwise): the call is theirs alone. It is a contact of its own on their desk, called on its own, and the learner's
+    other cases stay with whoever has them, with nothing of this call on that specialist's desk."""
+    assigned = assigned_agent(ticket.source_type, ticket.source_data, active)
+    if not assigned:
+        return None
+    from .allocation import learner_owner
+    owner = learner_owner(ticket.learner_email, allocated)
+    return None if assigned == owner and owner not in team else assigned
+
+
+def apart_key(key, apart):
+    """A contact key kept apart for an extra call given to someone else (``given_apart``)."""
+    return f'{key}#extra:{apart}' if apart else key
+
+
 def scope_error(source_type, agent_id, team, source_data=None):
     """Why this specialist may not work a case of this type ('' when they may). An employer specialist also makes
     optional calls to any learner, can complete that learner's satisfaction review on one, and makes the extra calls

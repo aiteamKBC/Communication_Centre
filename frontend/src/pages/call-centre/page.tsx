@@ -5,6 +5,7 @@ import { useCallCentre } from './api';
 import type { Config, Overview, OverviewCase } from './api';
 import type { Session } from './engagement/actions';
 import Allocation from './engagement/Allocation';
+import CallHistory from './engagement/CallHistory';
 import AttendanceEdits from './engagement/AttendanceEdits';
 import BookingLinksView from './engagement/BookingLinksView';
 import CoachPages from './engagement/CoachPages';
@@ -47,7 +48,7 @@ const DIRECTOR_NAV: [string, [string, string, string][]][] = [
   ['Monitor', [['director', 'Overview', 'grid'], ['specialists', 'Specialists', 'people'], ['coaches', 'Coaches', 'people'],
     ['scorecards', 'Scorecards', 'chart'], ['satisfaction', 'Satisfaction', 'star'],
     ['meetings', 'Review meetings', 'calendar'], ['outcomes', 'Review outcomes', 'check'], ['emails', 'Emails', 'message']]],
-  ['Calls', [['calls', 'Calls', 'clock'], ['missed', 'Missed calls & voicemails', 'message'], ['attendance', 'Attendance edits', 'check'],
+  ['Calls', [['calls', 'Calls', 'clock'], ['zoom-history', 'Zoom call history', 'phone'], ['missed', 'Missed calls & voicemails', 'message'], ['attendance', 'Attendance edits', 'check'],
     ['delegation', 'Task delegation', 'people'], ['extra-calls', 'Extra calls', 'phone'],
     ['operator', 'Calling desk', 'phone']]],
   ['Setup', [['phone', 'Zoom Phone', 'settings'], ['allocations', 'Learner allocation', 'book'], ['event-allocation', 'Event allocation', 'calendar'], ['bookings', 'Coach booking links', 'calendar'],
@@ -57,6 +58,7 @@ const TITLES: Record<string, string> = {
   director: 'Overview', specialists: 'Specialists', specialist: 'Specialists', coaches: 'Coaches', scorecards: 'Scorecards', satisfaction: 'Learner satisfaction', calls: 'Calls',
   bookings: 'Coach booking links', allocations: 'Learner allocation', 'event-allocation': 'Event allocation',
   phone: 'Zoom Phone', settings: 'Settings', meetings: 'Review meetings', outcomes: 'Review outcomes', missed: 'Missed calls & voicemails',
+  'zoom-history': 'Zoom call history',
   delegation: 'Task delegation', 'extra-calls': 'Extra calls by manager', attendance: 'Attendance edits', emails: 'Emails',
 };
 // Pages folded into another: Import & export and Connections & rules sit in Settings, call quality in Calls.
@@ -259,6 +261,7 @@ export default function CallCentrePage() {
                   : view === 'outcomes' ? <ReviewOutcomes today={overview.today} csrf={config.data?.csrf_token || ''} />
                   : view === 'delegation' ? <TaskDelegation overview={overview} csrf={config.data?.csrf_token || ''} onChanged={refresh} notify={notify} />
                   : view === 'extra-calls' ? <ExtraCalls csrf={config.data?.csrf_token || ''} onOpenCase={openCase} onChanged={refresh} notify={notify} />
+                  : view === 'zoom-history' ? <CallHistory csrf={config.data?.csrf_token || ''} notify={notify} />
                   : view === 'missed' ? <MissedCalls session={session} revision={overview.generated_at} onOpenCase={openCase} />
                   : view === 'emails' ? <EmailLog onOpenCase={openCase} />
                   : view === 'attendance' ? <AttendanceEdits session={session} notify={notify} onOpenCase={openCase} />

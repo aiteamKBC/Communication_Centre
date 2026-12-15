@@ -25,7 +25,7 @@ from django.utils import timezone
 
 from .allocation import learner_owner, manager_owners, owners
 from .db import DB
-from .employer_desk import EMPLOYER as EMPLOYER_CASE, assigned_agent, optional, specialists
+from .employer_desk import EMPLOYER as EMPLOYER_CASE, apart_key, assigned_agent, given_apart, optional, specialists
 from .models import (Absence, Agent, CaseTicket, DelegatedLearner, DelegatedTask, DelegationHistory, TicketEvent)
 from .rules import LONDON, email_key, next_workday, same_contact
 
@@ -162,15 +162,19 @@ class Coverage:
                 candidate = (rank, task.created_at, task.pk)
                 if ticket.pk not in best or candidate < best[ticket.pk][0]:
                     best[ticket.pk] = (candidate, task)
+        # One receiver per person; an extra call given to someone other than the learner's specialist is a person of
+        # its own, so a task covering the learner does not take it, nor a task covering it the learner (given_apart).
+        def person(ticket):
+            return apart_key(member(ticket), given_apart(ticket, self.allocated, self.team))
         receivers = {}
         for ticket in tickets:
             if ticket.pk in best:
-                contact = member(ticket)
+                contact = person(ticket)
                 if contact not in receivers or best[ticket.pk][0] < receivers[contact][0]:
                     receivers[contact] = best[ticket.pk]
         found = {}
         for ticket in tickets:
-            receiver = receivers.get(member(ticket))
+            receiver = receivers.get(person(ticket))
             if not receiver:
                 continue
             own = best.get(ticket.pk)

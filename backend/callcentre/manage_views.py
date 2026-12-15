@@ -317,10 +317,14 @@ def call_requests(request):
 @csrf_protect
 def call_request_lists(request):
     """Director's Extra calls page: each list sent with Request a call and its results; ``?key=`` one list's learners;
-    POST ``{"action": "end", "key"}`` ends a list, closing its open calls so they leave the specialists' desks."""
+    POST ``{"action": "end", "key"}`` ends a list, closing its open calls so they leave the specialists' desks;
+    ``{"action": "analyse", "key"}`` asks the worker for a fresh AI analysis of the list now."""
     require_manager(request.user)
     if request.method == 'POST':
         data = body(request)
+        if data.get('action') == 'analyse':
+            from .request_analysis import ask_for_analysis
+            return JsonResponse({'requested': ask_for_analysis(data.get('key'), request.user.get_username())})
         if data.get('action') != 'end':
             raise ValueError('Unknown action.')
         return JsonResponse({'ended': extra_calls.end(data.get('key'), request.user.get_username(), data.get('note'))})

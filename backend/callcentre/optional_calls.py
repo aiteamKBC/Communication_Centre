@@ -17,7 +17,7 @@ from django.utils import timezone
 
 from .db import DB
 from .employer_desk import SATISFACTION, optional, specialists
-from .learner_satisfaction import clean_feedback
+from .learner_satisfaction import clean_learner_feedback
 from .models import CaseTicket
 from .rules import email_key
 from .services import can_work, create_intent, event
@@ -95,5 +95,5 @@ def extra_feedback(ticket_id, user, data, acting_agent=None):
     agent = can_work(ticket, user, acting_agent=acting_agent)
     if not optional(ticket.source_data):
         raise ValueError('Extra feedback is recorded on an optional call.')
-    fields = clean_feedback(data.get('score'), data.get('problem'), data.get('agreed_action'), data.get('note'))
+    fields = clean_learner_feedback(data)
     event(ticket, 'satisfaction_feedback_extra', fields, agent, None if agent else user.get_username())

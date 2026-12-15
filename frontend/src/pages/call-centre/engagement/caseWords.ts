@@ -35,7 +35,7 @@ const EVENT_NAMES: Record<string, string> = {
   meeting_cancelled: 'Meeting cancelled', meeting_rescheduled: 'Meeting moved', employer_check: 'Employer step',
   employer_dialled: 'Employer rung', email_dry_run: 'Email (dry run)', email_requested: 'Email sent', reminder_eligibility_changed: 'Reminder changed',
   learner_feedback_completed: 'Satisfaction feedback completed', employer_feedback_completed: 'Employer feedback completed',
-  phone_changed: 'Phone number changed',
+  phone_changed: 'Phone number changed', feedback_ai_added: 'Added by AI from the call', case_feedback: 'Feedback asked on the call',
 };
 export const eventName = (kind: string) => EVENT_NAMES[kind] || human(kind);
 
@@ -54,11 +54,27 @@ export function eventText(kind: string, data: Record<string, unknown>) {
     const number = (key: string) => (text(key) ? `+${text(key)}` : 'no number');
     return [`${number('previous')} → ${number('phone')}`, data.restored ? 'the LMS/Aptem number again' : '', text('note')].filter(Boolean).join(' · ');
   }
+  if (kind === 'case_feedback') {
+    // The question this case asked on the call (once for every case asking it): about the tutor, the coach or the LMS.
+    const subject = ({ tutor: 'Tutor', coach: 'Coach', lms: 'LMS' } as Record<string, string>)[text('subject')] || human(text('subject'));
+    return [`${subject}: ${data.rating ? `${text('rating')}/5` : data.declined ? 'would not rate' : 'not rated'}`, text('text')].filter(Boolean).join(' · ');
+  }
+  if (kind === 'feedback_ai_added') {
+    // What the AI heard on the call that the typed feedback leaves out: always shown as the AI's, never as typed.
+    const list = (key: string) => (Array.isArray(data[key]) ? (data[key] as string[]) : []);
+    return [text('summary'),
+      data.asked === false ? 'Satisfaction was not asked on the call' : '',
+      data.score_said ? `They said ${text('score_said')}/5` : data.score_heard ? `Sounded ${text('score_heard')}/5` : '',
+      list('missed').length ? `Not in the typed feedback: ${list('missed').join('; ')}` : '',
+      list('mismatches').length ? `Check: ${list('mismatches').join('; ')}` : '',
+      text('follow_up') ? `Follow up: ${text('follow_up')}` : ''].filter(Boolean).join(' · ');
+  }
   if (kind === 'outcome_call_linked' || kind === 'feedback_call_linked') return `Zoom: ${callResult(text('result'))}`;
   if (kind === 'outcome_call_mismatch') return `Saved as ${human(text('outcome'))}, but Zoom reports ${callResult(text('result'))}`;
   if (kind === 'feedback_call_mismatch') return `Zoom reports ${callResult(text('result'))}`;
   if (data.without_call) return [eventText('', { ...data, without_call: false }), 'saved without a Zoom call'].filter(Boolean).join(' · ');
-  const parts = ['note', 'outcome', 'option', 'reason', 'error', 'problem', 'agreed_action'].map(text).filter(Boolean).map(human);
+  const parts = ['tutor', 'coach', 'curriculum'].filter(key => text(key)).map(key => `${human(key)}: ${text(key)}`)
+    .concat(['note', 'outcome', 'option', 'reason', 'error', 'problem', 'agreed_action'].map(text).filter(Boolean).map(human));
   if (data.score) parts.unshift(`Satisfaction: ${text('score')}/5`);
   return parts.join(' · ');
 }

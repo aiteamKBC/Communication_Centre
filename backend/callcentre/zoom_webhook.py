@@ -110,6 +110,9 @@ def zoom_webhook(request, key):
             record_event(key, payload.get('payload'))
         else:
             live_calls.record(key, event, payload.get('payload'))
+            # A declined (or missed) ring, so the Zoom call history can show "Rejected" as Zoom's app does.
+            from .call_history import remember
+            remember(key, event, payload.get('payload'))
     except Exception:   # noqa: BLE001 - the live view is a convenience; Zoom must still get its answer
         logger.exception('Could not apply Zoom event %s for %s', event, key)
     # A call ended: read the call history now (at most every few seconds).

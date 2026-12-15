@@ -34,6 +34,8 @@ urlpatterns = [
     path('live/', views.live_view),
     path('zoom-changes/', views.zoom_changes_view),
     path('voicemails/<int:pk>/audio/', views.voicemail_audio),
+    path('zoom-history/', views.zoom_history_view),
+    path('zoom-history/voicemails/<int:pk>/', views.zoom_history_voicemail),
     path('call-reviews/', views.my_call_reviews),
     path('review-meetings/', views.review_meetings_view),
     path('review-outcomes/', views.review_outcomes_view),

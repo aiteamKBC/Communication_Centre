@@ -13,7 +13,7 @@ from .call_scope import system_case_calls, system_matches
 from .db import DB
 from .delegation import cover_of, work_rule
 from .do_not_call import emails as do_not_call_emails
-from .employer_desk import EMPLOYER, SATISFACTION, assigned_agent, optional, scope_error, specialists
+from .employer_desk import EMPLOYER, SATISFACTION, assigned_agent, given_apart, optional, scope_error, specialists
 from .models import Agent, CallIntent, CallMatch, CaseCall, CaseTicket, TicketEvent, ZoomPhoneCall
 from .recall import MAX_RECALLS, can_recall, states as recall_states
 from .rules import (FAILED_RESULTS, LONDON, OPTIONS, PROMISES, SATISFACTION_TYPES, SPECIALIST_CLOSES, waiting_on_support,
@@ -66,6 +66,46 @@ def event(ticket, kind, data=None, agent=None, actor=None, call=None):
 
 
 FORM_SAVED = 'form_saved'
+# A satisfaction review on an answered call: its feedback, given on the call; or the learner declined to give it.
+# Nothing else completes or skips it on an answered call (save_call): the specialist always asks.
+FEEDBACK, DECLINED = 'feedback', 'declined'
+ASK_FOR_FEEDBACK = ('They answered: ask for their satisfaction feedback and fill it in, or record that they declined '
+                    'or asked to give it another time.')
+# What each kind of case asks the learner about when it is discussed on an answered call: a rating out of 5 and what
+# they said. Asked once per call, however many cases share it (three missed lectures and a missed coaching meeting:
+# the tutor once, the coach once), and recorded on each of those cases (CASE_FEEDBACK).
+CASE_SUBJECTS = {
+    'attendance': ('tutor',), 'pr': ('coach',), 'mcm': ('coach',), 'pr_missed': ('coach',), 'mcm_missed': ('coach',),
+    'epa': ('coach',), 'tech_support': ('lms',), 'signature': ('tutor', 'coach'), 'otj': ('tutor', 'coach'),
+}
+SUBJECT_NAMES = {'tutor': 'the tutor', 'coach': 'the coach', 'lms': 'the LMS'}
+CASE_FEEDBACK = 'case_feedback'
+# A case's outcome that means it was not talked about, so its question is not asked.
+UNDISCUSSED = ('no_answer', 'wrong_number', 'callback', 'not_discussed')
+
+
+def clean_subjects(answers, needed, rated):
+    """The answers to a call's questions: ``{subject: {'rating', 'text', 'declined'}}`` for each subject ``needed``. A
+    rating out of 5 is required for those ``rated`` unless the learner would not say (``declined``, with what they
+    said). Raises ValueError naming what is missing."""
+    answers = answers if isinstance(answers, dict) else {}
+    found = {}
+    for subject in sorted(needed, key=list(SUBJECT_NAMES).index):
+        answer = answers.get(subject)
+        answer = answer if isinstance(answer, dict) else {}
+        name = SUBJECT_NAMES[subject]
+        declined = answer.get('declined') is True
+        text = str(answer.get('text') or '').strip()
+        if len(text) > 3500:
+            raise ValueError('Each feedback field must be at most 3500 characters.')
+        if len(text) < (10 if declined else 2):
+            raise ValueError(f'Ask about {name}: write what they said' + (' when they would not say.' if declined else '.'))
+        rating = answer.get('rating')
+        if rating is not None or (subject in rated and not declined):
+            from .learner_satisfaction import clean_rating   # learner_satisfaction imports this module
+            rating = clean_rating(rating, f'a rating for {name}')
+        found[subject] = {'rating': rating, 'text': text, 'declined': declined}
+    return found
 
 
 def form_url(ticket):
@@ -228,11 +268,14 @@ def create_intent(ticket_id, agent, actor=None, contact_role='', recall=False):
         tickets = [ticket]
         linked = list(CaseTicket.objects.open().filter(source_type=SATISFACTION, learner_email=ticket.learner_email))
     else:
-        # An extra call by a manager may be given to someone other than the learner's specialist. Calling it covers
-        # only the cases this specialist may take, and calling the learner's other cases leaves it with whoever has it.
-        team = specialists()
-        tickets = [item for item in tickets if item.pk == ticket.pk or 'manual' not in (ticket.source_type, item.source_type)
-                   or not claim_refusal(item, agent, team)]
+        # An extra call by a manager may be given to someone other than the learner's specialist: then it is called
+        # on its own, and calling the learner's other cases leaves it with whoever it was given to (given_apart).
+        # Otherwise a call covers only the cases this specialist may take.
+        team, allocated = specialists(), owners()
+        apart = given_apart(ticket, allocated, team)
+        tickets = [item for item in tickets if item.pk == ticket.pk or (
+            given_apart(item, allocated, team) == apart
+            and ('manual' not in (ticket.source_type, item.source_type) or not claim_refusal(item, agent, team)))]
     if not tickets:
         raise Conflict('This contact is no longer eligible for a call. Refresh the directory.')
     for item in tickets:
@@ -543,6 +586,9 @@ def plan_outcome(ticket_id, user, outcome, option='', note='', callback_at=None,
     if ticket.status == 'resolved':
         raise Conflict('Reopen the case before recording another outcome.')
     check_outcome(ticket, outcome, option, note, callback_at)
+    if ticket.source_type in SATISFACTION_TYPES and outcome in ('reached', 'refused'):
+        # Reaching them completes the review with its feedback, or closes it as declined: never left half-done.
+        raise ValueError('Complete the feedback form, or close the review without feedback if they declined.')
     actor = None if agent else user.get_username()
     intent = latest_press(ticket, agent)
     link = (system_case_calls().select_related('match__call', 'match__agent').filter(ticket=ticket, match__call_id=intent.matched_call_id).first()
@@ -615,11 +661,13 @@ RESOLVE = 'resolve'
 
 
 @transaction.atomic(using=DB)
-def save_call(ticket_id, user, items, note='', callback_at=None, acting_agent=None):
+def save_call(ticket_id, user, items, note='', callback_at=None, acting_agent=None, answers=None):
     """Save the outcome of every case on one call together, or none of them: one case failing rolls back the rest.
     ``ticket_id`` is the case the call was started from; ``items`` are ``{'id', 'outcome', 'option', 'note'}`` for
-    cases on that call, a per-case note added to the shared one. Returns True when every outcome was applied now
-    (False when one is held until Zoom reports the call)."""
+    cases on that call, a per-case note added to the shared one. ``answers`` are the learner's answers to the call's
+    questions (``CASE_SUBJECTS``), each asked once for every case discussed that asks it, and for a learner's review
+    completed on the call (its tutor and coach feedback). Returns True when every outcome was applied now (False when
+    one is held until Zoom reports the call)."""
     agent = can_work(CaseTicket.objects.get(pk=ticket_id), user, acting_agent=acting_agent)
     if not agent:
         raise PermissionDenied('Only the specialist who made the call can save its outcome.')
@@ -636,15 +684,25 @@ def save_call(ticket_id, user, items, note='', callback_at=None, acting_agent=No
         raise ValueError('Choose a future follow-up time.')
     if callback_at and not working_day(callback_at.astimezone(LONDON).date()):
         raise ValueError('Learners are not called at weekends or on bank holidays: choose a working day.')
+    for item in items:
+        if item['id'] not in on_call:
+            raise Conflict('A case on the screen was not part of this call. Refresh the page and record the call again.')
+    # The call's questions: each kind of case discussed asks about its subject, once for the call.
+    discussed = [(on_call[item['id']], item['outcome']) for item in items if item['outcome'] not in UNDISCUSSED]
+    rated = {subject for ticket, _ in discussed if not optional(ticket.source_data)
+             for subject in CASE_SUBJECTS.get(ticket.source_type, ())}
+    reviewed = any(ticket.source_type == 'learner_satisfaction' and outcome == FEEDBACK for ticket, outcome in discussed)
+    needed = rated | ({'tutor', 'coach'} if reviewed else set())
     applied = True
     for item in items:
-        ticket = on_call.get(item['id'])
-        if not ticket:
-            raise Conflict('A case on the screen was not part of this call. Refresh the page and record the call again.')
+        ticket = on_call[item['id']]
         outcome, option = item['outcome'], str(item.get('option') or '')
         text = '\n\n'.join(part for part in (note.strip(), str(item.get('note') or '')[:3500].strip()) if part)
         try:
-            if optional(ticket.source_data) and outcome != 'callback':
+            if ticket.source_type in SATISFACTION_TYPES and not optional(ticket.source_data) and outcome not in (
+                    'no_answer', 'wrong_number', 'callback'):
+                applied = satisfaction_outcome(ticket, user, agent, item, outcome, text, answers, rated) and applied
+            elif optional(ticket.source_data) and outcome != 'callback':
                 # An optional call is never a task: saving it closes it, whatever happened (a callback keeps it).
                 event(ticket, 'optional_outcome', {'outcome': outcome, 'option': option, 'note': text, 'intent_id': intent.pk}, agent)
                 resolve(ticket.pk, user, note=text or f'Optional call: {outcome.replace("_", " ")}', option='other', acting_agent=agent)
@@ -672,9 +730,42 @@ def save_call(ticket_id, user, items, note='', callback_at=None, acting_agent=No
         except (ValueError, PermissionDenied) as exc:
             # Name the case, so the specialist knows which row to fix.
             raise type(exc)(f'{ticket.get_source_type_display()}: {exc}') from exc
+    # Checked once every case's own outcome is: a case's own problem is named first. Nothing is saved if this fails.
+    subjects = clean_subjects(answers, needed, rated)
+    for ticket, outcome in discussed:
+        if optional(ticket.source_data):
+            continue
+        for subject in CASE_SUBJECTS.get(ticket.source_type, ()):
+            event(ticket, CASE_FEEDBACK, {'subject': subject, **subjects[subject], 'intent_id': intent.pk}, agent)
     # Marks the call as recorded, so it is not offered or saved again (Next call and Full case show the same call).
     event(on_call[ticket_id], 'call_saved', {'intent_id': intent.pk}, agent)
     return applied
+
+
+def satisfaction_outcome(ticket, user, agent, item, outcome, note, answers=None, rated=frozenset()):
+    """A satisfaction review on an answered call: completed with the feedback given on it, or closed as declined (with
+    what they said). Not answered, a wrong number or a callback are saved like any case's; nothing else is accepted, so
+    a review is never left undone on an answered call. A learner's tutor and coach feedback are the call's answers about
+    them (``answers``; a rating is required for those another case asks, ``rated``), asked once with any other case
+    about them. Returns True when the call was attached now."""
+    from .learner_satisfaction import FORM_KEYS, clean_rating, close_without_feedback, complete   # it imports this module
+    if outcome == FEEDBACK:
+        fields = item.get('feedback')
+        if not isinstance(fields, dict):
+            raise ValueError(ASK_FOR_FEEDBACK)
+        form = {key: fields.get(key) for key in FORM_KEYS}
+        if ticket.source_type == 'learner_satisfaction':
+            clean_rating(form['score'])   # the review's own score first, then its tutor and coach (the call's questions)
+            subjects = clean_subjects(answers, {'tutor', 'coach'}, rated)
+            for subject in ('tutor', 'coach'):
+                form[subject], form[f'{subject}_rating'] = subjects[subject]['text'], subjects[subject]['rating']
+        return complete(ticket.pk, user, form, acting_agent=agent)
+    if outcome == DECLINED:
+        if len(note.strip()) < 10:
+            raise ValueError('Say what they said when they declined to give feedback (at least 10 characters).')
+        close_without_feedback(ticket.pk, user, 'refused', note, acting_agent=agent, on_call=True)
+        return True
+    raise ValueError(ASK_FOR_FEEDBACK)
 
 
 def apply_pending_outcome(ticket, link, match):

@@ -19,6 +19,9 @@ from .zoom_phone import ZoomError, call_datetime
 MAX_TRANSCRIPT_BYTES = 4 * 1024 * 1024
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
 TRANSCRIPTS_PER_SYNC = 200
+# Calls not started here (the director's Zoom call history) are transcribed too, after the calls started here. Zoom's
+# own transcript is read for any of them; the AI transcription (audio sent to OpenAI) only for this recent past.
+OTHER_AI_TRANSCRIPTION = timedelta(days=14)
 
 
 def renew_lease(lease):
@@ -312,15 +315,18 @@ def sync_recordings(client, key, account_id, state, lease, start, end):
         current = window_end + timedelta(days=1)
 
     # Retry pending/failed transcripts even after their recording leaves the normal overlap window.
-    # Metadata remains archived for all calls; only verified in-system calls may
-    # download transcripts or send audio for transcription. Newly matched calls
-    # become eligible on the next sync if matching has not run yet.
-    queue = system_recordings().filter(source_account=key, zoom_account_id=account_id).exclude(
+    # Verified in-system calls come first; every other call's recording follows (the director's Zoom call history
+    # reads all of them), its audio sent for AI transcription only when recent (OTHER_AI_TRANSCRIPTION).
+    due = ZoomPhoneRecording.objects.filter(source_account=key, zoom_account_id=account_id).exclude(
         transcript_status='ready',
     ).filter(Q(transcript_next_retry_at__isnull=True) | Q(transcript_next_retry_at__lte=timezone.now()))
+    queue = system_recordings(due)
+    others = due.exclude(pk__in=system_recordings().values('pk'))
     first_error = ''
     ai_remaining = settings.ZOOM_AI_TRANSCRIPTS_PER_SYNC if ai_transcription_enabled() else 0
     ai_queue = queue.filter(transcript_status__in=('disabled', 'unavailable'))
+    other_ai_queue = others.filter(transcript_status__in=('disabled', 'unavailable'),
+                                   started_at__gte=timezone.now() - OTHER_AI_TRANSCRIPTION)
     if ai_remaining:
         oldest = ai_queue.order_by('started_at', 'id').values('recording_id', 'started_at').first()
         if oldest and oldest['recording_id'] not in download_urls:
@@ -331,13 +337,17 @@ def sync_recordings(client, key, account_id, state, lease, start, end):
     ai_ids = list(ai_queue.filter(recording_id__in=download_urls).order_by(
         'transcript_next_retry_at', 'id',
     ).values_list('pk', flat=True)[:ai_remaining])
-    regular_queue = queue.exclude(pk__in=ai_ids)
-    if ai_transcription_enabled():
-        regular_queue = regular_queue.exclude(transcript_status__in=('disabled', 'unavailable'))
-    regular_ids = list(regular_queue.order_by('transcript_next_retry_at', 'id').values_list(
-        'pk', flat=True,
-    )[:max(0, TRANSCRIPTS_PER_SYNC - len(ai_ids))])
-    ids = ai_ids + regular_ids
+    ai_ids += list(other_ai_queue.filter(recording_id__in=download_urls).order_by(
+        'transcript_next_retry_at', 'id',
+    ).values_list('pk', flat=True)[:max(0, ai_remaining - len(ai_ids))])
+    ids = list(ai_ids)
+    for waiting in (queue, others):
+        regular_queue = waiting.exclude(pk__in=ai_ids)
+        if ai_transcription_enabled():
+            regular_queue = regular_queue.exclude(transcript_status__in=('disabled', 'unavailable'))
+        ids += list(regular_queue.order_by('transcript_next_retry_at', '-started_at', 'id').values_list(
+            'pk', flat=True,
+        )[:max(0, TRANSCRIPTS_PER_SYNC - len(ids))])
     for pk in ids:
         renew_lease(lease)
         recording = ZoomPhoneRecording.objects.get(pk=pk)

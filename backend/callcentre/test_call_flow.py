@@ -4,6 +4,7 @@ records, the follow-up date and where the learner sits in the list.
 Run with ``python check_isolated_tests.py callcentre.test_call_flow``. Skipped anywhere else, so a plain
 ``manage.py test`` never builds these tables on a configured server.
 """
+import json
 import unittest
 import uuid
 from datetime import datetime, time, timedelta
@@ -24,6 +25,11 @@ from .services import (Conflict, agent_for, allocated_owner, apply_call_result, 
                        create_intent, event, open_call, plan_outcome, record_outcome, save_call)
 from .zoom_phone import normalize_call
 from .learner_satisfaction import held_feedback
+
+# The learner review's form (score; tutor, coach, curriculum and overall), and the answers to a call's questions.
+LEARNER_FORM = {'score': 5, 'tutor': 'Clear sessions.', 'coach': 'Very supportive.', 'curriculum': 'Relevant modules.',
+                'note': 'Very happy with the course so far.'}
+ANSWERS = {subject: {'rating': 4, 'text': f'Happy with the {subject}.'} for subject in ('tutor', 'coach', 'lms')}
 from .views import rank, with_followup_agent, with_last_call
 
 # Without routers these tests write to 'default'; in production the call-centre tables are on login_db, the alias
@@ -468,7 +474,8 @@ class CallFlowTests(TestCase):
         epa, manual, other = self.learner_with('epa', 'manual', 'epa')
         save_call(epa.pk, self.user, [{'id': epa.pk, 'outcome': 'reached', 'option': 'epa_step'},
                                       {'id': manual.pk, 'outcome': 'resolve'},
-                                      {'id': other.pk, 'outcome': 'not_discussed'}], note='Agreed the EPA step by Friday.')
+                                      {'id': other.pk, 'outcome': 'not_discussed'}], note='Agreed the EPA step by Friday.',
+                  answers=ANSWERS)
         epa, manual, other = (self.fresh(ticket) for ticket in (epa, manual, other))
         self.assertEqual(self.outcomes(epa), ['reached'])
         self.assertEqual(manual.status, 'resolved')
@@ -738,8 +745,7 @@ class EmployerSpecialistTests(TestCase):
         from .learner_satisfaction import complete
         self.make_specialists(self.bob)
         _, review, intent = self.optional_call(self.bob)
-        feedback = dict(score=5, problem='None', action='No action needed', note='Very happy with the course so far.')
-        self.assertFalse(complete(review.pk, self.bob.user, **feedback))   # no call attached yet: Zoom has not reported it
+        self.assertFalse(complete(review.pk, self.bob.user, LEARNER_FORM))   # no call attached yet: Zoom has not reported it
         review.refresh_from_db()
         self.assertEqual((review.status, review.source_data['feedback']['score']), ('resolved', 5))
         self.assertEqual((review.source_data['feedback']['call_id'], review.source_data['feedback']['without_call']), (None, True))
@@ -755,7 +761,7 @@ class EmployerSpecialistTests(TestCase):
         from .learner_satisfaction import complete
         self.make_specialists(self.bob)
         _, review, intent = self.optional_call(self.bob)
-        complete(review.pk, self.bob.user, score=4, problem='None', action='No action needed', note='Happy with the coaching.')
+        complete(review.pk, self.bob.user, {**LEARNER_FORM, 'score': 4, 'note': 'Happy with the coaching.'})
         self.zoom_reports(intent, 'cut_off')
         review.refresh_from_db()
         self.assertEqual(review.status, 'resolved')
@@ -766,8 +772,7 @@ class EmployerSpecialistTests(TestCase):
         self.make_specialists(self.bob)
         _, review, intent = self.optional_call(self.bob)
         call = self.zoom_reports(intent, 'answered')
-        self.assertTrue(complete(review.pk, self.bob.user, score=5, problem='None', action='No action needed',
-                                 note='Very happy with the course so far.'))
+        self.assertTrue(complete(review.pk, self.bob.user, {**LEARNER_FORM, 'score': 5, 'note': 'Very happy with the course so far.'}))
         self.assertFalse(review.events.filter(kind='feedback_call_mismatch').exists())
         ZoomPhoneCall.objects.filter(pk=call.pk).update(result='cut_off')
         apply_call_result(CallMatch.objects.get(call=call))
@@ -783,7 +788,7 @@ class EmployerSpecialistTests(TestCase):
         from .learner_satisfaction import complete
         self.make_specialists(self.bob)
         case, review, intent = self.optional_call(self.bob)
-        complete(review.pk, self.bob.user, score=5, problem='None', action='No action needed', note='Very happy with the course so far.')
+        complete(review.pk, self.bob.user, {**LEARNER_FORM, 'score': 5, 'note': 'Very happy with the course so far.'})
         save_call(case.pk, self.bob.user, [{'id': case.pk, 'outcome': 'reached'}])
         row, = self.logged()['calls']
         cases = {item['id']: item for item in row['cases']}
@@ -801,7 +806,7 @@ class EmployerSpecialistTests(TestCase):
         intent = create_intent(self.learner.pk, self.bob)
         event(self.learner, 'session_booked', {'session_type': 'pr', 'start': '2026-11-02T10:00:00+00:00', 'coach': 'Coach Carter',
                                                'join_url': 'https://zoom.test/j/1', 'link_warning': ''}, self.bob)
-        save_call(self.learner.pk, self.bob.user, [{'id': self.learner.pk, 'outcome': 'reached', 'option': 'epa_step'}])
+        save_call(self.learner.pk, self.bob.user, [{'id': self.learner.pk, 'outcome': 'reached', 'option': 'epa_step'}], answers=ANSWERS)
         case, = self.logged()['calls'][0]['cases']
         self.assertEqual((case['outcome']['state'], case['outcome']['outcome']), ('applied', 'reached'))
         self.assertEqual(case['bookings'][0]['coach'], 'Coach Carter')
@@ -903,6 +908,67 @@ class ExtraCallAssignmentTests(TestCase):
         self.assertIsNone(CaseTicket.objects.get(pk=epa.pk).claimed_by_id)   # still Bob's
         # Bob's own call still takes his learner's cases, but not the extra call Alice was given.
         self.assertEqual(list(create_intent(epa.pk, self.bob).tickets.values_list('pk', flat=True)), [epa.pk])
+
+    def epa(self):
+        return CaseTicket.objects.create(source_type='epa', reason_key=f'epa:ann:{uuid.uuid4()}', learner_email='ann@x.test',
+                                         learner_name='Ann', learner_phone='+447700900001', due_at=timezone.now() + timedelta(days=2))
+
+    def issues(self, case, user):
+        from django.test import RequestFactory
+        from .views import detail
+        request = RequestFactory().get('/')
+        request.user = user
+        def crash(request, exc):
+            raise exc
+        directory = Directory()
+        directory.coach_emails = {}
+        with mock.patch('callcentre.sources.cached_directory', return_value=directory), mock.patch('callcentre.views.refused', return_value=None), \
+                mock.patch('callcentre.views.server_error', crash):
+            data = json.loads(detail(request, case.pk).content)
+        return sorted(issue['id'] for issue in data['issues']), data['ticket']['contact_key']
+
+    def desk_keys(self):
+        """{case id: (contact key, desk)} as the overview gives them to the screens."""
+        from django.test import RequestFactory
+        from .views import overview
+        request = RequestFactory().get('/')
+        request.user = get_user_model().objects.create_superuser(f'director{uuid.uuid4().hex[:6]}', 'd@kbc.test', 'x')
+        # Only who is active matters here: the overview's call figures are tested elsewhere.
+        figures = dict.fromkeys(('calls', 'answered', 'seconds', 'event_calls', 'event_answered', 'event_seconds', 'resolved', 'pending',
+                                 'sla_breaches', 'unique_learners', 'emails'), 0)
+        report = {'agents': [{'id': agent.pk, 'name': agent.display_name, 'account': 'student', 'zoom_phone_number': '',
+                              'daily_target_minutes': 0, 'daily': [], 'sync': None, **figures} for agent in (self.alice, self.bob)],
+                  'resolutions': {}, 'unclaimed_breaches': 0}
+        def crash(request, exc):
+            raise exc
+        directory = Directory()
+        directory.coach_emails = {}
+        with mock.patch('callcentre.sources.cached_directory', return_value=directory), mock.patch('callcentre.views.refused', return_value=None), mock.patch('callcentre.views.performance', return_value=report), \
+                mock.patch('callcentre.views.call_reviews', return_value=None), mock.patch('callcentre.views.server_error', crash):
+            data = json.loads(overview(request).content)
+        return {case['id']: (case['contact_key'], case['allocated_agent_id']) for case in data['cases']}
+
+    def test_an_extra_call_given_to_someone_else_is_apart_from_the_learners_other_cases_on_both_desks(self):
+        epa, case = self.epa(), self.extra(self.alice)
+        keys = self.desk_keys()
+        self.assertEqual(keys[epa.pk], ('ann@x.test', self.bob.pk))
+        self.assertEqual(keys[case.pk], (f'ann@x.test#extra:{self.alice.pk}', self.alice.pk))
+        # Alice's case shows her extra call alone; Bob's shows Ann's cases without it.
+        self.assertEqual(self.issues(case, self.alice.user), ([case.pk], f'ann@x.test#extra:{self.alice.pk}'))
+        self.assertEqual(self.issues(epa, self.bob.user), ([epa.pk], 'ann@x.test'))
+
+    def test_an_extra_call_for_a_learner_in_the_shared_queue_is_called_on_its_own(self):
+        Allocation.objects.all().delete()
+        epa, case = self.epa(), self.extra(self.alice)
+        self.assertEqual(list(create_intent(case.pk, self.alice).tickets.values_list('pk', flat=True)), [case.pk])
+        CaseTicket.objects.filter(pk=case.pk).update(claimed_by=None)
+        self.assertEqual(list(create_intent(epa.pk, self.alice).tickets.values_list('pk', flat=True)), [epa.pk])
+
+    def test_an_extra_call_given_to_the_learners_own_specialist_goes_with_their_other_cases(self):
+        epa, case = self.epa(), self.extra(self.bob)
+        self.assertEqual(self.desk_keys()[case.pk], ('ann@x.test', self.bob.pk))
+        self.assertEqual(self.issues(case, self.bob.user)[0], sorted([epa.pk, case.pk]))
+        self.assertEqual(set(create_intent(case.pk, self.bob).tickets.values_list('pk', flat=True)), {epa.pk, case.pk})
 
     def test_a_shared_call_follows_the_allocation_and_a_switched_off_receiver_hands_it_back(self):
         self.assertEqual(allocated_owner('ann@x.test', 'manual', source_data=self.extra(None).source_data), self.bob.pk)

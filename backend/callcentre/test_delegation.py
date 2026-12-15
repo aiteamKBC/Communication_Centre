@@ -114,6 +114,15 @@ class DelegationTests(TestCase):
         task = DelegatedTask.objects.get()
         self.assertEqual(named, {ann.pk: task.pk, lecture.pk: None})
 
+    def test_an_extra_call_given_to_someone_else_stays_theirs_when_the_learner_is_delegated(self):
+        ann = self.case('ann')
+        extra = self.case('ann', 'manual', source_data={'title': 'Check-in', 'purpose': 'Agree the next step.', 'requested_by': 'director',
+                                                         'assigned_agent_id': self.liza.pk})
+        self.delegate()
+        self.assertEqual((self.covers(ann), self.covers(extra)), (('Alice', True), None))
+        self.assertEqual((self.can(self.liza, extra), self.can(self.alice, extra)), (True, False))
+        self.assertEqual(list(create_intent(ann.pk, self.alice).tickets.values_list('pk', flat=True)), [ann.pk])
+
     def test_a_learner_is_with_one_receiver_the_earliest_task_wins(self):
         ann = self.case('ann')
         lecture = self.case('ann', 'attendance')

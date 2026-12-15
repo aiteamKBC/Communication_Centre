@@ -192,6 +192,12 @@ def can_view_call(user, call):
     return identified is not None and identified.pk == agent.pk
 
 
+def playable_recordings(user):
+    """The recordings this person may play and read: a director every call's (the Zoom call history), anyone else
+    only those of calls started here (and then only their own, checked by the caller)."""
+    return ZoomPhoneRecording.objects.all() if is_director(user) else system_recordings()
+
+
 def recording_calls(recording):
     match = Q(history_id=recording.call_log_id) if recording.call_log_id else Q(pk__in=[])
     if recording.call_id:
@@ -332,7 +338,7 @@ def zoom_recording_audio(request, recording_pk):
     if refused(request.user):
         return refused(request.user)
     try:
-        recording = system_recordings().filter(current_account_filter(), pk=recording_pk).first()
+        recording = playable_recordings(request.user).filter(current_account_filter(), pk=recording_pk).first()
     except (OperationalError, ProgrammingError):
         return JsonResponse({'detail': 'Recordings are temporarily unavailable.'}, status=503)
     if recording is None:
@@ -357,7 +363,7 @@ def zoom_recording_transcript(request, recording_pk):
     if refused(request.user):
         return refused(request.user)
     try:
-        recording = system_recordings().filter(current_account_filter(), pk=recording_pk).first()
+        recording = playable_recordings(request.user).filter(current_account_filter(), pk=recording_pk).first()
         if recording is None:
             return JsonResponse({'detail': 'Recording not found.'}, status=404)
         if not is_director(request.user) and not any(
@@ -367,7 +373,8 @@ def zoom_recording_transcript(request, recording_pk):
             'id': recording.pk, 'source_account': recording.source_account,
             'status': recording.transcript_status, 'text': recording.transcript_text,
             'transcript': recording.transcript_data, 'error': recording.transcript_error,
-            'checked_at': recording.transcript_checked_at, 'review': latest_review(recording),
+            'checked_at': recording.transcript_checked_at,
+            'review': latest_review(recording, any_call=is_director(request.user)),
         })
     except (OperationalError, ProgrammingError):
         return JsonResponse({'detail': 'Transcripts are temporarily unavailable.'}, status=503)

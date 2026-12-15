@@ -6,8 +6,9 @@ import CallOutcome from './CallOutcome';
 import CaseCard from './CaseCard';
 import CaseHistory from './CaseHistory';
 import RecallTries from './Recall';
+import { AskForFeedback } from './SatisfactionFeedback';
 import { STATUS_NAMES, caseWhen, dueText } from './caseWords';
-import { activeCase, contactKey, dueForCall, human, issueLabel, when } from './model';
+import { activeCase, contactKey, dueForCall, human, isSatisfaction, issueLabel, when } from './model';
 import { useCase } from './useCase';
 
 /** Full case: one person and everything about them, for Today, the lists and the director.
@@ -106,6 +107,9 @@ export default function LearnerWorkspace({ id, overview, session, onSaved, notif
           ) : <p>No case is due for a call now.</p>}
         </div>
       </header>
+      {callFrom && !callCases.length && due.some(c => isSatisfaction(c)) && (
+        <AskForFeedback name={person.learner_name} employer={due.every(c => c.source_type !== 'learner_satisfaction')} />
+      )}
 
       {callCases.length > 0 && (
         <section className="lf-record" aria-labelledby="lf-record-title">

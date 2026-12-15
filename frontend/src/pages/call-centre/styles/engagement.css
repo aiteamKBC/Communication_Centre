@@ -203,3 +203,20 @@
 #engagement-centre button.ed-recall{background:#268a8b;border-color:#268a8b;color:#fff}#engagement-centre button.ed-recall:hover:not(:disabled){background:#1f6f70;border-color:#1f6f70}#engagement-centre .ed-recall-tries{display:inline-flex;flex-direction:column;align-items:center;gap:.2rem;margin:0;font-size:.75rem;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}#engagement-centre .ed-recall-tries>span{display:flex;gap:.25rem;margin:0}#engagement-centre .ed-recall-tries i{width:.55rem;height:.55rem;border-radius:50%;border:1.5px solid #268a8b}#engagement-centre .ed-recall-tries i.used{background:#268a8b}#engagement-centre .lf-call .ed-recall-tries{color:#e7dcf5}#engagement-centre .lf-call .ed-recall-tries i{border-color:#8fd6d6}#engagement-centre .lf-call .ed-recall-tries i.used{background:#8fd6d6}
 .ec label.ec-button{display:inline-flex;align-items:center;border:1px solid var(--line);background:#fff;padding:.65rem 1rem;border-radius:8px;font-weight:600;cursor:pointer}.ec label.ec-button:hover{border-color:var(--purple)}.ec label.ec-button:focus-within{outline:3px solid #bda0e3;outline-offset:2px}
 .ec-form-link{margin:.4rem 0 .8rem}.ec-form-link small{color:var(--muted)}.ed-form-saved{display:flex;align-items:center;gap:.4rem;margin-top:.4rem;font-weight:600}
+/* A satisfaction review on the call: the reminder to ask, and its feedback filled in on the call form. */
+.ed-ask-feedback{border:1px solid #e3c98f;border-left:4px solid #c99b40;background:#fff8e9;border-radius:8px;padding:.7rem .9rem;margin:.6rem 0 .9rem;font-size:.9rem}
+.ed-ask-feedback strong{display:block;color:#6d4a14}
+.ed-ask-feedback ol{margin:.45rem 0 .3rem;padding-left:1.3rem}
+.ed-ask-feedback li{padding:.1rem 0}
+.ed-ask-feedback small{display:block;color:var(--muted)}
+.ed-call-feedback{margin-top:.6rem;padding:.7rem;background:#fffdf7;border:1px solid #efe2c4;border-radius:8px;gap:.6rem}
+.ed-call-feedback textarea{min-height:64px}
+.ed-ask-area{display:inline-block;min-width:7.5rem;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#80561e}
+.ed-call-questions{display:grid;gap:.6rem;margin-top:.75rem;padding:.75rem;border:1px solid #e3d2b4;border-radius:8px;background:#fffaf1}
+.ed-call-questions h3{margin:0;font-size:1rem}
+.ed-subject{display:grid;grid-template-columns:minmax(10rem,14rem) 1fr;gap:.5rem .75rem;margin:0;padding:.5rem .6rem;border:1px solid #eadfcd;border-radius:6px;background:#fff}
+.ed-subject legend{font-weight:700;padding:0 .25rem}
+.ed-subject legend small{font-weight:400;color:#6b6b6b}
+.ed-subject label{display:grid;gap:.25rem}
+.ed-subject .ed-subject-declined{grid-column:1/-1;display:block;font-size:.85rem}
+@media (max-width:640px){.ed-subject{grid-template-columns:1fr}}

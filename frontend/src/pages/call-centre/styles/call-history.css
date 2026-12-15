@@ -1,0 +1,66 @@
+/* Zoom call history (CallHistory.tsx) and the extra calls analysis (ExtraCallsAnalysis.tsx). The portal styles every
+   Engagement Centre button and field with `.kbc-portals .workspace-app .ec …`, so rules that change them use that chain. */
+
+.ch-filters { display: grid; gap: .9rem; }
+.ch-dates, .ch-selects { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; }
+.ch-dates label, .ch-selects label { min-width: 0; }
+.ch-dates input { width: 11rem; }
+.ch-selects label { flex: 1 1 12rem; max-width: 18rem; }
+.ch-selects label:last-of-type { max-width: 24rem; flex-basis: 16rem; }
+.ch-quick { gap: .4rem; }
+.kbc-portals .workspace-app .ec .ch-quick button, .kbc-portals .workspace-app .ec .ch-results button { padding: .4rem .75rem; min-height: 36px; font-size: .85rem; }
+.ch-results { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ch-results b { margin-left: .35rem; font-weight: 700; opacity: .8; }
+.kbc-portals .workspace-app .ec .ch-clear { align-self: flex-end; }
+.ch-sync { margin: .8rem 0 0; }
+.ch-voicemail { display: grid; gap: .6rem; }
+.ch-voicemail .cl-player { max-width: 30rem; }
+.ch-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .25rem .9rem; margin: .4rem 0; font-size: .9rem; }
+.ch-facts dt { color: var(--muted, #66677b); }
+.ch-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Extra calls: a learner's calls under their row, and the AI's form. */
+.xc-row-calls td { background: #fcfbfe; padding-top: 0; }
+.xc-calls { display: grid; gap: .6rem; padding: .4rem 0 .6rem; }
+.xc-call { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 320px); gap: .4rem 1rem; align-items: center;
+  border: 1px solid var(--line, #e4e3ec); border-radius: 10px; background: #fff; padding: .6rem .8rem; }
+.xc-call > div:first-child { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: center; font-size: .88rem; }
+.xc-call audio { width: 100%; height: 36px; }
+.xc-call .cl-transcript { grid-column: 1 / -1; }
+.xc-form { border: 1px solid #d9cdea; border-radius: 10px; background: #f8f4fd; padding: .8rem 1rem; }
+.xc-form h4 { margin: 0 0 .4rem; font-size: .95rem; }
+.xc-form ol { margin: .3rem 0; padding-left: 1.2rem; display: grid; gap: .35rem; }
+.xc-form li small, .xc-person small { display: block; color: var(--muted, #66677b); }
+.xc-quote { font-style: italic; color: #4a3f60; }
+.xc-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .6rem; margin: .5rem 0; }
+.xc-person { border: 1px solid var(--line, #e4e3ec); border-radius: 9px; background: #fff; padding: .6rem .75rem; font-size: .88rem; }
+.xc-person ul { margin: .25rem 0 0; padding-left: 1.1rem; }
+
+/* The list's AI analysis, like the Satisfaction dashboard. */
+.xa { display: grid; gap: 1rem; margin: 1rem 0; }
+.xa-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
+.xa-head h3 { margin: 0; }
+.xa-verdict { border-left: 4px solid var(--purple, #60359a); background: #f6f2fb; padding: .9rem 1.1rem; border-radius: 0 10px 10px 0; }
+.xa-verdict strong { display: block; font-size: 1.05rem; margin-bottom: .3rem; }
+.xa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
+.xa-grid > section { border: 1px solid var(--line, #e4e3ec); border-radius: 10px; padding: .9rem 1rem; background: #fff; min-width: 0; }
+.xa-grid h4 { margin: 0 0 .6rem; font-size: 1rem; }
+.xa-points { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.xa-points li { font-size: .9rem; }
+.xa-points li strong { display: block; }
+.xa-cites { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; }
+.kbc-portals .workspace-app .ec .xa-cites button { padding: .05rem .45rem; min-height: 0; font-size: .75rem; border-radius: 5px; }
+.xa-bar { display: grid; grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr) 2.5rem; gap: .5rem; align-items: center; font-size: .85rem; margin: .2rem 0; }
+.xa-bar > span:nth-child(2) { height: .6rem; border-radius: 4px; background: #eee8f6; overflow: hidden; }
+.xa-bar > span:nth-child(2) > i { display: block; height: 100%; background: var(--purple, #60359a); }
+.xa-bar > b { text-align: right; }
+.xa-person { border-top: 1px solid var(--line, #e4e3ec); padding: .7rem 0; }
+.xa-person:first-of-type { border-top: 0; padding-top: 0; }
+.xa-person header { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; align-items: baseline; }
+.xa-person p { margin: .3rem 0; font-size: .9rem; }
+.xa-person ul { margin: .2rem 0; padding-left: 1.1rem; font-size: .88rem; }
+
+@media (max-width: 700px) {
+  .ch-selects label, .ch-selects label:last-of-type { max-width: none; flex-basis: 100%; }
+  .xc-call { grid-template-columns: 1fr; }
+}

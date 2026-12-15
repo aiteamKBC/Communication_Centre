@@ -86,7 +86,9 @@ const OTHER_GROUP = 'other_group_session';
  * Outcome choices for one case. A reached learner is recorded with what they agreed to, as
  * `reached:<option>`; cases with nothing to agree keep a plain "Reached".
  */
-export function outcomeChoices(c: Pick<OverviewCase, 'promises'> & Partial<Pick<OverviewCase, 'alternative_session'>>): [string, string][] {
+export function outcomeChoices(c: Pick<OverviewCase, 'promises'> & Partial<Pick<OverviewCase, 'alternative_session' | 'source_type'>>): [string, string][] {
+  // A satisfaction review is reached only by completing its feedback (or closing it as declined): here, the other outcomes.
+  if (isSatisfaction(c)) return OUTCOMES.filter(([value]) => value === 'no_answer' || value === 'wrong_number' || value === 'callback');
   const promises = Object.entries(c.promises);
   const reached: [string, string][] = promises.length
     ? promises.map(([option, days]) => [`reached:${option}`, `Agreed: ${option === OTHER_GROUP && c.alternative_session
@@ -98,7 +100,7 @@ export function outcomeChoices(c: Pick<OverviewCase, 'promises'> & Partial<Pick<
 export function outcomeHelp(choice: string, c: Pick<OverviewCase, 'promises' | 'specialist_closes' | 'attempts'> & { source_type?: string }) {
   const { outcome, option } = splitOutcome(choice);
   if (isSatisfaction(c)) {
-    if (outcome === 'reached') return 'Save the call outcome, then use Complete feedback. Only a completed review starts the next three-month period.';
+    if (outcome === 'callback') return 'The review comes back at the time you choose, to ask for the feedback then.';
     if (outcome === 'no_answer') return 'The review stays open. Follow up on the chosen date, or the next working morning. If it cannot be done, close it without feedback.';
   }
   if (outcome === 'reached' && option) {

@@ -11,6 +11,7 @@ from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from .ai import process_ai
+from .call_history import analyse as analyse_history
 from .attendance_edits import verify_pending as verify_attendance_edits
 from .authorised_absence import apply as apply_authorised_absences
 from .reported_absence import apply as apply_reported_absences
@@ -261,6 +262,7 @@ def run_recording_sync():
         step(result, 'matched', match_calls)
         step(result, 'inbound', inbound_sync)
         step(result, 'analyses', process_ai)
+        step(result, 'history_analyses', analyse_history)
         step(result, 'attendance_checks', verify_attendance_edits)
         return result
 
@@ -329,6 +331,8 @@ def run_cycle(*, skip_zoom=False, skip_ai=False, skip_emails=False):
             step(result, 'presence', poll)
         if not skip_ai:
             step(result, 'analyses', process_ai)
+            # After the calls started here: every other answered call and voicemail (the Zoom call history).
+            step(result, 'history_analyses', analyse_history)
             step(result, 'attendance_checks', verify_attendance_edits)
         if not skip_emails and people is not None and people.sources_complete:
             step(result, 'emails_processed', process_emails)
@@ -338,5 +342,8 @@ def run_cycle(*, skip_zoom=False, skip_ai=False, skip_emails=False):
             # Last, so nothing else waits on it: reads new satisfaction reviews, and analyses them all at most hourly.
             from .satisfaction_insights import run as analyse_satisfaction
             step(result, 'satisfaction_analysis', analyse_satisfaction)
+            # Then each list of extra calls: the AI's form filled in from every answered call, and the list's analysis.
+            from .request_analysis import run as analyse_requests
+            step(result, 'request_analysis', analyse_requests)
         CycleState.objects.filter(name='cycle', token=token).update(last_success_at=timezone.now(), details=result)
         return result

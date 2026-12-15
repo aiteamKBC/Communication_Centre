@@ -812,6 +812,25 @@ class SatisfactionAI(Retained):
         managed = False
 
 
+class SatisfactionCallAI(Retained):
+    """The AI's reading of the call a learner satisfaction review was given on, next to the typed feedback
+    (satisfaction_calls.py): what the learner said that the form leaves out, per coach. See
+    docs/callcentre-port/satisfaction_call_ai.sql."""
+    event = models.OneToOneField(TicketEvent, on_delete=models.PROTECT, related_name='satisfaction_call_ai')
+    input_hash = models.CharField(max_length=64)
+    recording_ids = models.JSONField(default=list)
+    model = models.CharField(max_length=128)
+    state = models.CharField(max_length=12)
+    result = models.JSONField(default=dict)
+    error = models.CharField(max_length=200, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'callcenter_satisfaction_call_ai'
+        managed = False
+
+
 class SatisfactionInsight(Retained):
     """One AI analysis of all completed learner satisfaction reviews; every run is kept."""
     model = models.CharField(max_length=128)
@@ -826,4 +845,87 @@ class SatisfactionInsight(Retained):
 
     class Meta:
         db_table = 'callcenter_satisfaction_insight'
+        managed = False
+
+
+class ZoomCallEvent(models.Model):
+    """What Zoom's webhook said about one person a call rang (call_history.remember): rejected (declined) or missed.
+    Zoom's call history has no "rejected" of its own; this is how the history tells a declined call from a missed one.
+    See docs/callcentre-port/call_history.sql."""
+    source_account = models.CharField(max_length=16)
+    call_id = models.CharField(max_length=255)
+    event = models.CharField(max_length=40)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'callcenter_zoom_call_event'
+        managed = False
+        constraints = [models.UniqueConstraint(fields=['source_account', 'call_id', 'event'], name='cc_zoom_call_event_unique')]
+
+
+class VoicemailAI(Retained):
+    """The AI's reading of one voicemail's transcript (call_history.analyse_voicemails)."""
+    voicemail = models.ForeignKey(ZoomVoicemail, on_delete=models.PROTECT, related_name='analyses')
+    transcript_hash = models.CharField(max_length=64)
+    model = models.CharField(max_length=128)
+    state = models.CharField(max_length=12)
+    result = models.JSONField(default=dict)
+    error = models.CharField(max_length=200, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'callcenter_voicemail_ai'
+        managed = False
+        constraints = [models.UniqueConstraint(fields=['voicemail', 'transcript_hash'], name='cc_voicemail_ai_unique')]
+
+
+class RequestForm(models.Model):
+    """The questions the AI answers from each call of one list of extra calls, drawn from the list's purpose
+    (request_analysis.py). Made again when the purpose changes. See docs/callcentre-port/request_analysis.sql."""
+    request_key = models.CharField(max_length=36, primary_key=True)
+    purpose_hash = models.CharField(max_length=64)
+    model = models.CharField(max_length=128)
+    state = models.CharField(max_length=12)
+    questions = models.JSONField(default=list)
+    error = models.CharField(max_length=200, blank=True, default='')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'callcenter_request_form'
+        managed = False
+
+
+class RequestReading(models.Model):
+    """The AI's form, filled in from one learner's answered calls of a list of extra calls: one per case, read again
+    when a new transcript arrives or the questions change."""
+    ticket = models.OneToOneField(CaseTicket, on_delete=models.PROTECT, related_name='request_reading')
+    request_key = models.CharField(max_length=36, db_index=True)
+    input_hash = models.CharField(max_length=64)
+    recording_ids = models.JSONField(default=list)
+    model = models.CharField(max_length=128)
+    state = models.CharField(max_length=12)
+    result = models.JSONField(default=dict)
+    error = models.CharField(max_length=200, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'callcenter_request_reading'
+        managed = False
+
+
+class RequestInsight(Retained):
+    """One AI analysis of all the readings of a list of extra calls; every run is kept, the page shows the latest."""
+    request_key = models.CharField(max_length=36, db_index=True)
+    model = models.CharField(max_length=128)
+    state = models.CharField(max_length=12)
+    reading_count = models.IntegerField()
+    fingerprint = models.CharField(max_length=64)
+    result = models.JSONField(default=dict)
+    error = models.CharField(max_length=200, blank=True, default='')
+    requested_by = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'callcenter_request_insight'
         managed = False

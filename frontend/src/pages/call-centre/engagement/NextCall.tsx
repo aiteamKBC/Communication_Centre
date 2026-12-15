@@ -10,11 +10,12 @@ import Dialog from './Dialog';
 import EmployerCheck from './EmployerCheck';
 import MeetingTools from './MeetingTools';
 import SatisfactionEmail from './SatisfactionEmail';
+import { CallQuestions } from './SatisfactionFeedback';
 import TechIssue from './TechIssue';
 import CaseDates from './CaseDates';
 import CaseFilters, { EMPTY_CASE_FILTERS, matchesCaseFilters } from './CaseFilters';
 import { orderTickets, TICKET_ORDERS, type TicketOrder } from './ticketOrder';
-import { TASK, activeCase, appointmentTime, callable, callsOnDesk, casePurpose, categoryFor, contactKey, dueForCall, issueLabel, promiseLabel, shortDate, uniqueLearners, when } from './model';
+import { TASK, activeCase, appointmentTime, callable, callsOnDesk, casePurpose, categoryFor, contactKey, dueForCall, isSatisfaction, issueLabel, promiseLabel, shortDate, uniqueLearners, when } from './model';
 
 type Props = { overview: Overview; session: Session; onRefresh: () => void; notify: (message: string, error?: boolean) => void; onOpen: (id: number) => void;
   /** The desk's topics in calling order, when the director has given it tasks: learners are taken topic by topic. */
@@ -185,6 +186,10 @@ export default function NextCall({ overview, session, onRefresh, notify, onOpen,
               </li>
             ))}
           </ul>
+          {!calling && (
+            <CallQuestions name={current.learner_name} cases={issues.filter(c => !isSatisfaction(c))} coach={current.coach}
+              review={issues.some(c => c.source_type === 'learner_satisfaction') ? 'learner' : issues.some(isSatisfaction) ? 'employer' : null} />
+          )}
           {calling ? (
             <>
               <button type="button" className="primary ed-next-call ed-end-call" onClick={() => { requestCallSync(session); setCalling({ ...calling, ended: true }); }}>

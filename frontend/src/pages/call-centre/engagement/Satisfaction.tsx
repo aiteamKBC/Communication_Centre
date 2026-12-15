@@ -13,11 +13,25 @@ type TextField = 'feedback' | 'issue' | 'action';
 type Point = { theme: string; point: string; severity?: 'low' | 'medium' | 'high'; about?: About;
   at?: { field: TextField; start: number; end: number } | null };
 type Sentiment = 'positive' | 'mixed' | 'neutral' | 'negative';
+/** What the AI heard on the call the review was given on, next to the typed feedback: always shown as the AI's. */
+type CallPoint = { theme: string; point: string; about: About; person: string; quote: string; severity?: 'low' | 'medium' | 'high' };
+type AreaKey = 'tutor' | 'coach' | 'curriculum' | 'lms';
+type AreaState = Sentiment | 'not_discussed';
+type CallReading = {
+  areas: Record<AreaKey, { state: AreaState; point: string; quote: string }>;
+  asked: boolean; score_said: number | null; score_heard: number | null; sentiment: Sentiment; summary: string; confidence: number;
+  praise: CallPoint[]; concerns: CallPoint[]; missed: { point: string; quote: string }[];
+  people: { name: string; role: string; sentiment: Sentiment; praise: string[]; concerns: string[]; quote: string }[];
+  mismatches: { field: string; detail: string }[]; actions: string[]; follow_up: boolean; follow_up_reason: string;
+};
 type Review = {
   id: number; case_id: number; learner_name: string; learner_email: string; programme: string; coach: string; organisation: string;
   score: number; feedback: string; issue: string; action: string; completed_at: string;
+  /** The learner's form since it asks about each area: null for a review on the older form (issue, action). */
+  parts?: { note: string; tutor: string; coach: string; curriculum: string; tutor_rating: number | null; coach_rating: number | null } | null;
   issue_raised: boolean; action_agreed: boolean; without_call: boolean; call_flagged: boolean;
   ai: { sentiment: Sentiment; summary: string; follow_up: boolean; praise: Point[]; concerns: Point[] } | null;
+  call: CallReading | null;
 };
 type Figures = {
   reviews: number; learners: number; average: number | null; median: number | null; margin: number | null;
@@ -57,9 +71,11 @@ type Dashboard = {
     not_eligible: number; coverage_pct: number | null; closed_reasons: { reason: string; label: string; count: number }[];
   };
   sentiments: Record<Sentiment, number>; themes: Theme[]; concern_themes: Theme[];
-  quality: { without_call: number; call_flagged: number };
+  /** Per area asked about on the calls, from the AI's reading of them: how many learners spoke of it, and how. */
+  areas?: Record<AreaKey, Record<AreaState, number>>;
+  quality: { without_call: number; call_flagged: number; enriched?: number; not_asked?: number; mismatched?: number; call_follow_up?: number };
   themes_known: Record<string, string>;
-  ai: { enabled: boolean; set_up: boolean; read?: number; failed?: number; total?: number; running?: boolean; requested?: boolean;
+  ai: { enabled: boolean; set_up: boolean; read?: number; failed?: number; calls?: { set_up: boolean; read: number; failed: number }; total?: number; running?: boolean; requested?: boolean;
     insight?: Insight | null; failure?: Insight | null };
   reviews: Review[];
 };
@@ -78,7 +94,8 @@ const SENTIMENTS: [Sentiment, string, string][] = [['positive', 'Positive', '#1b
 const SENTIMENT_LABEL = Object.fromEntries(SENTIMENTS.map(([key, label]) => [key, label])) as Record<Sentiment, string>;
 const NO_FILTERS: Filters = { query: '', score: '', sentiment: '', theme: '', only: '' };
 const ONLY: [string, string][] = [['low', 'Scored 3 or lower'], ['issue', 'Issue raised'], ['action', 'Action agreed'],
-  ['follow', 'AI says follow up'], ['check', 'Call to check']];
+  ['follow', 'AI says follow up'], ['check', 'Call to check'], ['heard', 'AI added from the call'],
+  ['not_asked', 'Satisfaction not asked'], ['mismatch', 'Form disagrees with the call']];
 const INK = '#66677b';
 const GRID = '#ece9f2';
 const axis = { stroke: INK, fontSize: 12, tickLine: false, axisLine: { stroke: GRID } };
@@ -107,8 +124,10 @@ function matches(review: Review, filters: Filters) {
     && (!filters.sentiment || ai?.sentiment === filters.sentiment)
     && (!filters.theme || !!ai?.concerns.some(c => c.theme === filters.theme) || !!ai?.praise.some(p => p.theme === filters.theme))
     && (!filters.only || (filters.only === 'low' ? review.score <= 3 : filters.only === 'issue' ? review.issue_raised
-      : filters.only === 'action' ? review.action_agreed : filters.only === 'follow' ? !!ai?.follow_up
-        : review.without_call || review.call_flagged));
+      : filters.only === 'action' ? review.action_agreed : filters.only === 'follow' ? !!ai?.follow_up || !!review.call?.follow_up
+        : filters.only === 'heard' ? !!review.call : filters.only === 'not_asked' ? !!review.call && !review.call.asked
+          : filters.only === 'mismatch' ? !!review.call?.mismatches.length
+            : review.without_call || review.call_flagged));
 }
 
 function Score({ score }: { score: number }) {
@@ -299,6 +318,7 @@ function Overview({ data, period, onTab, onOpen, onFilter }: {
           </ul>
         )}
       </Panel>
+      {data.areas && <AreasHeard areas={data.areas} onFilter={onFilter} />}
     </div>
   );
 }
@@ -573,6 +593,8 @@ function Analysis({ data, reviews, csrf, onAsked, onOpen, onLens }: {
           <strong>{read} of {total}</strong>
           <span className="sat-progress" aria-hidden="true"><i style={{ width: `${total ? (read / total) * 100 : 0}%` }} /></span>
           {(ai.failed || 0) > 0 && <small className="bad">{ai.failed} could not be read. Analyse again to retry them.</small>}
+          {ai.calls?.set_up ? <small>{ai.calls.read} also read from their call{ai.calls.failed ? `, ${ai.calls.failed} could not be` : ''}</small>
+            : ai.calls && <small className="bad">Reading the calls is not set up: run docs/callcentre-port/satisfaction_call_ai.sql.</small>}
         </div>
         <div>
           <span>Last analysed</span>
@@ -754,7 +776,8 @@ function Reviews({ data, period, filters, onFilters, onOpen }: {
                 <td><span className="sat-clamp">{r.feedback}</span></td>
                 <td>{r.issue_raised ? <span className="sat-clamp bad">{r.issue}</span> : <span className="sat-muted">None</span>}</td>
                 <td className="nowrap">{r.ai ? <Sentiment value={r.ai.sentiment} /> : <span className="sat-muted">Not read</span>}
-                  {r.ai?.follow_up && <small className="bad">Follow up</small>}</td>
+                  {(r.ai?.follow_up || r.call?.follow_up) && <small className="bad">Follow up</small>}
+                  {r.call && <small className="sat-ai-added">{r.call.mismatches.length ? 'AI: form disagrees with call' : r.call.asked ? 'AI added from the call' : 'AI: not asked on the call'}</small>}</td>
               </tr>
             ))}
             {!shown.length && <tr><td colSpan={7} className="sat-empty">No reviews match. Clear a filter to see more.</td></tr>}
@@ -847,11 +870,92 @@ function Coverage({ data, onFilter }: { data: Dashboard; onFilter: (filters: Par
             <span>Feedback saved on a call that Zoom reports as not answered.</span>
             {q.call_flagged > 0 && <button type="button" onClick={() => onFilter({ only: 'check' })}>Show these reviews</button>}
           </li>
+          <li>
+            <strong className={q.not_asked ? 'bad' : undefined}>{q.not_asked || 0}</strong>
+            <span>The AI read the call and satisfaction was not asked on it ({q.enriched || 0} reviews read from their call).</span>
+            {(q.not_asked || 0) > 0 && <button type="button" onClick={() => onFilter({ only: 'not_asked' })}>Show these reviews</button>}
+          </li>
+          <li>
+            <strong className={q.mismatched ? 'bad' : undefined}>{q.mismatched || 0}</strong>
+            <span>The typed feedback disagrees with what the learner said on the call (score, issue or action).</span>
+            {(q.mismatched || 0) > 0 && <button type="button" onClick={() => onFilter({ only: 'mismatch' })}>Show these reviews</button>}
+          </li>
         </ul>
       </Panel>
     </div>
   );
 }
+
+const AREA_NAMES: Record<AreaKey, string> = { tutor: 'Tutor and sessions', coach: 'Coach', curriculum: 'Curriculum', lms: 'LMS' };
+
+/** The tutor, the coach, the curriculum and the LMS as learners spoke of them on their calls (the AI's reading). */
+function AreasHeard({ areas, onFilter }: { areas: Record<AreaKey, Record<AreaState, number>>; onFilter: (filters: Partial<Filters>) => void }) {
+  const heard = (Object.keys(AREA_NAMES) as AreaKey[]).filter(area => SENTIMENTS.some(([key]) => areas[area][key]));
+  return (
+    <Panel title="Tutor, coach, curriculum and LMS, as heard on the calls" className="sat-span-3"
+      note="From the AI’s reading of each review’s call: what learners said about each area, when they spoke of it. Reviews before this started are not read."
+      action={heard.length ? <button type="button" onClick={() => onFilter({ only: 'heard' })}>Show these reviews</button> : undefined}>
+      {!heard.length ? <p className="sat-empty">No call read yet: new feedback is read from its call within a few minutes of the transcript.</p> : (
+        <div className="sat-areas">{heard.map(area => (
+          <div key={area}>
+            <strong>{AREA_NAMES[area]}</strong>
+            <Segmented label={AREA_NAMES[area]} parts={SENTIMENTS.map(([key, label, colour]) => ({ key, label, value: areas[area][key], colour }))} />
+          </div>
+        ))}</div>
+      )}
+    </Panel>
+  );
+}
+
+/** What the AI heard on the review's call that the typed feedback may leave out: marked as added by the AI, with the
+ * learner's own words where they were said word for word. */
+function HeardOnCall({ call, typed }: { call: CallReading; typed: number }) {
+  const said = call.score_said ?? call.score_heard;
+  return (
+    <section className="sat-heard" aria-label="Added by AI from the call">
+      <header>
+        <strong>✦ Added by AI from the call</strong>
+        <Sentiment value={call.sentiment} />
+        {said !== null && said !== typed && <span className="ec-tag amber">{call.score_said !== null ? 'Said' : 'Sounded'} {said}/5, typed {typed}/5</span>}
+        {!call.asked && <span className="ec-tag red">Satisfaction not asked on the call</span>}
+        <small>Confidence {Math.round(call.confidence * 100)}%</small>
+      </header>
+      <p>{call.summary}</p>
+      {call.areas && (
+        <dl className="sat-heard-areas">{(Object.keys(AREA_NAMES) as AreaKey[]).filter(area => call.areas[area].state !== 'not_discussed').map(area => (
+          <div key={area}><dt>{AREA_NAMES[area]}</dt>
+            <dd><Sentiment value={call.areas[area].state as Sentiment} /> {call.areas[area].point}{call.areas[area].quote && <q>{call.areas[area].quote}</q>}</dd></div>
+        ))}</dl>
+      )}
+      {call.mismatches.length > 0 && (
+        <div className="sat-heard-check"><strong>The typed form disagrees with the call</strong>
+          <ul>{call.mismatches.map((m, i) => <li key={i}><b>{FIELD_NAMES[m.field] || m.field}:</b> {m.detail}</li>)}</ul></div>
+      )}
+      {call.missed.length > 0 && (
+        <><h4>Said on the call, not in the typed feedback</h4>
+          <ul className="sat-points">{call.missed.map((m, i) => <li key={i}>{m.point}{m.quote && <q>{m.quote}</q>}</li>)}</ul></>
+      )}
+      {call.people.length > 0 && (
+        <><h4>About each person</h4>
+          <ul className="sat-heard-people">{call.people.map(person => (
+            <li key={person.name}><strong>{person.name}</strong> <small>{person.role}</small> <Sentiment value={person.sentiment} />
+              {person.praise.length > 0 && <ul className="sat-points pro">{person.praise.map((p, i) => <li key={i}>{p}</li>)}</ul>}
+              {person.concerns.length > 0 && <ul className="sat-points con">{person.concerns.map((c, i) => <li key={i}>{c}</li>)}</ul>}
+              {person.quote && <q>{person.quote}</q>}
+            </li>
+          ))}</ul></>
+      )}
+      {(call.praise.length > 0 || call.concerns.length > 0) && (
+        <><h4>What they said</h4>
+          {call.praise.length > 0 && <ul className="sat-points pro">{call.praise.map((p, i) => <li key={i}>{p.point}{p.person && ` (${p.person})`}{p.quote && <q>{p.quote}</q>}</li>)}</ul>}
+          {call.concerns.length > 0 && <ul className="sat-points con">{call.concerns.map((c, i) => <li key={i}>{c.point}{c.person && ` (${c.person})`} ({c.severity}){c.quote && <q>{c.quote}</q>}</li>)}</ul>}</>
+      )}
+      {call.actions.length > 0 && <><h4>Agreed on the call</h4><ul>{call.actions.map((a, i) => <li key={i}>{a}</li>)}</ul></>}
+      {call.follow_up && <p className="bad"><b>Follow up:</b> {call.follow_up_reason}</p>}
+    </section>
+  );
+}
+const FIELD_NAMES: Record<string, string> = { score: 'Score', tutor: 'Tutor', coach: 'Coach', curriculum: 'Curriculum', overall: 'Overall' };
 
 /** Every review of one learner, across the quarters. */
 function LearnerReviews({ review, all, onOpenCase }: { review: Review; all: Review[]; onOpenCase: (id: number) => void }) {
@@ -866,15 +970,22 @@ function LearnerReviews({ review, all, onOpenCase }: { review: Review; all: Revi
               <Score score={item.score} />
               <strong>{day(item.completed_at)}</strong>
               {item.ai && <Sentiment value={item.ai.sentiment} />}
-              {item.ai?.follow_up && <span className="ec-tag red">Follow up</span>}
+              {(item.ai?.follow_up || item.call?.follow_up) && <span className="ec-tag red">Follow up</span>}
               {item.without_call && <span className="ec-tag amber">No call attached</span>}
               {item.call_flagged && <span className="ec-tag red">Call not answered in Zoom</span>}
               <button type="button" onClick={() => onOpenCase(item.case_id)}>Open case</button>
             </header>
             <dl>
-              <dt>Feedback</dt><dd>{item.feedback || '—'}</dd>
-              <dt>Issue raised</dt><dd>{item.issue || '—'}</dd>
-              <dt>Agreed action</dt><dd>{item.action || '—'}</dd>
+              {item.parts ? <>
+                <dt>Tutor{item.parts.tutor_rating ? ` (${item.parts.tutor_rating}/5)` : ''}</dt><dd>{item.parts.tutor || '—'}</dd>
+                <dt>Coach{item.parts.coach_rating ? ` (${item.parts.coach_rating}/5)` : ''}</dt><dd>{item.parts.coach || '—'}</dd>
+                <dt>Curriculum</dt><dd>{item.parts.curriculum || '—'}</dd>
+                <dt>Overall</dt><dd>{item.parts.note || '—'}</dd>
+              </> : <>
+                <dt>Feedback</dt><dd>{item.feedback || '—'}</dd>
+                <dt>Issue raised</dt><dd>{item.issue || '—'}</dd>
+                <dt>Agreed action</dt><dd>{item.action || '—'}</dd>
+              </>}
               {item.ai && (
                 <>
                   <dt>AI reading</dt>
@@ -886,6 +997,7 @@ function LearnerReviews({ review, all, onOpenCase }: { review: Review; all: Revi
                 </>
               )}
             </dl>
+            {item.call && <HeardOnCall call={item.call} typed={item.score} />}
           </li>
         ))}
       </ol>

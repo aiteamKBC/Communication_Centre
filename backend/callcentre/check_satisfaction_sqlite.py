@@ -68,7 +68,7 @@ def main():
         assert ticket.source_data['eligible']
         checked += 1
 
-        feedback = dict(score=4, problem='None', action='No action needed', note='Learner is happy with their coaching.')
+        feedback = dict(score=4, tutor='Clear sessions.', coach='Supportive.', curriculum='Relevant.', note='Learner is happy with their coaching.')
         # A review closes only with its feedback form (or Close without feedback), never with the generic close.
         raises(ValueError, lambda: resolve(ticket.pk, user, note='Try generic close'))
         checked += 1
@@ -96,15 +96,15 @@ def main():
         assert ticket.status != 'resolved' and 'last_completed_at' not in ticket.source_data
         checked += 1
 
-        raises(ValueError, lambda: complete(ticket.pk, user, **{**feedback, 'score': True}))
+        raises(ValueError, lambda: complete(ticket.pk, user, {**feedback, 'score': True}))
         viewer = get_user_model().objects.using('login_db').create(username='viewer', is_active=True)
-        raises(PermissionDenied, lambda: complete(ticket.pk, viewer, **feedback))
+        raises(PermissionDenied, lambda: complete(ticket.pk, viewer, feedback))
         checked += 1
 
         completed_at = now + timedelta(minutes=10)
         with patch('django.utils.timezone.now', return_value=completed_at):
-            assert complete(ticket.pk, user, **feedback)   # the answered call Zoom reported is attached now
-            raises(Conflict, lambda: complete(ticket.pk, user, **feedback))
+            assert complete(ticket.pk, user, feedback)   # the answered call Zoom reported is attached now
+            raises(Conflict, lambda: complete(ticket.pk, user, feedback))
         ticket.refresh_from_db()
         assert ticket.status == 'resolved' and ticket.source_data['feedback']['call_id'] == call.pk
         assert not TicketEvent.objects.filter(kind='feedback_call_mismatch').exists()
@@ -185,7 +185,7 @@ def check_employers(user, agent, raises):
         assert ticket.due_at == due_at(EMPLOYER, now) > now and session_types(ticket) == []   # not born past SLA; no booking
         checked += 1
 
-        feedback = dict(score=5, problem='None', action='No action needed', note='Employer is happy with both learners.')
+        feedback = dict(score=5, problem='None', agreed_action='No action needed', note='Employer is happy with both learners.')
         raises(ValueError, lambda: resolve(ticket.pk, user, note='Try generic close'))
         # Zoom reports the call answered for under 10 seconds (cut off): the feedback still completes the review, flagged.
         call = ZoomPhoneCall.objects.create(
@@ -199,7 +199,7 @@ def check_employers(user, agent, raises):
         apply_call_result(match)
         completed_at = now + timedelta(minutes=10)
         with patch('django.utils.timezone.now', return_value=completed_at):
-            complete(ticket.pk, user, **feedback)
+            complete(ticket.pk, user, feedback)
         ticket.refresh_from_db()
         assert ticket.status == 'resolved' and not employers.filter(pk=ticket.pk).open().exists()
         assert TicketEvent.objects.filter(kind='employer_feedback_completed').count() == 1

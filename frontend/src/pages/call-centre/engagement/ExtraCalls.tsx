@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { api, post } from '../api';
 import Dialog from './Dialog';
+import ExtraCallsAnalysis, { LearnerCalls, LearnerReading } from './ExtraCallsAnalysis';
+import type { Analysis, ListCall, Question } from './ExtraCallsAnalysis';
 import { human, longDate, when } from './model';
 
 type List = {
@@ -13,6 +15,8 @@ type Row = {
   given_to: string; assigned: boolean; state: 'open' | 'done' | 'ended'; status: string; next_followup_at: string | null;
   claimed_by: string; calls: number; last: Result | null; form_saved: boolean; resolved_at: string | null; resolved_by: string;
   ended: { by: string; at: string; note: string } | null;
+  /** Every call made for this learner on the list, with its recordings. */
+  call_list: ListCall[];
 };
 type Props = { csrf: string; onOpenCase: (id: number) => void; onChanged: () => void; notify: (message: string, error?: boolean) => void };
 
@@ -30,6 +34,9 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify }: Prop
   const [error, setError] = useState('');
   const [key, setKey] = useState('');
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [opened, setOpened] = useState<Set<number>>(new Set());
+  const [asking, setAsking] = useState(false);
   const [filter, setFilter] = useState('');
   const [ending, setEnding] = useState<List | null>(null);
   const [note, setNote] = useState('');
@@ -44,8 +51,9 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify }: Prop
 
   const loadRows = useCallback((which: string) => {
     setRows(null);
-    api<{ cases: Row[] }>(`requests/lists/?key=${encodeURIComponent(which)}`)
-      .then(result => { setRows(result.cases); setError(''); })
+    setAnalysis(null);
+    api<{ cases: Row[]; analysis: Analysis }>(`requests/lists/?key=${encodeURIComponent(which)}`)
+      .then(result => { setRows(result.cases); setAnalysis(result.analysis); setError(''); })
       .catch(failure => setError(failure instanceof Error ? failure.message : 'The list could not load.'));
   }, []);
   useEffect(() => { if (key) loadRows(key); }, [key, loadRows]);
@@ -76,6 +84,33 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify }: Prop
 
   const refresh = () => { load(); if (key) loadRows(key); };
 
+  async function analyse() {
+    if (!key) return;
+    setAsking(true);
+    try {
+      await post('requests/lists/', csrf, { action: 'analyse', key });
+      notify('The AI analysis of this list starts within a minute. Refresh in a few minutes to see it.');
+      loadRows(key);
+    } catch (failure) {
+      notify(failure instanceof Error ? failure.message : 'The analysis could not be asked for.', true);
+    } finally {
+      setAsking(false);
+    }
+  }
+
+  const toggle = (id: number) => setOpened(current => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const names = useMemo(() => Object.fromEntries((rows || []).map(row => [row.id, row.learner_name || row.learner_email])), [rows]);
+  const show = (id: number) => {
+    setFilter('');
+    setOpened(current => new Set(current).add(id));
+    window.setTimeout(() => document.getElementById(`xc-row-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+  };
+  const questions: Question[] = analysis?.form && 'questions' in analysis.form ? analysis.form.questions : [];
+
   return (
     <section className="ec-card" aria-label="Extra calls">
       <div className="ec-head">
@@ -88,7 +123,7 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify }: Prop
           {chosen?.form_url && <p className="ec-muted">Form: <a href={chosen.form_url} target="_blank" rel="noreferrer">{chosen.form_url}</a></p>}
         </div>
         <div className="ec-buttons">
-          {chosen && <button type="button" onClick={() => { setKey(''); setRows(null); setFilter(''); }}>← All lists</button>}
+          {chosen && <button type="button" onClick={() => { setKey(''); setRows(null); setAnalysis(null); setOpened(new Set()); setFilter(''); }}>← All lists</button>}
           {chosen && chosen.open > 0 && <button type="button" className="danger" onClick={() => setEnding(chosen)}>End this list</button>}
           <button type="button" onClick={refresh}>Refresh</button>
         </div>
@@ -134,6 +169,9 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify }: Prop
             <article><span>Open</span><strong>{chosen.open}</strong><small>Still on a desk</small></article>
             {chosen.ended > 0 && <article><span>Ended</span><strong>{chosen.ended}</strong><small>Taken off by ending the list</small></article>}
           </div>
+          {analysis && (
+            <ExtraCallsAnalysis analysis={analysis} busy={asking} onAnalyse={analyse} nameOf={id => names[id] || `Case ${id}`} onShow={show} />
+          )}
           <div className="ec-tools">
             <label>Show
               <select value={filter} onChange={event => setFilter(event.target.value)}>
@@ -146,10 +184,14 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify }: Prop
           {rows && (
             <div className="ec-table-wrap">
               <table>
-                <thead><tr><th>Learner</th><th>Given to</th><th>Where it stands</th><th>Calls</th><th>Last result</th><th /></tr></thead>
+                <thead><tr><th>Learner</th><th>Given to</th><th>Where it stands</th><th>Calls</th><th>Last result</th><th>AI form</th><th /></tr></thead>
                 <tbody>
-                  {shown.map(row => (
-                    <tr key={row.id}>
+                  {shown.map(row => {
+                    const reading = analysis?.readings[String(row.id)];
+                    const open = opened.has(row.id);
+                    return (
+                    <Fragment key={row.id}>
+                    <tr id={`xc-row-${row.id}`}>
                       <td>{row.learner_name || row.learner_email}<small>{row.learner_email}{row.learner_phone ? ` · ${row.learner_phone}` : ''}</small></td>
                       <td>{row.given_to}{row.claimed_by && <small>On a call with {row.claimed_by}</small>}</td>
                       <td>
@@ -164,10 +206,31 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify }: Prop
                         ? <><strong>{outcomeLabel(row.last)}</strong>{row.last.option && row.last.option !== 'other' ? ` · ${human(row.last.option)}` : ''}
                           <small>{row.last.by}, {when(row.last.at)}</small>{row.last.note && <small>{row.last.note}</small>}</>
                         : <span className="ec-muted">Not called yet</span>}</td>
-                      <td><button type="button" onClick={() => onOpenCase(row.id)}>Open case</button></td>
+                      <td>{reading?.state === 'ready'
+                        ? <><span className={`ec-tag ${reading.result.sentiment === 'positive' ? 'green' : reading.result.sentiment === 'negative' ? 'red' : 'amber'}`}>
+                          {human(reading.result.sentiment)}{reading.result.satisfaction != null ? ` · ${reading.result.satisfaction}/5` : ''}</span>
+                          {reading.result.follow_up && <small className="danger">Follow up</small>}<small>{reading.result.summary.slice(0, 110)}{reading.result.summary.length > 110 ? '…' : ''}</small></>
+                        : reading?.state === 'error' ? <small className="danger">{reading.error}</small>
+                          : <small className="ec-muted">{row.call_list.some(call => call.result === 'answered') ? 'Waiting for the transcript or the AI' : '—'}</small>}</td>
+                      <td>
+                        <div className="ec-buttons">
+                          <button type="button" aria-expanded={open} onClick={() => toggle(row.id)}>{open ? 'Hide calls' : `Calls (${row.call_list.length})`}</button>
+                          <button type="button" onClick={() => onOpenCase(row.id)}>Open case</button>
+                        </div>
+                      </td>
                     </tr>
-                  ))}
-                  {!shown.length && <tr><td colSpan={6}>No learner here.</td></tr>}
+                    {open && (
+                      <tr className="xc-row-calls">
+                        <td colSpan={7}>
+                          {reading?.state === 'ready' && <LearnerReading reading={reading.result} questions={questions} stale={!reading.current} />}
+                          <LearnerCalls calls={row.call_list} />
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
+                    );
+                  })}
+                  {!shown.length && <tr><td colSpan={7}>No learner here.</td></tr>}
                 </tbody>
               </table>
             </div>

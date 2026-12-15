@@ -313,3 +313,19 @@
   .kbc-portals .sat-checks li { grid-template-columns: 2.5rem 1fr; }
   .kbc-portals .sat-checks li button { grid-column: 2; justify-self: start; }
 }
+/* What the AI heard on the review's call: always marked as added by the AI, apart from the typed feedback. */
+.kbc-portals .sat-heard { margin-top: .8rem; border: 1px dashed #b49ad6; border-left: 4px solid #7a4fb4; background: #faf6ff; border-radius: 8px; padding: .7rem .9rem; font-size: .9rem; }
+.kbc-portals .sat-heard header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .3rem; }
+.kbc-portals .sat-heard header strong { color: #563189; }
+.kbc-portals .sat-heard h4 { font-size: .85rem; margin: .7rem 0 .25rem; color: #563189; }
+.kbc-portals .sat-heard q { display: block; color: #66677b; font-style: italic; margin-top: .1rem; }
+.kbc-portals .sat-heard-check { border-left: 3px solid #c99b40; background: #fff8e9; padding: .4rem .7rem; margin: .5rem 0; }
+.kbc-portals .sat-heard-check ul { margin: .2rem 0 0; padding-left: 1.1rem; }
+.kbc-portals .sat-heard-people { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.kbc-portals .sat-heard-people > li { border-top: 1px solid #e8e0f3; padding-top: .4rem; }
+.kbc-portals .sat-ai-added { display: block; color: #563189; font-size: .8rem; }
+.kbc-portals .sat-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+.kbc-portals .sat-heard-areas { margin: .5rem 0; display: grid; gap: .35rem; }
+.kbc-portals .sat-heard-areas > div { display: grid; grid-template-columns: 9rem 1fr; gap: .5rem; }
+.kbc-portals .sat-heard-areas dt { font-weight: 600; color: #563189; }
+.kbc-portals .sat-heard-areas dd { margin: 0; }

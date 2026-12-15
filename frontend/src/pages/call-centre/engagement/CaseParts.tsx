@@ -133,7 +133,9 @@ export function CallEvidence({ detail, onRecording }: { detail: CaseDetail; onRe
 }
 
 const eventText = (data: Record<string, unknown>) => {
-  const parts = ['note', 'outcome', 'option', 'reason', 'error', 'problem', 'agreed_action', 'next_due_at'].map(key => data[key]).filter(Boolean).map(value => human(String(value)));
+  // A question asked on the call (case_feedback), or the learner review's tutor, coach and curriculum feedback.
+  if (data.subject && data.text) return `${human(String(data.subject))}: ${data.rating ? `${data.rating}/5 · ` : ''}${data.text}`;
+  const parts = ['tutor', 'coach', 'curriculum'].filter(key => data[key]).map(key => `${human(key)}: ${data[key]}`).concat(['note', 'outcome', 'option', 'reason', 'error', 'problem', 'agreed_action', 'next_due_at'].map(key => data[key]).filter(Boolean).map(value => human(String(value))));
   if (data.score) parts.unshift(`Satisfaction: ${data.score}/5`);
   return parts.join(' · ');
 };

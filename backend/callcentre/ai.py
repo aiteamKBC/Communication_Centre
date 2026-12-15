@@ -79,8 +79,11 @@ def ai_enabled():
     return bool(settings.CALLCENTRE_AI_ENABLED and settings.OPENAI_API_KEY and settings.OPENAI_MODEL)
 
 
-def analyze_recording(recording):
-    if not ai_enabled() or not recording.transcript_text or not recording_match(recording):
+def analyze_recording(recording, any_call=False):
+    """The AI's review of one recording's transcript. Only calls started here (and verified against Zoom), unless
+    ``any_call``: the director's Zoom call history reviews every answered call (call_history.analyse); such a review
+    is shown there only and never acts on a case (apply_analysis needs a verified match)."""
+    if not ai_enabled() or not recording.transcript_text or not (any_call or recording_match(recording)):
         return None
     digest = hashlib.sha256(recording.transcript_text.encode()).hexdigest()
     analysis, _ = AIAnalysis.objects.get_or_create(recording=recording, transcript_hash=digest,
@@ -220,8 +223,9 @@ def review_json(analysis):
             'analysed_at': analysis.created_at}
 
 
-def latest_review(recording):
-    if not recording_match(recording):
+def latest_review(recording, any_call=False):
+    """The latest AI review of a recording: of a call started here, or of any call for a director (``any_call``)."""
+    if not any_call and not recording_match(recording):
         return None
     return review_json(AIAnalysis.objects.filter(recording=recording, state='ready').order_by('-created_at', '-pk').first())
 

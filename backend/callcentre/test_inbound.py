@@ -160,7 +160,9 @@ class InboundTests(InboundBase):
         self.assertEqual((intent.agent_id, list(intent.tickets.values_list('pk', flat=True))), (self.alice.pk, [self.ann.pk]))
         self.assertTrue(TicketEvent.objects.filter(ticket=self.ann, kind='inbound_call').exists())
         self.assertEqual(open_call(self.ann, self.alice), {'ticket_ids': [self.ann.pk]})   # the after-call form
-        self.assertTrue(save_call(self.ann.pk, self.alice.user, [{'id': self.ann.pk, 'outcome': 'reached', 'option': 'epa_step'}]))
+        from .test_call_flow import ANSWERS
+        self.assertTrue(save_call(self.ann.pk, self.alice.user, [{'id': self.ann.pk, 'outcome': 'reached', 'option': 'epa_step'}],
+                                  answers=ANSWERS))
         self.assertEqual(CaseTicket.objects.get(pk=self.ann.pk).status, 'pending_verification')
 
     def test_an_answered_call_is_not_counted_as_a_call_made(self):
