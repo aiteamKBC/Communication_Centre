@@ -4,7 +4,7 @@ import type { OverviewCase } from '../api';
 import { caseAction } from './actions';
 import type { Session } from './actions';
 import { CallQuestions, FeedbackFields, SubjectFields } from './SatisfactionFeedback';
-import { EMPTY_ANSWER, EMPTY_FEEDBACK, SUBJECTS, SUBJECT_LABELS, callSubjects, feedbackPayload, feedbackProblem } from './feedbackForm';
+import { EMPTY_ANSWER, EMPTY_FEEDBACK, SUBJECTS, SUBJECT_LABELS, answerPayload, answerProblem, callSubjects, feedbackPayload, feedbackProblem } from './feedbackForm';
 import type { FeedbackForm, Subject, SubjectAnswer } from './feedbackForm';
 import {
   QUICK_FOLLOW_UPS, closesCase, isSatisfaction, issueLabel, londonInput, longDate, outcomeChoices, outcomeHelp, shortDate, splitOutcome, workdayInput,
@@ -111,7 +111,8 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
   const subjects = SUBJECTS.flatMap(subject => {
     const cases = caseSubjects.find(item => item.subject === subject)?.cases || [];
     const review = (subject === 'tutor' || subject === 'coach') && learnerReview.length > 0;
-    return cases.length || review ? [{ subject, cases, rated: cases.length > 0, review }] : [];
+    // Each is rated: a case's question, and the review's tutor and coach alike (unless they would not give feedback now).
+    return cases.length || review ? [{ subject, cases, rated: true, review }] : [];
   });
   const answerOf = (subject: Subject) => answers.get(subject) || EMPTY_ANSWER;
   const closing = open.length > 0 && answered && open.every(c => picked.get(c.id) === RESOLVE || closesCase(picked.get(c.id) || '', c));
@@ -146,10 +147,8 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
       if (missingFeedback) return `${issueLabel(c)}: ${missingFeedback}`;
     }
     for (const { subject, rated } of subjects.filter(item => !saved[item.subject])) {
-      const given = answerOf(subject);
-      const label = SUBJECT_LABELS[subject];
-      if (rated && !given.declined && !given.rating) return `${label}: choose the rating they gave, or tick that they would not give one.`;
-      if (given.text.trim().length < (given.declined ? 10 : 2)) return `${label}: write what they said${given.declined ? ' (at least 10 characters)' : ''}.`;
+      const missingAnswer = answerProblem(subject, answerOf(subject), rated);
+      if (missingAnswer) return missingAnswer;
     }
     if (answered && open.some(c => c.form_url && picked.get(c.id) === RESOLVE && !formsSaved.has(c.id))) return 'Tick that you saved the form, or choose another outcome.';
     if (answer !== 'no_answer' && note.trim().length < 10) return 'Add a short note: what was agreed and the next action (at least 10 characters).';
@@ -178,8 +177,7 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
           ...(answered && outcome === FEEDBACK ? { feedback: feedbackPayload(form, c.source_type === 'employer_feedback') } : {}) };
       });
       const given = Object.fromEntries(subjects.filter(item => !saved[item.subject]).map(({ subject }) => {
-        const answer = answerOf(subject);
-        return [subject, { rating: answer.rating ? Number(answer.rating) : null, text: answer.text.trim(), declined: answer.declined }];
+        return [subject, answerPayload(answerOf(subject))];
       }));
       await caseAction(session, callFrom, 'save_call', {
         items, note: note.trim(), callback_at: followUp ? londonInput(followUp).toISOString() : null, answers: given,

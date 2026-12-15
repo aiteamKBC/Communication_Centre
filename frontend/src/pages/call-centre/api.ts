@@ -168,11 +168,13 @@ export type CaseDetail = {
   emails: { id: number; kind: string; status: string; mode: string; subject: string; text: string; error: string; created_at: string }[];
   /** The signed-in specialist's call to this learner (last two hours) whose outcome is not saved yet: the cases it covers. */
   /** The call made and not saved yet: its cases, and the answers to its questions already saved in them. */
-  open_call?: { ticket_ids: number[]; answers?: Partial<Record<'tutor' | 'coach' | 'lms', { rating: number | null; text: string; declined: boolean }>> } | null;
+  open_call?: { ticket_ids: number[]; answers?: Partial<Record<'tutor' | 'coach' | 'lms', { rating: number | null; text: string; declined: boolean; reason?: string }>> } | null;
   /** Tutor, coach or LMS feedback typed in the case with no call in progress. */
-  answers?: Partial<Record<'tutor' | 'coach' | 'lms', { rating: number | null; text: string; declined: boolean }>>;
+  answers?: Partial<Record<'tutor' | 'coach' | 'lms', { rating: number | null; text: string; declined: boolean; reason?: string }>>;
   /** Satisfaction feedback saved before Zoom reported its call: waiting (`held`), or `dropped` (call not answered). */
   held_feedback?: HeldFeedback | null;
+  /** Questions the learner said they would call back to answer: shown until answered, whatever became of the case. */
+  owed?: { subject: 'tutor' | 'coach' | 'lms'; event_id: number; case_ids: number[]; at: string; by: string }[];
 };
 
 export type Config = {

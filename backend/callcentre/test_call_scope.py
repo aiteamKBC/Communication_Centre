@@ -257,7 +257,8 @@ class SystemCallScopeTests(TestCase):
             close_without_feedback(self.ticket.pk, self.user, 'unreachable', 'Unable to reach learner.')
         # Feedback is never refused for want of a call, but a call made outside the system is not taken as its call.
         complete(self.ticket.pk, self.user, {'score': 4, 'tutor': 'Good.', 'coach': 'Helpful.', 'curriculum': 'Relevant.',
-                                             'note': 'Learner is happy with the programme.'})
+                                             'note': 'Learner is happy with the programme.', 'tutor_rating': 4, 'coach_rating': 4,
+                                             'curriculum_rating': 4})
         self.ticket.refresh_from_db()
         self.assertEqual((self.ticket.source_data['feedback']['call_id'], self.ticket.source_data['feedback']['without_call']), (None, True))
 

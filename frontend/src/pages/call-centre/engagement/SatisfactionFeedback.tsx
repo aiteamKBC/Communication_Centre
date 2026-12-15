@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import type { HeldFeedback } from '../api';
 import { caseAction } from './actions';
 import type { Session } from './actions';
 import { when } from './model';
-import { EMPTY_FEEDBACK, RATINGS, SCORES, SUBJECT_LABELS, callSubjects, feedbackPayload, feedbackProblem, names, reviewQuestions, subjectQuestion } from './feedbackForm';
+import { DECLINE_REASONS, EMPTY_FEEDBACK, RATINGS, SCORES, SUBJECT_LABELS, callSubjects, feedbackPayload, feedbackProblem, names, reviewQuestions, subjectQuestion } from './feedbackForm';
 import type { FeedbackForm, Subject, SubjectAnswer } from './feedbackForm';
 
 /** The reminder that the learner's satisfaction review (or the employer's feedback) is due: ask for it on this call. */
@@ -48,28 +48,40 @@ export function CallQuestions({ name, cases, coach = '', review = null, tutors =
   );
 }
 
-/** One subject's question on the call form: a rating out of 5 (required when a case asks it, unless they would not
- * say) and what they said. */
-export function SubjectFields({ subject, answer, onChange, rated, why, idPrefix }: {
+/** One subject's question: a rating out of 5 and what they said; or, ticked, that they would not give feedback now and
+ * why ("will call us back" keeps it owed: it is asked again when they ring). */
+export function SubjectFields({ subject, answer, onChange, rated, why, idPrefix, decline = true }: {
   subject: Subject; answer: SubjectAnswer; onChange: (answer: SubjectAnswer) => void; rated: boolean; why: string; idPrefix: string;
+  /** Offers "they would not give feedback now" (with why). */
+  decline?: boolean;
 }) {
   return (
     <fieldset className="ed-subject">
       <legend>{SUBJECT_LABELS[subject]}{why && <small> · {why}</small>}</legend>
-      <label htmlFor={`${idPrefix}-rating`}>Rating{rated && !answer.declined ? '' : ' (optional)'}
-        <select id={`${idPrefix}-rating`} value={answer.rating} onChange={event => onChange({ ...answer, rating: event.target.value })}>
-          <option value="">Choose a rating</option>
-          {RATINGS.map(([value, label]) => <option key={value} value={value}>{value} — {label}</option>)}
-        </select>
-      </label>
-      <label className="wide">{answer.declined ? 'What they said when they would not say' : 'What they said'}
-        <textarea rows={2} maxLength={3500} value={answer.text} onChange={event => onChange({ ...answer, text: event.target.value })}
-          placeholder={subject === 'lms' ? 'In their words: what works, what is still hard' : `In their words: about the ${subject}`} />
-      </label>
-      {rated && (
+      {answer.declined ? (
+        <label htmlFor={`${idPrefix}-reason`}>Why not now
+          <select id={`${idPrefix}-reason`} value={answer.reason} onChange={event => onChange({ ...answer, reason: event.target.value })}>
+            <option value="">Choose why</option>
+            {DECLINE_REASONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          {answer.reason === 'call_back' && <small>It stays open: when they ring back, this question appears in their case to fill in.</small>}
+        </label>
+      ) : <>
+        <label htmlFor={`${idPrefix}-rating`}>Rating{rated ? '' : ' (optional)'}
+          <select id={`${idPrefix}-rating`} value={answer.rating} onChange={event => onChange({ ...answer, rating: event.target.value })}>
+            <option value="">Choose a rating</option>
+            {RATINGS.map(([value, label]) => <option key={value} value={value}>{value} — {label}</option>)}
+          </select>
+        </label>
+        <label className="wide">What they said
+          <textarea rows={2} maxLength={3500} value={answer.text} onChange={event => onChange({ ...answer, text: event.target.value })}
+            placeholder={subject === 'lms' ? 'In their words: what works, what is still hard' : `In their words: about the ${subject}`} />
+        </label>
+      </>}
+      {decline && (
         <label className="ed-subject-declined">
-          <input type="checkbox" checked={answer.declined} onChange={event => onChange({ ...answer, declined: event.target.checked })} />
-          {' '}They would not give a rating
+          <input type="checkbox" checked={answer.declined} onChange={event => onChange({ ...answer, declined: event.target.checked, reason: '' })} />
+          {' '}They would not give feedback now
         </label>
       )}
     </fieldset>
@@ -89,6 +101,29 @@ export function FeedbackFields({ form, onChange, employer = false, shared = fals
       <textarea required maxLength={3500} rows={rows} value={form[key]} onChange={set(key)} placeholder={placeholder} />
     </label>
   );
+  const score = (key: keyof FeedbackForm, label: string, choices = RATINGS) => (
+    <label className="wide" htmlFor={`${idPrefix}-${key}`}>{label}
+      <select id={`${idPrefix}-${key}`} required value={form[key]} onChange={set(key)}>
+        <option value="">Choose a rating</option>
+        {choices.map(([value, name]) => <option key={value} value={value}>{value} — {name}</option>)}
+      </select>
+    </label>
+  );
+  // A learner's review: each of the tutor, coach, curriculum and the course overall rated out of 5, with what they said.
+  const section = (title: string, rating: ReactNode, words: ReactNode) => (
+    <fieldset className="ed-subject ed-review-part"><legend>{title}</legend>{rating}{words}</fieldset>
+  );
+  const tutorName = tutors.length ? names(tutors) : 'their tutor';
+  const coachName = coach.trim() || 'their coach';
+  if (!employer) return <>
+    {!shared && section('Tutor', score('tutorRating', `Rating of ${tutorName}`),
+      text('tutor', tutors.length ? `What they said about ${tutorName} and their sessions` : 'What they said about their tutor and sessions'))}
+    {!shared && section('Coach', score('coachRating', `Rating of ${coachName}`), text('coach', `What they said about ${coachName}`))}
+    {section('Curriculum', score('curriculumRating', 'Rating of the course content and modules'),
+      text('curriculum', 'What they said about the course content and modules'))}
+    {section('Overall', score('score', 'Overall rating of the course', SCORES),
+      text('note', 'What they said overall', 'In their words: what is going well, what could be better', 3))}
+  </>;
   return <>
     <label className="wide" htmlFor={`${idPrefix}-score`}>Satisfaction score
       <select id={`${idPrefix}-score`} required value={form.score} onChange={set('score')}>
@@ -96,16 +131,9 @@ export function FeedbackFields({ form, onChange, employer = false, shared = fals
         {SCORES.map(([value, label]) => <option key={value} value={value}>{value} — {label}</option>)}
       </select>
     </label>
-    {employer ? <>
-      {text('note', 'Employer feedback: what they said', 'In their words: what is going well, what is not, about whom', 3)}
-      {text('problem', 'Issue raised (write None if there is no issue)')}
-      {text('action', 'Agreed action, owner and date (or No action needed)')}
-    </> : <>
-      {!shared && text('tutor', tutors.length ? `Tutor: what they said about ${names(tutors)} and their sessions` : 'Tutor: what they said about their tutor and sessions')}
-      {!shared && text('coach', coach.trim() ? `Coach: what they said about ${coach.trim()}` : 'Coach: what they said about their coach')}
-      {text('curriculum', 'Curriculum: what they said about the course content and modules')}
-      {text('note', 'Overall feedback on the course', 'In their words: what is going well, what could be better', 3)}
-    </>}
+    {text('note', 'Employer feedback: what they said', 'In their words: what is going well, what is not, about whom', 3)}
+    {text('problem', 'Issue raised (write None if there is no issue)')}
+    {text('action', 'Agreed action, owner and date (or No action needed)')}
   </>;
 }
 

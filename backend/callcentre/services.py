@@ -85,10 +85,19 @@ CASE_FEEDBACK = 'case_feedback'
 UNDISCUSSED = ('no_answer', 'wrong_number', 'callback', 'not_discussed')
 
 
+# Why a learner would not give feedback on a question now. ``call_back``: they will ring back with it, so the question
+# stays owed (``owed_feedback``) and is shown again when their case is opened, until it is answered.
+DECLINE_REASONS = {'busy': 'Busy, no time now', 'call_back': 'Will call us back to give it',
+                   'refused': 'Did not want to give feedback'}
+CALL_BACK = 'call_back'
+ANSWER_KEYS = ('rating', 'text', 'declined', 'reason')
+
+
 def clean_subjects(answers, needed, rated):
-    """The answers to a call's questions: ``{subject: {'rating', 'text', 'declined'}}`` for each subject ``needed``. A
-    rating out of 5 is required for those ``rated`` unless the learner would not say (``declined``, with what they
-    said). Raises ValueError naming what is missing."""
+    """The answers to a call's questions: ``{subject: {'rating', 'text', 'declined', 'reason'}}`` for each subject
+    ``needed``. A rating out of 5 and what they said are required (the rating for those ``rated``), unless the learner
+    would not give feedback now (``declined``, with one of ``DECLINE_REASONS``; anything they said is optional).
+    Raises ValueError naming what is missing."""
     answers = answers if isinstance(answers, dict) else {}
     found = {}
     for subject in sorted(needed, key=list(SUBJECT_NAMES).index):
@@ -96,17 +105,31 @@ def clean_subjects(answers, needed, rated):
         answer = answer if isinstance(answer, dict) else {}
         name = SUBJECT_NAMES[subject]
         declined = answer.get('declined') is True
+        reason = str(answer.get('reason') or '') if declined else ''
         text = str(answer.get('text') or '').strip()
         if len(text) > 3500:
             raise ValueError('Each feedback field must be at most 3500 characters.')
-        if len(text) < (10 if declined else 2):
-            raise ValueError(f'Ask about {name}: write what they said' + (' when they would not say.' if declined else '.'))
+        if declined:
+            if reason not in DECLINE_REASONS:
+                raise ValueError(f'Ask about {name}: choose why they would not give feedback.')
+            found[subject] = {'rating': None, 'text': text or DECLINE_REASONS[reason], 'declined': True, 'reason': reason}
+            continue
+        if len(text) < 2:
+            raise ValueError(f'Ask about {name}: write what they said.')
         rating = answer.get('rating')
-        if rating is not None or (subject in rated and not declined):
+        if rating is not None or subject in rated:
             from .learner_satisfaction import clean_rating   # learner_satisfaction imports this module
             rating = clean_rating(rating, f'a rating for {name}')
-        found[subject] = {'rating': rating, 'text': text, 'declined': declined}
+        found[subject] = {'rating': rating, 'text': text, 'declined': False, 'reason': ''}
     return found
+
+
+def answer_key(data, pk):
+    """What makes answers one: a later answer to an owed question replaces it (``answers_key``); else one save across
+    its cases (``group``), else one call, else the event alone."""
+    if data.get('answers_key') is not None:
+        return data['answers_key']
+    return f"group-{data['group']}" if data.get('group') else data.get('intent_id') or f'event-{pk}'
 
 
 def form_url(ticket):
@@ -673,7 +696,7 @@ def call_answers(intent):
     events = list(unlinked_answers(intent.tickets.values_list('pk', flat=True)))
     events += list(TicketEvent.objects.filter(kind=CASE_FEEDBACK, data__intent_id=intent.pk).order_by('id'))
     for item in sorted(events, key=lambda item: item.pk):
-        found[item.data['subject']] = {key: item.data.get(key) for key in ('rating', 'text', 'declined', 'group')
+        found[item.data['subject']] = {key: item.data.get(key) for key in (*ANSWER_KEYS, 'group')
                                        if key != 'group' or item.data.get('group')}
     return found
 
@@ -682,8 +705,70 @@ def case_answers(ticket):
     """The answers typed in this case with no call in progress (recent ones): ``{subject: answer}``, shown in the case."""
     found = {}
     for item in unlinked_answers([ticket.pk]):
-        found[item.data['subject']] = {key: item.data.get(key) for key in ('rating', 'text', 'declined')}
+        found[item.data['subject']] = {key: item.data.get(key) for key in ANSWER_KEYS}
     return found
+
+
+OWED_DAYS = 60
+
+
+def owed_feedback(email, now=None):
+    """The questions this learner said they would call back to answer and has not answered since (the latest answer to
+    each subject is a ``call_back`` decline), from the last ``OWED_DAYS``: ``[{'subject', 'event_id', 'case_ids', 'at',
+    'by'}]``. Shown in their case until answered (``answer_owed``), whatever became of the case."""
+    if not email:
+        return []
+    latest = {}
+    for item in (TicketEvent.objects.filter(kind=CASE_FEEDBACK, ticket__learner_email__iexact=email,
+                                            created_at__gte=(now or timezone.now()) - timedelta(days=OWED_DAYS)).order_by('id')):
+        data = item.data or {}
+        if data.get('subject') not in SUBJECT_NAMES:
+            continue
+        key = answer_key(data, item.pk)
+        entry = latest.get(data['subject'])
+        if entry and entry['key'] == key:
+            entry['case_ids'].append(item.ticket_id)
+            entry['last'] = item
+            continue
+        latest[data['subject']] = {'key': key, 'first': item, 'last': item, 'case_ids': [item.ticket_id]}
+    return [{'subject': subject, 'event_id': entry['first'].pk, 'case_ids': sorted(set(entry['case_ids'])),
+             'at': entry['first'].created_at, 'by': entry['first'].actor}
+            for subject, entry in latest.items()
+            if entry['last'].data.get('declined') and entry['last'].data.get('reason') == CALL_BACK]
+
+
+@transaction.atomic(using=DB)
+def answer_owed(ticket_id, user, subject, answer, acting_agent=None):
+    """The learner called back with the feedback they owed: saved on the cases the question was declined on, as the same
+    answer (it replaces the decline wherever answers are counted). Not checked against the original call, where they
+    gave none. Returns the answer and its cases."""
+    ticket = CaseTicket.objects.get(pk=ticket_id)
+    agent = can_work(ticket, user, acting_agent=acting_agent)
+    if not agent:
+        raise PermissionDenied('Only a specialist can record the learner’s feedback.')
+    owed = next((item for item in owed_feedback(ticket.learner_email) if item['subject'] == subject), None)
+    if not owed:
+        raise Conflict('This feedback is no longer owed: refresh the case.')
+    first = TicketEvent.objects.get(pk=owed['event_id'])
+    found = clean_subjects({subject: answer}, {subject}, {subject})[subject]
+    cases = list(CaseTicket.objects.filter(pk__in=owed['case_ids']).order_by('pk'))
+    for case in cases:
+        event(case, CASE_FEEDBACK, {'subject': subject, **found, 'intent_id': None,
+                                    'answers_key': answer_key(first.data, first.pk), 'owed_from': first.pk}, agent)
+    return {'subject': subject, **found, 'case_ids': [case.pk for case in cases]}
+
+
+def learner_case_id(email):
+    """The case to open for this learner (a call from them): their first open case, else the case a question they owe
+    us was asked on, so the specialist can take the feedback they ring back with."""
+    if not email:
+        return None
+    found = (CaseTicket.objects.open().filter(learner_email__iexact=email).exclude(source_type='satisfaction')
+             .order_by('pk').values_list('pk', flat=True).first())
+    if found:
+        return found
+    owed = owed_feedback(email)
+    return owed[0]['case_ids'][0] if owed else None
 
 
 def asks(ticket, subject):
@@ -827,9 +912,11 @@ def satisfaction_outcome(ticket, user, agent, item, outcome, note, answers=None,
         if ticket.source_type == 'learner_satisfaction':
             clean_rating(form['score'])   # the review's own score first, then its tutor and coach (the call's questions)
             saved = {key: value for key, value in (saved or {}).items() if key in ('tutor', 'coach')}
-            subjects = {**clean_subjects(answers, {'tutor', 'coach'} - set(saved), rated), **saved}
+            # The review rates each, unless the learner would not give feedback on it now.
+            subjects = {**clean_subjects(answers, {'tutor', 'coach'} - set(saved), set(rated) | {'tutor', 'coach'}), **saved}
             for subject in ('tutor', 'coach'):
                 form[subject], form[f'{subject}_rating'] = subjects[subject]['text'], subjects[subject]['rating']
+                form[f'{subject}_declined'] = bool(subjects[subject].get('declined'))
         return complete(ticket.pk, user, form, acting_agent=agent)
     if outcome == DECLINED:
         if len(note.strip()) < 10:

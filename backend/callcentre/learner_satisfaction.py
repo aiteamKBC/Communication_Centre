@@ -238,11 +238,14 @@ def clean_feedback(score, problem, action, note):
     return {'score': score, 'problem': problem, 'agreed_action': action, 'note': note}
 
 
-# The learner's review: a score out of 5, and what they said about their tutor, their coach, the curriculum and the
-# course overall (``note``). A rating for the tutor or the coach is kept when it was asked on the call.
+# The learner's review: a rating out of 5 and what they said for each of their tutor, their coach, the curriculum and
+# the course overall (the overall rating is the review's ``score``, the overall words its ``note``). On a call the
+# tutor and coach are the call's questions; one the learner would not give feedback on now has no rating
+# (``tutor_declined``/``coach_declined``) and its reason as its words.
 LEARNER_TEXTS = (('tutor', 'their tutor'), ('coach', 'their coach'), ('curriculum', 'the curriculum'), ('note', 'the course overall'))
-LEARNER_RATINGS = ('tutor_rating', 'coach_rating')
+LEARNER_RATINGS = ('tutor_rating', 'coach_rating', 'curriculum_rating')
 FORM_KEYS = ('score', 'problem', 'agreed_action', 'note', 'tutor', 'coach', 'curriculum') + LEARNER_RATINGS
+DECLINED_KEYS = ('tutor_declined', 'coach_declined')
 
 
 def clean_learner_feedback(form):
@@ -256,8 +259,10 @@ def clean_learner_feedback(form):
             raise ValueError('Each feedback field must be at most 3500 characters.')
         fields[key] = text
     for key in LEARNER_RATINGS:
-        if form.get(key) is not None:
-            fields[key] = clean_rating(form[key], f'a rating for the {key.split("_")[0]}')
+        subject = key.split('_')[0]
+        if form.get(key) is None and form.get(f'{subject}_declined') is True:
+            continue
+        fields[key] = clean_rating(form.get(key), f'a rating for the {subject}')
     return fields
 
 

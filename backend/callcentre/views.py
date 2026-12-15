@@ -43,7 +43,7 @@ from .case_filters import add_filter_contexts
 from .rules import (LONDON, OPTIONS, PROMISES, REVIEW_CATEGORIES, SPECIALIST_CLOSES, contact_key, contact_keys, days_late, email_key, holidays_from,
                     is_late, late_cutoff, missed_call, next_workday, normalize_phone, parse_moment, priority, promise_missed, same_contact)
 from .recall import states as recall_states
-from .services import NOT_DISCUSSED, Conflict, answer_question, case_answers, form_url, agent_for, call_contact, can_work, claim, close, create_intent, event, open_call, operating_agent, plan_outcome, record_outcome, release, release_fields, reopen, resolve, save_call
+from .services import NOT_DISCUSSED, Conflict, answer_owed, answer_question, case_answers, owed_feedback, form_url, agent_for, call_contact, can_work, claim, close, create_intent, event, open_call, operating_agent, plan_outcome, record_outcome, release, release_fields, reopen, resolve, save_call
 
 logger = logging.getLogger(__name__)
 
@@ -562,6 +562,8 @@ def detail(request, pk):
         'held_feedback': held_feedback(ticket),
         # Feedback typed in the case with no call in progress (tutor, coach or LMS), shown under its question.
         'answers': case_answers(ticket),
+        # Questions the learner said they would call back to answer: shown until answered, whatever became of the case.
+        'owed': owed_feedback(ticket.learner_email),
         # Full case: everything done with this person across all their cases (?history=1).
         **({'history': contact_history.history(ticket, request.user, agent_for(request.user))} if request.GET.get('history') else {}),
     })
@@ -624,6 +626,9 @@ def action(request, pk, command):
         return JsonResponse({'ok': True, 'answer': answer_question(pk, request.user, str(data.get('subject') or ''),
                                                                    data.get('answer'), acting_agent=agent,
                                                                    case_ids=data.get('case_ids') if isinstance(data.get('case_ids'), list) else None)})
+    elif command == 'answer_owed':
+        return JsonResponse({'ok': True, 'answer': answer_owed(pk, request.user, str(data.get('subject') or ''),
+                                                               data.get('answer'), acting_agent=agent)})
     elif command == 'release':
         release(pk, request.user, acting_agent=agent)
     elif command == 'resolve':

@@ -15,7 +15,7 @@ said about the coach (the typed review and, for new reviews, the call), marked a
 from datetime import timedelta
 
 from .models import CallIntent, TicketEvent
-from .services import CASE_FEEDBACK
+from .services import CASE_FEEDBACK, answer_key
 
 SUBJECTS = ('tutor', 'coach', 'lms')
 # The AI's reading of what a learner said about their coach, as a score out of 5 when they gave no rating.
@@ -40,8 +40,8 @@ def case_answers():
         if intent_id:
             firsts.setdefault(intent_id, item.pk)
         # One answer per call and subject. One typed in the case before the call and taken by it keeps its group, so
-        # the answer and the call's copy of it are one.
-        key = (f"group-{data['group']}" if data.get('group') else intent_id or f'event-{item.pk}', data['subject'])
+        # the answer and the call's copy of it are one; feedback the learner called back with replaces their decline.
+        key = (answer_key(data, item.pk), data['subject'])
         entry = found.setdefault(key, {'event': item, 'tickets': {}, 'intent': None})
         entry['event'] = item if item.pk >= entry['event'].pk else entry['event']
         entry['intent'] = intent_id or entry['intent']

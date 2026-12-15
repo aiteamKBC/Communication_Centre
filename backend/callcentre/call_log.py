@@ -25,7 +25,8 @@ ZOOM_WAIT = timedelta(minutes=30)
 # An "answered" call this short was most likely not a conversation (an outgoing one is recorded as cut off when it is
 # imported; an incoming one keeps Zoom's result).
 SHORT_ANSWER_SECONDS = CUT_OFF_SECONDS
-FEEDBACK_FIELDS = ('score', 'problem', 'agreed_action', 'note', 'tutor', 'coach', 'curriculum', 'tutor_rating', 'coach_rating')
+FEEDBACK_FIELDS = ('score', 'problem', 'agreed_action', 'note', 'tutor', 'coach', 'curriculum', 'tutor_rating', 'coach_rating',
+                   'curriculum_rating')
 
 
 def zoom_state(intent, now):

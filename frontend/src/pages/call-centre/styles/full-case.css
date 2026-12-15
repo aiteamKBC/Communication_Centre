@@ -173,3 +173,6 @@
 .lf-question-note{display:block;margin:.4rem 0}
 .lf-question-who{color:var(--purple,#60359a)}
 .lf-lecture-tutor{color:var(--muted,#66677b)}
+.lf-owed{border:1px solid #e8c77a;background:#fffaf0;border-radius:12px;padding:.9rem 1rem;margin-bottom:1rem}
+.lf-owed h3{margin:0 0 .5rem;font-size:1rem}
+.ed-review-part select{max-width:22rem}

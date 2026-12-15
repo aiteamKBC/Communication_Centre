@@ -18,6 +18,7 @@ import RecallTries from './Recall';
 import RecordingDialog from './Recordings';
 import { useCase } from './useCase';
 import FormLink from './FormLink';
+import { OwedFeedback } from './CaseQuestion';
 
 type Props = {
   id: number; overview: Overview; session: Session; hidden: boolean;
@@ -119,6 +120,7 @@ export default function LearnerPanel({ id, overview, session, hidden, onOpen, on
         ? <p className="ed-verification">This call is {c.sla_days_overdue} {c.sla_days_overdue === 1 ? 'day' : 'days'} past its due date. First confirm the learner’s current position.</p>
         : <p className="ec-muted">Call due by {longDate(c.due_at)}</p>}
 
+      <OwedFeedback caseId={c.id} owed={detail.owed} session={session} notify={notify} onSaved={refresh} />
       <details className="ed-disclosure">
         <summary>Learner context & contacts</summary>
         <dl className="ec-dl">

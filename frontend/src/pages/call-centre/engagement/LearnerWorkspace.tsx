@@ -4,6 +4,7 @@ import { callDisabledReason, caseAction, recallFor, recallHint } from './actions
 import type { Session } from './actions';
 import CallOutcome from './CallOutcome';
 import CaseCard from './CaseCard';
+import { OwedFeedback } from './CaseQuestion';
 import CaseHistory from './CaseHistory';
 import RecallTries from './Recall';
 import { AskForFeedback } from './SatisfactionFeedback';
@@ -179,6 +180,7 @@ export default function LearnerWorkspace({ id, overview, session, onSaved, notif
         </aside>
 
         <div className="lf-main">
+          {person && <OwedFeedback caseId={person.id} owed={detail?.owed} session={session} notify={notify} onSaved={refresh} />}
           {shownIds.map(caseId => (
             <CaseCard key={caseId} id={caseId} overview={overview} session={session} selected={selected === caseId}
               related={listed} lectures={grouped && caseId === lectures[0].id ? lectures : undefined}

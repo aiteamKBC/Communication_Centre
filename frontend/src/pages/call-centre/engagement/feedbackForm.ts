@@ -1,25 +1,32 @@
 // The satisfaction feedback forms, and the questions each call asks.
 
-/** A review's form. A learner's: the score out of 5, and what they said about their tutor, their coach, the curriculum
- * and the course overall (`note`). An employer's: the score, what they said, any issue and the agreed action. */
-export type FeedbackForm = { score: string; note: string; tutor: string; coach: string; curriculum: string; problem: string; action: string };
-export const EMPTY_FEEDBACK: FeedbackForm = { score: '', note: '', tutor: '', coach: '', curriculum: '', problem: '', action: '' };
+/** A review's form. A learner's: a rating out of 5 and what they said for each of their tutor, their coach, the
+ * curriculum and the course overall (the overall rating is the `score`, its words the `note`). An employer's: the
+ * score, what they said, any issue and the agreed action. */
+export type FeedbackForm = { score: string; note: string; tutor: string; coach: string; curriculum: string; problem: string; action: string;
+  tutorRating: string; coachRating: string; curriculumRating: string };
+export const EMPTY_FEEDBACK: FeedbackForm = { score: '', note: '', tutor: '', coach: '', curriculum: '', problem: '', action: '',
+  tutorRating: '', coachRating: '', curriculumRating: '' };
 export const SCORES = [['1', 'Very dissatisfied'], ['2', 'Dissatisfied'], ['3', 'Neutral'], ['4', 'Satisfied'], ['5', 'Very satisfied']];
 export const RATINGS = [['1', 'Very poor'], ['2', 'Poor'], ['3', 'OK'], ['4', 'Good'], ['5', 'Very good']];
 
 /** What is still missing from the form ('' when it can be saved), checked as the server checks it. On a call the
  * learner's tutor and coach feedback are the call's own questions (`shared`), so they are not checked here. */
 export function feedbackProblem(form: FeedbackForm, employer = false, shared = false) {
-  if (!form.score) return 'Choose the satisfaction score they gave.';
   if (employer) {
+    if (!form.score) return 'Choose the satisfaction score they gave.';
     if (form.note.trim().length < 10) return 'Write what they said (at least 10 characters).';
     if (!form.problem.trim()) return 'Write any issue they raised, or None.';
     if (!form.action.trim()) return 'Write the agreed action, or No action needed.';
     return '';
   }
+  if (!shared && !form.tutorRating) return 'Choose the rating they gave their tutor.';
   if (!shared && form.tutor.trim().length < 2) return 'Write what they said about their tutor.';
+  if (!shared && !form.coachRating) return 'Choose the rating they gave their coach.';
   if (!shared && form.coach.trim().length < 2) return 'Write what they said about their coach.';
+  if (!form.curriculumRating) return 'Choose the rating they gave the curriculum.';
   if (form.curriculum.trim().length < 2) return 'Write what they said about the curriculum.';
+  if (!form.score) return 'Choose their overall rating of the course.';
   if (form.note.trim().length < 10) return 'Write their overall feedback on the course (at least 10 characters).';
   return '';
 }
@@ -28,7 +35,9 @@ export function feedbackProblem(form: FeedbackForm, employer = false, shared = f
 export function feedbackPayload(form: FeedbackForm, employer = false) {
   return employer
     ? { score: Number(form.score), note: form.note, problem: form.problem, agreed_action: form.action }
-    : { score: Number(form.score), note: form.note, tutor: form.tutor, coach: form.coach, curriculum: form.curriculum };
+    : { score: Number(form.score), note: form.note, tutor: form.tutor, coach: form.coach, curriculum: form.curriculum,
+      tutor_rating: form.tutorRating ? Number(form.tutorRating) : null, coach_rating: form.coachRating ? Number(form.coachRating) : null,
+      curriculum_rating: form.curriculumRating ? Number(form.curriculumRating) : null };
 }
 
 /** What a call asks the learner about, once for the call: the tutor, the coach or the LMS. */
@@ -40,9 +49,24 @@ export const CASE_SUBJECTS: Record<string, Subject[]> = {
   attendance: ['tutor'], pr: ['coach'], mcm: ['coach'], pr_missed: ['coach'], mcm_missed: ['coach'], epa: ['coach'],
   tech_support: ['lms'], signature: ['tutor', 'coach'], otj: ['tutor', 'coach'],
 };
-/** The answer to one subject's question: a rating out of 5 and what they said, or that they would not say. */
-export type SubjectAnswer = { rating: string; text: string; declined: boolean };
-export const EMPTY_ANSWER: SubjectAnswer = { rating: '', text: '', declined: false };
+/** The answer to one subject's question: a rating out of 5 and what they said, or that they would not give feedback
+ * now and why (`reason`, services.DECLINE_REASONS). "Will call us back" keeps the question owed until they do. */
+export type SubjectAnswer = { rating: string; text: string; declined: boolean; reason: string };
+export const EMPTY_ANSWER: SubjectAnswer = { rating: '', text: '', declined: false, reason: '' };
+export const DECLINE_REASONS: [string, string][] = [
+  ['busy', 'Busy, no time now'], ['call_back', 'Will call us back to give it'], ['refused', 'Did not want to give feedback'],
+];
+/** What is still missing from one subject's answer ('' when it can be saved), checked as the server checks it. */
+export function answerProblem(subject: Subject, answer: SubjectAnswer, rated = true) {
+  const label = SUBJECT_LABELS[subject];
+  if (answer.declined) return answer.reason ? '' : `${label}: choose why they would not give feedback.`;
+  if (rated && !answer.rating) return `${label}: choose the rating they gave, or tick that they would not give feedback now.`;
+  return answer.text.trim().length < 2 ? `${label}: write what they said.` : '';
+}
+/** One subject's answer as the server takes it. */
+export const answerPayload = (answer: SubjectAnswer) => (answer.declined
+  ? { rating: null, text: answer.text.trim(), declined: true, reason: answer.reason }
+  : { rating: answer.rating ? Number(answer.rating) : null, text: answer.text.trim(), declined: false, reason: '' });
 
 /** A case, as much of it as the questions need. */
 type CallCase = { source_type: string; issue_date?: string | null; missed_lecture?: { module: string; title: string; tutor?: string } | null;
@@ -101,15 +125,14 @@ export function subjectQuestion(subject: Subject, cases: CallCase[], coach = '')
   return `${why}on a scale of 1 to 5, how is the LMS working for you now, and what is still hard to use?`;
 }
 
-/** The satisfaction review's own questions: the score out of 5, then the tutor, coach, curriculum and overall. */
+/** The satisfaction review's own questions: a rating out of 5 and why for the tutor, coach, curriculum and overall. */
 export function reviewQuestions(coach = '', asked: Subject[] = [], tutors: string[] = []) {
   const name = coach.trim() || 'your coach';
   const tutor = !tutors.length ? 'your tutor' : tutors.length === 1 ? tutors[0] : `your tutors (${names(tutors)})`;
   return [
-    ['Score', 'On a scale of 1 to 5, how satisfied are you with your course so far?'],
-    ...(asked.includes('tutor') ? [] : [['Tutor', `How do you find ${tutor} and their sessions?`]]),
-    ...(asked.includes('coach') ? [] : [['Coach', `How is ${name} supporting you as your coach?`]]),
-    ['Curriculum', 'How do you find the course content and modules?'],
-    ['Overall', 'Anything else about your course: what is going well, and what could be better?'],
+    ...(asked.includes('tutor') ? [] : [['Tutor', `On a scale of 1 to 5, how do you rate ${tutor} and their sessions, and why?`]]),
+    ...(asked.includes('coach') ? [] : [['Coach', `On a scale of 1 to 5, how do you rate ${name} as your coach, and why?`]]),
+    ['Curriculum', 'On a scale of 1 to 5, how do you rate the course content and modules, and why?'],
+    ['Overall', 'On a scale of 1 to 5, how satisfied are you with your course overall: what is going well, and what could be better?'],
   ] as [string, string][];
 }

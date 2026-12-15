@@ -25,7 +25,7 @@ from .test_call_flow import Directory
 AI_ON = dict(CALLCENTRE_AI_ENABLED=True, OPENAI_API_KEY='test-key', OPENAI_MODEL='test-model')
 # The learner's review on the call: the score, the curriculum and overall; their tutor and coach feedback are the
 # call's answers about them (ANSWERS), asked once with any other case about them.
-FEEDBACK = {'score': 4, 'curriculum': 'The modules are relevant.', 'note': 'Happy with the course so far.'}
+FEEDBACK = {'score': 4, 'curriculum': 'The modules are relevant.', 'curriculum_rating': 4, 'note': 'Happy with the course so far.'}
 ANSWERS = {'tutor': {'rating': 5, 'text': 'Gareth explains clearly.'}, 'coach': {'rating': 2, 'text': 'Andrew does not reply.'}}
 TRANSCRIPT = ("Hi, it's Alice from Kent Business College, how satisfied are you with your course?\n"
               "I'd say a three really. Gareth is brilliant, he explains everything clearly.\n"
@@ -186,12 +186,12 @@ class SatisfactionOnTheCallTests(TestCase):
         items = [{'id': lecture.pk, 'outcome': 'refused'}, {'id': sign.pk, 'outcome': 'refused'}]
         for answers, message in (({}, 'Ask about the tutor'), ({**ANSWERS, 'tutor': {'text': 'Fine.'}}, 'Choose a rating for the tutor'),
                                  ({'tutor': ANSWERS['tutor']}, 'Ask about the coach'),
-                                 ({**ANSWERS, 'coach': {'declined': True, 'text': 'No.'}}, 'when they would not say')):
+                                 ({**ANSWERS, 'coach': {'declined': True, 'text': 'No.'}}, 'choose why they would not give feedback')):
             with self.assertRaisesMessage(ValueError, message):
                 save_call(lecture.pk, self.user, items, note='Talked about both.', answers=answers)
         self.assertFalse(TicketEvent.objects.filter(kind__in=(CASE_FEEDBACK, 'refused', 'call_saved')).exists())   # nothing saved
         save_call(lecture.pk, self.user, items, note='Talked about both.',
-                  answers={**ANSWERS, 'coach': {'declined': True, 'text': 'Did not want to talk about the coach.'}})
+                  answers={**ANSWERS, 'coach': {'declined': True, 'reason': 'refused', 'text': 'Did not want to talk about the coach.'}})
         self.assertEqual(self.asked(sign), [('tutor', 5, 'Gareth explains clearly.'), ('coach', None, 'Did not want to talk about the coach.')])
 
     def test_a_case_not_talked_about_asks_nothing(self):
@@ -205,7 +205,7 @@ class SatisfactionOnTheCallTests(TestCase):
         save_call(missed.pk, self.user, [{'id': missed.pk, 'outcome': 'no_answer'}])   # not answered: nothing asked
         self.assertFalse(self.asked(missed))
 
-    def test_a_review_alone_asks_about_the_tutor_and_coach_without_requiring_a_rating(self):
+    def test_a_review_alone_rates_the_tutor_and_coach_unless_the_learner_would_not_give_feedback_now(self):
         review = self.case('learner_satisfaction')
         self.call(review)
         item = [{'id': review.pk, 'outcome': 'feedback', 'feedback': FEEDBACK}]
@@ -213,10 +213,17 @@ class SatisfactionOnTheCallTests(TestCase):
             save_call(review.pk, self.user, item, note='Feedback given.')
         with self.assertRaisesMessage(ValueError, 'Write what they said about the curriculum'):
             save_call(review.pk, self.user, [{**item[0], 'feedback': {**FEEDBACK, 'curriculum': ''}}], note='Feedback given.', answers=ANSWERS)
-        save_call(review.pk, self.user, item, note='Feedback given.', answers={'tutor': {'text': 'Good.'}, 'coach': {'text': 'Helpful.'}})
+        with self.assertRaisesMessage(ValueError, 'Choose a rating for the tutor'):
+            save_call(review.pk, self.user, item, note='Feedback given.', answers={'tutor': {'text': 'Good.'}, 'coach': ANSWERS['coach']})
+        with self.assertRaisesMessage(ValueError, 'Choose a rating for the curriculum'):
+            save_call(review.pk, self.user, [{**item[0], 'feedback': {**FEEDBACK, 'curriculum_rating': None}}], note='Feedback given.',
+                      answers=ANSWERS)
+        save_call(review.pk, self.user, item, note='Feedback given.',
+                  answers={'tutor': {'rating': 4, 'text': 'Good.'}, 'coach': {'declined': True, 'reason': 'busy'}})
         feedback = CaseTicket.objects.get(pk=review.pk).source_data['feedback']
-        self.assertEqual((feedback['tutor'], feedback['coach'], feedback['note']), ('Good.', 'Helpful.', 'Happy with the course so far.'))
-        self.assertNotIn('tutor_rating', feedback)
+        self.assertEqual((feedback['tutor'], feedback['tutor_rating'], feedback['coach'], feedback['curriculum_rating'], feedback['note']),
+                         ('Good.', 4, 'Busy, no time now', 4, 'Happy with the course so far.'))
+        self.assertNotIn('coach_rating', feedback)
 
     def test_the_answer_saved_in_a_case_goes_on_every_case_asking_it_and_is_not_asked_again(self):
         from .services import answer_question, open_call
@@ -231,7 +238,7 @@ class SatisfactionOnTheCallTests(TestCase):
         saved = answer_question(lectures[1].pk, self.user, 'tutor', ANSWERS['tutor'])   # changed: the latest counts
         self.assertEqual(saved['case_ids'], [lecture.pk for lecture in lectures])
         self.assertEqual(open_call(lectures[0], self.agent)['answers'],
-                         {'tutor': {'rating': 5, 'text': 'Gareth explains clearly.', 'declined': False}})
+                         {'tutor': {'rating': 5, 'text': 'Gareth explains clearly.', 'declined': False, 'reason': ''}})
         # Saving the call: the tutor is not asked again, and the review takes the tutor answer saved in the case.
         items = [{'id': c.pk, 'outcome': 'refused'} for c in lectures] + [{'id': review.pk, 'outcome': 'feedback', 'feedback': FEEDBACK}]
         save_call(lectures[0].pk, self.user, items, note='Talked about the lectures.', answers={'coach': ANSWERS['coach']})
@@ -248,7 +255,7 @@ class SatisfactionOnTheCallTests(TestCase):
         saved = answer_question(lectures[0].pk, self.user, 'tutor', ANSWERS['tutor'],
                                 case_ids=[c.pk for c in lectures[1:]] + [other.pk])
         self.assertEqual(saved['case_ids'], [c.pk for c in lectures])
-        self.assertEqual(case_answers(lectures[2]), {'tutor': {'rating': 5, 'text': 'Gareth explains clearly.', 'declined': False}})
+        self.assertEqual(case_answers(lectures[2]), {'tutor': {'rating': 5, 'text': 'Gareth explains clearly.', 'declined': False, 'reason': ''}})
         self.assertFalse(TicketEvent.objects.filter(ticket=other, kind=CASE_FEEDBACK).exists())
         # Counted once on the dashboard, not once per lecture.
         self.assertEqual(insights.dashboard()['call_feedback']['subjects']['tutor']['count'], 1)
@@ -261,6 +268,32 @@ class SatisfactionOnTheCallTests(TestCase):
         self.assertEqual((typed.count(), taken.count()), (3, 3))   # the typed answer stays; the call has it on each case
         self.assertEqual({e.data['group'] for e in taken}, {typed.first().data['group']})
         self.assertEqual(insights.dashboard()['call_feedback']['subjects']['tutor']['count'], 1)
+
+    def test_feedback_they_will_call_back_with_stays_owed_until_they_give_it(self):
+        from .services import Conflict, answer_owed, learner_case_id, owed_feedback
+        lectures = [self.case('attendance') for _ in range(2)]
+        meeting = self.case('mcm_missed')
+        self.call(*lectures, meeting)
+        save_call(lectures[0].pk, self.user, [{'id': c.pk, 'outcome': 'refused'} for c in lectures + [meeting]], note='Talked it through.',
+                  answers={'tutor': {'declined': True, 'reason': 'call_back'}, 'coach': {'declined': True, 'reason': 'busy'}})
+        # Only "will call us back" stays owed: busy closes with the cases.
+        owed, = owed_feedback('ann@x.test')
+        self.assertEqual((owed['subject'], owed['case_ids']), ('tutor', sorted(c.pk for c in lectures)))
+        self.assertEqual(self.asked(lectures[0]), [('tutor', None, 'Will call us back to give it')])
+        # When they ring, their case opens even with every case closed, and the question is taken there.
+        CaseTicket.objects.filter(learner_email='ann@x.test').update(status='resolved')
+        self.assertIn(learner_case_id('ann@x.test'), owed['case_ids'])
+        with self.assertRaisesMessage(ValueError, 'Choose a rating for the tutor'):
+            answer_owed(meeting.pk, self.user, 'tutor', {'text': 'Fine.'})
+        saved = answer_owed(meeting.pk, self.user, 'tutor', {'rating': 4, 'text': 'Sara is great, I was ill that week.'})
+        self.assertEqual(saved['case_ids'], sorted(c.pk for c in lectures))
+        self.assertEqual(owed_feedback('ann@x.test'), [])
+        self.assertIsNone(learner_case_id('ann@x.test'))
+        with self.assertRaises(Conflict):
+            answer_owed(meeting.pk, self.user, 'tutor', {'rating': 5, 'text': 'Again.'})
+        # The answer they called back with replaces the decline: one tutor answer, rated 4.
+        tutor = insights.dashboard()['call_feedback']['subjects']['tutor']
+        self.assertEqual((tutor['count'], tutor['rating'], tutor['declined']), (1, 4.0, 0))
 
     def test_the_dashboard_counts_each_answer_once_and_rates_the_coach_on_feedback_about_them(self):
         lectures = [self.case('attendance', source_data={'eligible': True, 'module': 'Data modelling'}) for _ in range(2)]
@@ -317,7 +350,7 @@ class SatisfactionOnTheCallTests(TestCase):
                          {'coach': 'negative', 'tutor': 'positive', 'lms': 'negative', 'curriculum': 'not_discussed'})
         self.assertEqual(result['areas']['curriculum'], {'state': 'not_discussed', 'point': '', 'quote': ''})
         self.assertEqual(payload['form'], {'score': 4, 'overall': 'Happy with the course so far.', 'tutor': 'Gareth explains clearly.',
-                                           'coach': 'Andrew does not reply.', 'curriculum': 'The modules are relevant.',
+                                           'coach': 'Andrew does not reply.', 'curriculum': 'The modules are relevant.', 'curriculum_rating': 4,
                                            'tutor_rating': 5, 'coach_rating': 2})
         self.assertEqual([item['quote'] for item in result['concerns']], ['the LMS keeps logging me out', ''])   # not said: dropped
         # The typed feedback is untouched; the AI's additions are a note of its own on the case.

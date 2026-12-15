@@ -255,6 +255,7 @@ def visible(items, user, agent):
 
 
 def row(item, now):
+    from .services import learner_case_id
     call = item.call
     return {
         'id': item.pk, 'kind': item.kind, 'caller_number': item.caller_number, 'caller_name': item.caller_name,
@@ -267,8 +268,8 @@ def row(item, now):
         'voicemail': {'duration_seconds': item.voicemail.duration_seconds, 'transcript_status': item.voicemail.transcript_status,
                       'transcript': item.voicemail.transcript_text} if item.voicemail else None,
         # The learner's case to call them from (the Call button there is what counts the call).
-        'case_id': CaseTicket.objects.open().filter(learner_email__iexact=item.caller_email).exclude(source_type='satisfaction')
-        .order_by('pk').values_list('pk', flat=True).first() if item.caller_email else None,
+        # Or the case where they owe us feedback they said they would call back with.
+        'case_id': learner_case_id(item.caller_email),
         'waited_minutes': round(((item.done_at or now) - item.received_at).total_seconds() / 60),
     }
 

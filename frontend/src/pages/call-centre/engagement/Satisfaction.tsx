@@ -28,7 +28,8 @@ type Review = {
   id: number; case_id: number; learner_name: string; learner_email: string; programme: string; coach: string; organisation: string;
   score: number; feedback: string; issue: string; action: string; completed_at: string;
   /** The learner's form since it asks about each area: null for a review on the older form (issue, action). */
-  parts?: { note: string; tutor: string; coach: string; curriculum: string; tutor_rating: number | null; coach_rating: number | null } | null;
+  parts?: { note: string; tutor: string; coach: string; curriculum: string; tutor_rating: number | null; coach_rating: number | null;
+    curriculum_rating?: number | null } | null;
   issue_raised: boolean; action_agreed: boolean; without_call: boolean; call_flagged: boolean;
   ai: { sentiment: Sentiment; summary: string; follow_up: boolean; praise: Point[]; concerns: Point[] } | null;
   call: CallReading | null;
@@ -518,7 +519,7 @@ function FeedbackList({ items, onOpenCase, showCoach = false }: { items: Feedbac
         <li key={item.key}>
           <header>
             {item.rating ? <Score score={item.rating} /> : item.ai ? <span className="sat-ai-added" title="No rating given: scored from the AI’s reading of what they said">✦ AI: {item.ai.state}</span>
-              : <span className="sat-muted">{item.declined ? 'Would not rate' : 'Not rated'}</span>}
+              : <span className="sat-muted">{item.declined ? 'Would not give feedback' : 'Not rated'}</span>}
             <strong>{item.learner_name}</strong>
             <small>{day(item.at)} · {item.cases.map(c => [c.kind, c.module].filter(Boolean).join(': ')).join(', ')}{showCoach && item.coach ? ` · Coach ${item.coach}` : ''}</small>
             <button type="button" onClick={() => onOpenCase(item.cases[0].id)}>Open case</button>
@@ -1087,8 +1088,8 @@ function LearnerReviews({ review, all, onOpenCase }: { review: Review; all: Revi
               {item.parts ? <>
                 <dt>Tutor{item.parts.tutor_rating ? ` (${item.parts.tutor_rating}/5)` : ''}</dt><dd>{item.parts.tutor || '—'}</dd>
                 <dt>Coach{item.parts.coach_rating ? ` (${item.parts.coach_rating}/5)` : ''}</dt><dd>{item.parts.coach || '—'}</dd>
-                <dt>Curriculum</dt><dd>{item.parts.curriculum || '—'}</dd>
-                <dt>Overall</dt><dd>{item.parts.note || '—'}</dd>
+                <dt>Curriculum{item.parts.curriculum_rating ? ` (${item.parts.curriculum_rating}/5)` : ''}</dt><dd>{item.parts.curriculum || '—'}</dd>
+                <dt>Overall ({item.score}/5)</dt><dd>{item.parts.note || '—'}</dd>
               </> : <>
                 <dt>Feedback</dt><dd>{item.feedback || '—'}</dd>
                 <dt>Issue raised</dt><dd>{item.issue || '—'}</dd>

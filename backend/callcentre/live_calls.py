@@ -91,7 +91,7 @@ def record(key, event, payload, now=None):
 def current(agent=None, now=None):
     """The calls in progress (one specialist's with ``agent``), with who is on the other end and their case."""
     from .inbound import who_called
-    from .models import CaseTicket
+    from .services import learner_case_id
     now = now or timezone.now()
     state = CycleState.objects.filter(name=LIVE).first()
     names = dict(Agent.objects.values_list('pk', 'display_name'))
@@ -102,8 +102,7 @@ def current(agent=None, now=None):
         if agent and item.get('agent_id') != agent.pk:
             continue
         person = who_called(item.get('number')) if item.get('number') else None
-        case_id = (CaseTicket.objects.open().filter(learner_email__iexact=person['email']).exclude(source_type='satisfaction')
-                   .order_by('pk').values_list('pk', flat=True).first() if person and person.get('email') else None)
+        case_id = learner_case_id((person or {}).get('email'))
         rows.append({**item, 'agent': names.get(item.get('agent_id'), ''), 'name': (person or {}).get('name') or item.get('zoom_name', ''),
                      'role': (person or {}).get('role', ''), 'email': (person or {}).get('email', ''), 'case_id': case_id})
     return sorted(rows, key=lambda row: row['started_at'])

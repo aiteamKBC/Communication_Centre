@@ -108,12 +108,12 @@ def learner_parts(data):
     if 'tutor' not in data:
         return None
     parts = {key: str(data.get(key) or '') for key, _ in PART_LABELS}
-    parts.update({key: data.get(key) for key in ('tutor_rating', 'coach_rating')})
+    parts.update({key: data.get(key) for key in ('tutor_rating', 'coach_rating', 'curriculum_rating')})
     return parts
 
 
 def parts_text(parts):
-    rated = {'tutor': parts.get('tutor_rating'), 'coach': parts.get('coach_rating')}
+    rated = {'tutor': parts.get('tutor_rating'), 'coach': parts.get('coach_rating'), 'curriculum': parts.get('curriculum_rating')}
     return '\n'.join(f'{label}{f" ({rated[key]}/5)" if rated.get(key) else ""}: {parts[key]}' for key, label in PART_LABELS if parts[key])
 
 

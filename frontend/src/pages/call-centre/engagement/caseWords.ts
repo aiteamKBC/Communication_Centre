@@ -57,7 +57,10 @@ export function eventText(kind: string, data: Record<string, unknown>) {
   if (kind === 'case_feedback') {
     // The question this case asked on the call (once for every case asking it): about the tutor, the coach or the LMS.
     const subject = ({ tutor: 'Tutor', coach: 'Coach', lms: 'LMS' } as Record<string, string>)[text('subject')] || human(text('subject'));
-    return [`${subject}: ${data.rating ? `${text('rating')}/5` : data.declined ? 'would not rate' : 'not rated'}`, text('text')].filter(Boolean).join(' · ');
+    const declined = ({ busy: 'busy, no time now', call_back: 'will call us back to give it', refused: 'did not want to give feedback' } as Record<string, string>)[text('reason')];
+    return [`${subject}: ${data.rating ? `${text('rating')}/5` : data.declined ? declined || 'would not give feedback' : 'not rated'}`,
+      data.declined && declined && text('text').toLowerCase() === declined ? '' : text('text'),
+      data.owed_from ? 'given when they called back' : ''].filter(Boolean).join(' · ');
   }
   if (kind === 'feedback_ai_added') {
     // What the AI heard on the call that the typed feedback leaves out: always shown as the AI's, never as typed.
@@ -84,7 +87,8 @@ export function eventText(kind: string, data: Record<string, unknown>) {
   if (kind === 'outcome_call_mismatch') return `Saved as ${human(text('outcome'))}, but Zoom reports ${callResult(text('result'))}`;
   if (kind === 'feedback_call_mismatch') return `Zoom reports ${callResult(text('result'))}`;
   if (data.without_call) return [eventText('', { ...data, without_call: false }), 'saved without a Zoom call'].filter(Boolean).join(' · ');
-  const parts = ['tutor', 'coach', 'curriculum'].filter(key => text(key)).map(key => `${human(key)}: ${text(key)}`)
+  const parts = ['tutor', 'coach', 'curriculum'].filter(key => text(key))
+    .map(key => `${human(key)}${data[`${key}_rating`] ? ` ${text(`${key}_rating`)}/5` : ''}: ${text(key)}`)
     .concat(['note', 'outcome', 'option', 'reason', 'error', 'problem', 'agreed_action'].map(text).filter(Boolean).map(human));
   if (data.score) parts.unshift(`Satisfaction: ${text('score')}/5`);
   return parts.join(' · ');

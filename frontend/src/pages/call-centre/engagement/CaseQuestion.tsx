@@ -2,12 +2,14 @@ import { useState } from 'react';
 import type { OverviewCase } from '../api';
 import { caseAction } from './actions';
 import type { Session } from './actions';
-import { CASE_SUBJECTS, EMPTY_ANSWER, SUBJECT_LABELS, subjectPeople, subjectQuestion } from './feedbackForm';
+import { CASE_SUBJECTS, DECLINE_REASONS, EMPTY_ANSWER, SUBJECT_LABELS, answerPayload, answerProblem, subjectPeople, subjectQuestion } from './feedbackForm';
 import type { Subject, SubjectAnswer } from './feedbackForm';
 import { SubjectFields } from './SatisfactionFeedback';
-import { issueLabel } from './model';
+import { issueLabel, when } from './model';
 
-type Saved = { rating: number | null; text: string; declined: boolean };
+const declineLabel = (reason = '') => DECLINE_REASONS.find(([value]) => value === reason)?.[1] || 'Would not give feedback';
+
+type Saved = { rating: number | null; text: string; declined: boolean; reason?: string };
 type QuestionCase = Pick<OverviewCase, 'id' | 'source_type' | 'coach' | 'issue_name' | 'issue_date' | 'missed_lecture' | 'optional'>;
 type Props = {
   /** This case, the open cases on the call being made (none before the call), and the learner's open cases (the
@@ -48,10 +50,15 @@ function Question({ subject, c, onCall, related = [], saved, session, notify, on
   }
 
   async function save() {
+    const missing = answerProblem(subject, answer);
+    if (missing) {
+      notify(missing, true);
+      return;
+    }
     setBusy(true);
     try {
       await caseAction(session, c.id, 'answer_question', {
-        subject, answer: { rating: answer.rating ? Number(answer.rating) : null, text: answer.text.trim(), declined: answer.declined },
+        subject, answer: answerPayload(answer),
         case_ids: group.map(item => item.id),
       });
       setAnswer(EMPTY_ANSWER);
@@ -72,10 +79,10 @@ function Question({ subject, c, onCall, related = [], saved, session, notify, on
       <p className="lf-question-ask">{subjectQuestion(subject, group, c.coach)}</p>
       {saved && !editing ? (
           <p className="lf-question-saved">
-            <strong>{saved.rating ? `${saved.rating}/5` : 'Would not rate'}</strong> · {saved.text}
+            <strong>{saved.rating ? `${saved.rating}/5` : declineLabel(saved.reason)}</strong>{saved.text && saved.text !== declineLabel(saved.reason) ? ` · ${saved.text}` : ''}
             {others && <small> · {others}</small>}
             <button type="button" className="ed-sheet-link" disabled={busy || session.preview} onClick={() => {
-              setAnswer({ rating: saved.rating ? String(saved.rating) : '', text: saved.text, declined: saved.declined });
+              setAnswer({ rating: saved.rating ? String(saved.rating) : '', text: saved.declined ? '' : saved.text, declined: saved.declined, reason: saved.reason || '' });
               setEditing(true);
             }}>Change</button>
           </p>
@@ -93,5 +100,58 @@ function Question({ subject, c, onCall, related = [], saved, session, notify, on
           </>
         )}
     </section>
+  );
+}
+
+type Owed = { subject: Subject; event_id: number; case_ids: number[]; at: string; by: string };
+
+/** Feedback the learner said they would call back with: each question shown until it is answered, so when they ring
+ * the specialist takes it here, whatever became of the cases it was asked for. */
+export function OwedFeedback({ caseId, owed, session, notify, onSaved }: {
+  caseId: number; owed: Owed[] | undefined; session: Session; notify: (message: string, error?: boolean) => void; onSaved: () => void;
+}) {
+  if (!owed?.length) return null;
+  return (
+    <section className="lf-owed" aria-label="Feedback they will call back with">
+      <h3>Feedback they said they would call back with</h3>
+      {owed.map(item => <OwedQuestion key={item.subject} item={item} caseId={caseId} session={session} notify={notify} onSaved={onSaved} />)}
+    </section>
+  );
+}
+
+function OwedQuestion({ item, caseId, session, notify, onSaved }: {
+  item: Owed; caseId: number; session: Session; notify: (message: string, error?: boolean) => void; onSaved: () => void;
+}) {
+  const [answer, setAnswer] = useState<SubjectAnswer>(EMPTY_ANSWER);
+  const [busy, setBusy] = useState(false);
+  const label = SUBJECT_LABELS[item.subject];
+  async function save() {
+    const missing = answerProblem(item.subject, answer);
+    if (missing) {
+      notify(missing, true);
+      return;
+    }
+    setBusy(true);
+    try {
+      await caseAction(session, caseId, 'answer_owed', { subject: item.subject, answer: answerPayload(answer) });
+      notify(`${label} feedback saved.`);
+      setAnswer(EMPTY_ANSWER);
+      onSaved();
+    } catch (failure) {
+      notify(failure instanceof Error ? failure.message : 'The feedback could not be saved.', true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="lf-question">
+      <h4>{label} feedback <small>asked {when(item.at)}{item.by ? ` by ${item.by}` : ''}, for {item.case_ids.length} case{item.case_ids.length === 1 ? '' : 's'}</small></h4>
+      <SubjectFields subject={item.subject} answer={answer} onChange={setAnswer} rated why="" idPrefix={`owed-${caseId}-${item.subject}`} />
+      <div className="ec-buttons">
+        <button type="button" className="primary" disabled={busy || session.preview || !session.canAct} onClick={() => void save()}>
+          {busy ? 'Saving…' : `Save ${label.toLowerCase()} feedback`}
+        </button>
+      </div>
+    </div>
   );
 }

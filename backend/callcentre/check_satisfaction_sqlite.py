@@ -68,7 +68,8 @@ def main():
         assert ticket.source_data['eligible']
         checked += 1
 
-        feedback = dict(score=4, tutor='Clear sessions.', coach='Supportive.', curriculum='Relevant.', note='Learner is happy with their coaching.')
+        feedback = dict(score=4, tutor='Clear sessions.', coach='Supportive.', curriculum='Relevant.', note='Learner is happy with their coaching.',
+                        tutor_rating=4, coach_rating=4, curriculum_rating=4)
         # A review closes only with its feedback form (or Close without feedback), never with the generic close.
         raises(ValueError, lambda: resolve(ticket.pk, user, note='Try generic close'))
         checked += 1

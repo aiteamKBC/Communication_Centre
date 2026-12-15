@@ -28,7 +28,7 @@ from .learner_satisfaction import held_feedback
 
 # The learner review's form (score; tutor, coach, curriculum and overall), and the answers to a call's questions.
 LEARNER_FORM = {'score': 5, 'tutor': 'Clear sessions.', 'coach': 'Very supportive.', 'curriculum': 'Relevant modules.',
-                'note': 'Very happy with the course so far.'}
+                'note': 'Very happy with the course so far.', 'tutor_rating': 5, 'coach_rating': 4, 'curriculum_rating': 4}
 ANSWERS = {subject: {'rating': 4, 'text': f'Happy with the {subject}.'} for subject in ('tutor', 'coach', 'lms')}
 from .views import rank, with_followup_agent, with_last_call
 

@@ -10,7 +10,7 @@ import '../styles/monthly-history.css';
 
 type Feedback = {
   state: 'completed' | 'waiting' | 'dropped' | 'extra'; score: number | null; problem: string | null; agreed_action: string | null;
-  tutor?: string | null; coach?: string | null; curriculum?: string | null; tutor_rating?: number | null; coach_rating?: number | null;
+  tutor?: string | null; coach?: string | null; curriculum?: string | null; tutor_rating?: number | null; coach_rating?: number | null; curriculum_rating?: number | null;
   note: string | null; next_due_at: string | null; reason?: string;
   /** Zoom's result for the call, when it was not answered (e.g. cut off): the feedback stands, for a manager to check. */
   mismatch?: string;
@@ -95,7 +95,7 @@ export function FeedbackBox({ feedback }: { feedback: Feedback }) {
       <dl>
         {feedback.tutor && <><dt>Tutor{feedback.tutor_rating ? ` (${feedback.tutor_rating}/5)` : ''}</dt><dd>{feedback.tutor}</dd></>}
         {feedback.coach && <><dt>Coach{feedback.coach_rating ? ` (${feedback.coach_rating}/5)` : ''}</dt><dd>{feedback.coach}</dd></>}
-        {feedback.curriculum && <><dt>Curriculum</dt><dd>{feedback.curriculum}</dd></>}
+        {feedback.curriculum && <><dt>Curriculum{feedback.curriculum_rating ? ` (${feedback.curriculum_rating}/5)` : ''}</dt><dd>{feedback.curriculum}</dd></>}
         {feedback.problem && <><dt>Problem</dt><dd>{feedback.problem}</dd></>}
         {feedback.agreed_action && <><dt>Agreed action</dt><dd>{feedback.agreed_action}</dd></>}
         {feedback.note && <><dt>{feedback.tutor ? 'Overall' : 'Note'}</dt><dd>{feedback.note}</dd></>}
