@@ -17,6 +17,7 @@ import SatisfactionFeedback from './SatisfactionFeedback';
 import TechIssue from './TechIssue';
 import { useCase } from './useCase';
 import FormLink from './FormLink';
+import CaseQuestion from './CaseQuestion';
 
 type Props = {
   id: number; overview: Overview; session: Session; selected: boolean;
@@ -55,6 +56,9 @@ export default function CaseCard({ id, overview, session, selected, onSaved, not
   const epa = epaRaw && Object.keys(epaRaw).length ? epaRaw : undefined;
   const canClose = !isSatisfaction(c) && (session.isManager || c.specialist_closes);
   const attendance = c.source_type === 'attendance';
+  // The call being made, for the case's own question: the open cases on it, in order (the first one asking holds it).
+  const callIds = detail.open_call?.ticket_ids || [];
+  const onCall = overview.cases.filter(item => callIds.includes(item.id) && item.status !== 'resolved').sort((a, b) => a.id - b.id);
 
   return (
     <article className={`lf-case${selected ? ' selected' : ''}${late ? ' late' : ''}`} id={`ed-case-${id}`} aria-label={`${issueLabel(c)}: ${caseWhen(c)}`}>
@@ -82,6 +86,7 @@ export default function CaseCard({ id, overview, session, selected, onSaved, not
           )}
           {employer && <p className="lf-note">Learners: {c.employer_learners?.map(l => l.name).join(', ') || 'none in the directory'}</p>}
           {c.ai_summary && <p className="lf-note">AI case review: {c.ai_summary}</p>}
+          {open && <CaseQuestion c={c} onCall={onCall} saved={detail.open_call?.answers || {}} session={session} notify={notify} onSaved={changed} />}
 
           {open && (c.meeting || c.employer_check) && (
             <div className="lf-steps">

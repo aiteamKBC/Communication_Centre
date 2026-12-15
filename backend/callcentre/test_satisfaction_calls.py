@@ -75,9 +75,10 @@ class SatisfactionOnTheCallTests(TestCase):
         CycleState.objects.create(name=satisfaction_calls.SINCE, last_success_at=self.now - timedelta(hours=1))
 
     def case(self, source_type, **fields):
+        fields.setdefault('source_data', {'eligible': True})
         ticket = CaseTicket.objects.create(source_type=source_type, reason_key=f'{source_type}:{uuid.uuid4()}', learner_email='ann@x.test',
                                            learner_name='Ann', learner_phone='+447700900001', coach='Gareth Jones', programme='Data',
-                                           due_at=self.now + timedelta(days=2), source_data={'eligible': True}, **fields)
+                                           due_at=self.now + timedelta(days=2), **fields)
         CaseTicket.objects.filter(pk=ticket.pk).update(created_at=self.now - timedelta(hours=1))
         return CaseTicket.objects.get(pk=ticket.pk)
 
@@ -216,6 +217,50 @@ class SatisfactionOnTheCallTests(TestCase):
         feedback = CaseTicket.objects.get(pk=review.pk).source_data['feedback']
         self.assertEqual((feedback['tutor'], feedback['coach'], feedback['note']), ('Good.', 'Helpful.', 'Happy with the course so far.'))
         self.assertNotIn('tutor_rating', feedback)
+
+    def test_the_answer_saved_in_a_case_goes_on_every_case_asking_it_and_is_not_asked_again(self):
+        from .services import answer_question, open_call
+        lectures = [self.case('attendance') for _ in range(3)]
+        with self.assertRaisesMessage(ValueError, 'Call the learner first'):
+            answer_question(lectures[0].pk, self.user, 'tutor', ANSWERS['tutor'])
+        review = self.case('learner_satisfaction')
+        self.call(*lectures, review)
+        with self.assertRaisesMessage(ValueError, 'does not ask about that'):
+            answer_question(lectures[0].pk, self.user, 'coach', ANSWERS['coach'])
+        with self.assertRaisesMessage(ValueError, 'Choose a rating for the tutor'):
+            answer_question(lectures[0].pk, self.user, 'tutor', {'text': 'Fine.'})
+        answer_question(lectures[1].pk, self.user, 'tutor', {'rating': 3, 'text': 'Sessions are rushed.'})
+        saved = answer_question(lectures[1].pk, self.user, 'tutor', ANSWERS['tutor'])   # changed: the latest counts
+        self.assertEqual(saved['case_ids'], [lecture.pk for lecture in lectures])
+        self.assertEqual(open_call(lectures[0], self.agent)['answers'],
+                         {'tutor': {'rating': 5, 'text': 'Gareth explains clearly.', 'declined': False}})
+        # Saving the call: the tutor is not asked again, and the review takes the tutor answer saved in the case.
+        items = [{'id': c.pk, 'outcome': 'refused'} for c in lectures] + [{'id': review.pk, 'outcome': 'feedback', 'feedback': FEEDBACK}]
+        save_call(lectures[0].pk, self.user, items, note='Talked about the lectures.', answers={'coach': ANSWERS['coach']})
+        for lecture in lectures:
+            self.assertEqual(self.asked(lecture), [('tutor', 3, 'Sessions are rushed.'), ('tutor', 5, 'Gareth explains clearly.')])
+        feedback = CaseTicket.objects.get(pk=review.pk).source_data['feedback']
+        self.assertEqual((feedback['tutor'], feedback['tutor_rating'], feedback['coach']), ('Gareth explains clearly.', 5, 'Andrew does not reply.'))
+
+    def test_the_dashboard_counts_each_answer_once_and_rates_the_coach_on_feedback_about_them(self):
+        lectures = [self.case('attendance', source_data={'eligible': True, 'module': 'Data modelling'}) for _ in range(2)]
+        meeting, review = self.case('mcm_missed'), self.case('learner_satisfaction')
+        intent = self.call(*lectures, meeting, review)
+        self.zoom(intent, text='')
+        items = [{'id': c.pk, 'outcome': 'refused'} for c in lectures + [meeting]]
+        save_call(lectures[0].pk, self.user, items + [{'id': review.pk, 'outcome': 'feedback', 'feedback': {**FEEDBACK, 'score': 5}}],
+                  note='Talked it all through.', answers=ANSWERS)
+        data = insights.dashboard()
+        subjects = data['call_feedback']['subjects']
+        # Two lectures and the review: one tutor answer. The meeting and the review: one coach answer.
+        self.assertEqual((subjects['tutor']['count'], subjects['tutor']['rating'], subjects['coach']['count'], subjects['coach']['rating']),
+                         (1, 5.0, 1, 2.0))
+        tutor = next(item for item in data['call_feedback']['items'] if item['subject'] == 'tutor')
+        self.assertEqual(sorted(case['id'] for case in tutor['cases']), sorted(c.pk for c in lectures))
+        self.assertEqual(tutor['cases'][0]['module'], 'Data modelling')
+        coach, = [p for p in data['coach_profiles'] if p['name'] == 'Gareth Jones']
+        # The learner scored their course 5, but rated the coach 2: the coach is judged on the 2.
+        self.assertEqual((coach['average'], coach['about_coach']['score'], coach['about_coach']['rated']), (5.0, 2.0, 1))
 
     def test_the_employer_keeps_its_own_form(self):
         from .learner_satisfaction import clean_form

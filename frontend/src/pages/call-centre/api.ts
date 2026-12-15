@@ -163,7 +163,8 @@ export type CaseDetail = {
   events: { id: number; kind: string; actor: string; data: Record<string, unknown>; call_id: number | null; created_at: string }[];
   emails: { id: number; kind: string; status: string; mode: string; subject: string; text: string; error: string; created_at: string }[];
   /** The signed-in specialist's call to this learner (last two hours) whose outcome is not saved yet: the cases it covers. */
-  open_call?: { ticket_ids: number[] } | null;
+  /** The call made and not saved yet: its cases, and the answers to its questions already saved in them. */
+  open_call?: { ticket_ids: number[]; answers?: Partial<Record<'tutor' | 'coach' | 'lms', { rating: number | null; text: string; declined: boolean }>> } | null;
   /** Satisfaction feedback saved before Zoom reported its call: waiting (`held`), or `dropped` (call not answered). */
   held_feedback?: HeldFeedback | null;
 };

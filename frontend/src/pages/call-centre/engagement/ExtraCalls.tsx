@@ -18,7 +18,11 @@ type Row = {
   /** Every call made for this learner on the list, with its recordings. */
   call_list: ListCall[];
 };
-type Props = { csrf: string; onOpenCase: (id: number) => void; onChanged: () => void; notify: (message: string, error?: boolean) => void };
+type Props = {
+  csrf: string; onOpenCase?: (id: number) => void; onChanged: () => void; notify: (message: string, error?: boolean) => void;
+  /** A specialist's own Extra call report: only the lists and learners on their desk, nothing to end. */
+  mine?: boolean;
+};
 
 const STATE: Record<Row['state'], [string, string]> = { open: ['Open', 'amber'], done: ['Done', 'green'], ended: ['Ended', ''] };
 const OUTCOMES: Record<string, string> = {
@@ -29,7 +33,8 @@ const outcomeLabel = (result: Result) => OUTCOMES[result.outcome] || human(resul
 
 /** Director page: each list of extra calls sent with Request a call, with how far its calls have got and what each
  * learner's last call recorded. Ending a list closes its open calls, so they leave the specialists' Extra Calls. */
-export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify }: Props) {
+export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify, mine = false }: Props) {
+  const base = mine ? 'requests/mine/' : 'requests/lists/';
   const [lists, setLists] = useState<List[] | null>(null);
   const [error, setError] = useState('');
   const [key, setKey] = useState('');
@@ -43,19 +48,19 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify }: Prop
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
-    api<{ lists: List[] }>('requests/lists/')
+    api<{ lists: List[] }>(base)
       .then(result => { setLists(result.lists); setError(''); })
       .catch(failure => setError(failure instanceof Error ? failure.message : 'The extra calls could not load.'));
-  }, []);
+  }, [base]);
   useEffect(load, [load]);
 
   const loadRows = useCallback((which: string) => {
     setRows(null);
     setAnalysis(null);
-    api<{ cases: Row[]; analysis: Analysis }>(`requests/lists/?key=${encodeURIComponent(which)}`)
+    api<{ cases: Row[]; analysis: Analysis }>(`${base}?key=${encodeURIComponent(which)}`)
       .then(result => { setRows(result.cases); setAnalysis(result.analysis); setError(''); })
       .catch(failure => setError(failure instanceof Error ? failure.message : 'The list could not load.'));
-  }, []);
+  }, [base]);
   useEffect(() => { if (key) loadRows(key); }, [key, loadRows]);
 
   const chosen = lists?.find(list => list.key === key) || null;
@@ -88,7 +93,7 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify }: Prop
     if (!key) return;
     setAsking(true);
     try {
-      await post('requests/lists/', csrf, { action: 'analyse', key });
+      await post(base, csrf, { action: 'analyse', key });
       notify('The AI analysis of this list starts within a minute. Refresh in a few minutes to see it.');
       loadRows(key);
     } catch (failure) {
@@ -115,16 +120,17 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify }: Prop
     <section className="ec-card" aria-label="Extra calls">
       <div className="ec-head">
         <div>
-          <h2>{chosen ? chosen.title : 'Extra calls by manager'}</h2>
+          <h2>{chosen ? chosen.title : mine ? 'Extra call report' : 'Extra calls by manager'}</h2>
           <p className="ec-muted">{chosen
             ? `Sent by ${chosen.requested_by} on ${when(chosen.created_at)}, due ${longDate(chosen.due_at)}. Given to ${chosen.given_to.join(', ')}.`
-            : 'Each list of learners sent with Request a call, and how its calls are going. Open a list to see every learner’s result; end it to take its open calls off the specialists’ desks.'}</p>
+            : mine ? 'Each extra call task the director gave you: your learners on it, your calls with their recordings and transcripts, and the AI’s analysis of what learners said. Open a task and press Analyse now for a fresh analysis.'
+              : 'Each list of learners sent with Request a call, and how its calls are going. Open a list to see every learner’s result; end it to take its open calls off the specialists’ desks.'}</p>
           {chosen && <p>{chosen.purpose}</p>}
           {chosen?.form_url && <p className="ec-muted">Form: <a href={chosen.form_url} target="_blank" rel="noreferrer">{chosen.form_url}</a></p>}
         </div>
         <div className="ec-buttons">
           {chosen && <button type="button" onClick={() => { setKey(''); setRows(null); setAnalysis(null); setOpened(new Set()); setFilter(''); }}>← All lists</button>}
-          {chosen && chosen.open > 0 && <button type="button" className="danger" onClick={() => setEnding(chosen)}>End this list</button>}
+          {!mine && chosen && chosen.open > 0 && <button type="button" className="danger" onClick={() => setEnding(chosen)}>End this list</button>}
           <button type="button" onClick={refresh}>Refresh</button>
         </div>
       </div>
@@ -149,7 +155,7 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify }: Prop
                   <td>
                     <div className="ec-buttons">
                       <button type="button" onClick={() => setKey(list.key)}>Results</button>
-                      {list.open > 0 && <button type="button" className="danger" onClick={() => setEnding(list)}>End</button>}
+                      {!mine && list.open > 0 && <button type="button" className="danger" onClick={() => setEnding(list)}>End</button>}
                     </div>
                   </td>
                 </tr>
@@ -215,7 +221,7 @@ export default function ExtraCalls({ csrf, onOpenCase, onChanged, notify }: Prop
                       <td>
                         <div className="ec-buttons">
                           <button type="button" aria-expanded={open} onClick={() => toggle(row.id)}>{open ? 'Hide calls' : `Calls (${row.call_list.length})`}</button>
-                          <button type="button" onClick={() => onOpenCase(row.id)}>Open case</button>
+                          {onOpenCase && <button type="button" onClick={() => onOpenCase(row.id)}>Open case</button>}
                         </div>
                       </td>
                     </tr>

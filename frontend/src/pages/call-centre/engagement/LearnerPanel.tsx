@@ -155,7 +155,7 @@ export default function LearnerPanel({ id, overview, session, hidden, onOpen, on
       {callCases.length > 0 && (
         <section className="ed-outcome">
           <h3>Record this call</h3>
-          <CallOutcome key={callIds!.join()} callFrom={callCases[0].id} name={c.learner_name} issues={callCases} session={session} notify={notify}
+          <CallOutcome key={callIds!.join()} saved={detail?.open_call?.answers} callFrom={callCases[0].id} name={c.learner_name} issues={callCases} session={session} notify={notify}
             saveLabel="Save the call" onSaved={message => {
               setRecorded(callIds!.join());
               setCalled(null);

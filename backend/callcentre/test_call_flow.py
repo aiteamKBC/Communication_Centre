@@ -487,7 +487,7 @@ class CallFlowTests(TestCase):
     def test_full_case_offers_the_unsaved_call_until_it_is_saved_once(self):
         epa, manual = self.learner_with('epa', 'manual')
         # Straight after Call, any of its cases offers the whole call, before Zoom reports anything.
-        self.assertEqual(open_call(manual, self.agent), {'ticket_ids': sorted([epa.pk, manual.pk])})
+        self.assertEqual(open_call(manual, self.agent), {'ticket_ids': sorted([epa.pk, manual.pk]), 'answers': {}})
         save_call(manual.pk, self.user, [{'id': epa.pk, 'outcome': 'no_answer'}, {'id': manual.pk, 'outcome': 'no_answer'}])
         self.assertIsNone(open_call(epa, self.agent))
         # Saved in Full case, so the Next call screen cannot record it a second time.

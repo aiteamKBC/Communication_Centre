@@ -43,7 +43,7 @@ from .case_filters import add_filter_contexts
 from .rules import (LONDON, OPTIONS, PROMISES, REVIEW_CATEGORIES, SPECIALIST_CLOSES, contact_key, contact_keys, days_late, email_key, holidays_from,
                     is_late, late_cutoff, missed_call, next_workday, normalize_phone, parse_moment, priority, promise_missed, same_contact)
 from .recall import states as recall_states
-from .services import NOT_DISCUSSED, Conflict, form_url, agent_for, call_contact, can_work, claim, close, create_intent, event, open_call, operating_agent, plan_outcome, record_outcome, release, release_fields, reopen, resolve, save_call
+from .services import NOT_DISCUSSED, Conflict, answer_question, form_url, agent_for, call_contact, can_work, claim, close, create_intent, event, open_call, operating_agent, plan_outcome, record_outcome, release, release_fields, reopen, resolve, save_call
 
 logger = logging.getLogger(__name__)
 
@@ -609,6 +609,9 @@ def action(request, pk, command):
         return JsonResponse({'ok': True, 'held': False})
     elif command == 'extra_feedback':
         optional_calls.extra_feedback(pk, request.user, data, acting_agent=agent)
+    elif command == 'answer_question':
+        return JsonResponse({'ok': True, 'answer': answer_question(pk, request.user, str(data.get('subject') or ''),
+                                                                   data.get('answer'), acting_agent=agent)})
     elif command == 'release':
         release(pk, request.user, acting_agent=agent)
     elif command == 'resolve':

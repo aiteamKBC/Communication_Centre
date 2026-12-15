@@ -151,6 +151,9 @@ def completed_reviews():
             # The learner's form (tutor, coach, curriculum, overall) is read as one text, like the older single note.
             'score': score, 'feedback': parts_text(parts) if parts else str(data.get('note') or ''),
             'parts': parts, 'issue': str(data.get('problem') or ''),
+            # The call it was given on (or the Call press, until Zoom reports it): a case question asked on the same
+            # call is the same answer (call_feedback).
+            'call_id': data.get('call_id'), 'intent_id': data.get('intent_id'),
             'action': str(data.get('agreed_action') or ''), 'completed_at': completed,
             'issue_raised': raised_issue(data.get('problem')), 'action_agreed': needs_action(data.get('agreed_action')),
             # Completed before Zoom reported the call and never attached to one since.
@@ -815,11 +818,17 @@ def review_json(review, row):
                    'praise': reading['praise'], 'concerns': reading['concerns']} if reading else None}
 
 
-def coach_profiles(reviews, found, judged):
-    """Each coach in the period: their figures, what learners say about the coach personally (from the per-review
-    reading), their themes, and the AI's judgement of all their reviews (``judged``, all time)."""
+def coach_profiles(reviews, found, judged, about_coach=None):
+    """Each coach in the period: their rating from feedback about the coach only (``about_coach``, call_feedback:
+    the learner's rating of the coach, else the AI's reading of what they said about them), what learners say about
+    the coach personally, their themes, and the AI's judgement of all their reviews (``judged``, all time). The
+    learners' own scores for their course are kept apart (``average`` etc.): they are not a rating of the coach."""
+    about_coach = about_coach or {}
+    groups = by_coach(reviews)
+    for name in about_coach:
+        groups.setdefault(name, [])
     profiles = []
-    for name, items in by_coach(reviews).items():
+    for name, items in groups.items():
         figures = score_figures(items)
         praise = concerns = 0
         for review in items:
@@ -830,8 +839,10 @@ def coach_profiles(reviews, found, judged):
         profiles.append({'name': name, **{key: figures[key] for key in (
             'reviews', 'learners', 'average', 'margin', 'median', 'distribution', 'satisfied_pct', 'dissatisfied', 'issues_raised')},
             'coach_praise': praise, 'coach_concerns': concerns, 'themes': theme_counts(items, found),
-            'review_ids': [review['id'] for review in items], 'ai': judged.get(name)})
-    profiles.sort(key=lambda row: (row['reviews'] < COACH_MIN, row['average'], row['name']))
+            'review_ids': [review['id'] for review in items], 'ai': judged.get(name), 'about_coach': about_coach.get(name)})
+    # Weakest first by what learners say about the coach; those with no feedback about the coach last.
+    profiles.sort(key=lambda row: ((row['about_coach'] or {}).get('score') is None,
+                                   (row['about_coach'] or {}).get('score') or 0, row['name']))
     return profiles
 
 
@@ -863,6 +874,9 @@ def dashboard(period='all', now=None):
         if row and row.state == 'ready':
             sentiments[row.result['sentiment']] += 1
     themes = theme_counts(shown, found)
+    from .call_feedback import feedback as call_feedback   # it reads the reviews this module builds
+    days = PERIODS[period]
+    heard = call_feedback(reviews, found, now - timedelta(days=days) if days else None)
     return {
         'period': period, 'generated_at': now, 'first_review_at': reviews[-1]['completed_at'] if reviews else None,
         'figures': score_figures(shown), 'all_time': score_figures(reviews), 'months': by_month(shown),
@@ -878,7 +892,9 @@ def dashboard(period='all', now=None):
                     'mismatched': sum(bool(r['call'] and r['call']['mismatches']) for r in shown),
                     'call_follow_up': sum(bool(r['call'] and r['call']['follow_up']) for r in shown)},
         'areas': area_counts(shown),
-        'coach_profiles': coach_profiles(shown, found, ((ai.get('insight') or {}).get('coaches') or {})),
+        'coach_profiles': coach_profiles(shown, found, ((ai.get('insight') or {}).get('coaches') or {}), heard['coaches']),
+        # What learners said about their tutor, coach and the LMS: each case's question on a call, and the reviews'.
+        'call_feedback': {'subjects': heard['subjects'], 'items': heard['items']},
         'coach_min': COACH_MIN, 'ai': ai, 'themes_known': THEMES,
         'reviews': [review_json(review, found.get(review['id'])) for review in reviews],
     }

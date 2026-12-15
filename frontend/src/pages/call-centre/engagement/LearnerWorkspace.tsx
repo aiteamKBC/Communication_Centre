@@ -114,7 +114,7 @@ export default function LearnerWorkspace({ id, overview, session, onSaved, notif
       {callCases.length > 0 && (
         <section className="lf-record" aria-labelledby="lf-record-title">
           <h3 id="lf-record-title">Record this call · {callCases.length} {callCases.length === 1 ? 'case' : 'cases'}</h3>
-          <CallOutcome key={callIds!.join()} callFrom={callCases[0].id} name={person.learner_name} issues={callCases} session={session}
+          <CallOutcome key={callIds!.join()} saved={detail?.open_call?.answers} callFrom={callCases[0].id} name={person.learner_name} issues={callCases} session={session}
             notify={notify} onSaved={callSaved} saveLabel="Save the call" />
         </section>
       )}

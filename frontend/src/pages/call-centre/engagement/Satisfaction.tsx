@@ -45,10 +45,26 @@ type CoachJudgement = {
   state: 'ready' | 'error' | 'too_few'; reviews: number; verdict?: string; confidence?: number; dropped?: number;
   strengths?: Finding[]; weaknesses?: Finding[]; not_the_coach?: Finding[];
 };
+/** Figures from what learners said about one subject (call_feedback.summary): their 1-5 ratings, and with the AI's
+ * reading of what they said where they gave none. */
+type SubjectSummary = {
+  count: number; rated: number; ai_scored: number; rating: number | null; score: number | null;
+  distribution: Record<string, number>; declined: number;
+};
+type FeedbackSubject = 'tutor' | 'coach' | 'lms';
+/** One thing a learner said about their tutor, coach or the LMS: a case's question on a call, or their review's. */
+type FeedbackItem = {
+  key: string; source: 'case' | 'review'; subject: FeedbackSubject; rating: number | null; text: string; declined: boolean;
+  at: string; by: string; learner_name: string; learner_email: string; coach: string; programme: string;
+  cases: { id: number; kind: string; module: string }[]; review_id?: number;
+  ai?: { state: Sentiment; point: string } | null; score: number | null; scored_by: 'rated' | 'ai' | null;
+};
 type CoachProfile = {
-  name: string; reviews: number; learners: number; average: number; margin: number | null; median: number;
+  name: string; reviews: number; learners: number; average: number | null; margin: number | null; median: number | null;
   distribution: Record<string, number>; satisfied_pct: number; dissatisfied: number; issues_raised: number;
   coach_praise: number; coach_concerns: number; themes: Theme[]; review_ids: number[]; ai: CoachJudgement | null | undefined;
+  /** From feedback about the coach only: never the learners' score for their whole course. */
+  about_coach: SubjectSummary | null;
 };
 /** Which points of a review to show and highlight: praise or concerns, of one theme, about the coach or not. */
 type Pick = { kind: 'praise' | 'concerns'; theme?: string; about?: 'coach' | 'not_coach' };
@@ -66,6 +82,7 @@ type Dashboard = {
   figures: Figures; all_time: Figures;
   months: { month: string; reviews: number; average: number; satisfied_pct: number; dissatisfied: number; issues_raised: number }[];
   programmes: Group[]; coaches: Group[]; coach_profiles: CoachProfile[]; coach_min: number;
+  call_feedback?: { subjects: Record<FeedbackSubject, SubjectSummary>; items: FeedbackItem[] };
   coverage: {
     done_this_quarter: number; closed_this_quarter: number; remaining: number; overdue: number; first_review: number;
     not_eligible: number; coverage_pct: number | null; closed_reasons: { reason: string; label: string; count: number }[];
@@ -81,7 +98,7 @@ type Dashboard = {
 };
 type Filters = { query: string; score: string; sentiment: string; theme: string; only: string };
 
-const TABS: [string, string][] = [['overview', 'Overview'], ['ai', 'AI analysis'], ['coaches', 'Coaches'], ['reviews', 'Reviews'],
+const TABS: [string, string][] = [['overview', 'Overview'], ['ai', 'AI analysis'], ['coaches', 'Coaches'], ['feedback', 'Tutor, coach & LMS'], ['reviews', 'Reviews'],
   ['groups', 'Programmes'], ['coverage', 'Coverage']];
 const FIELD_LABEL: Record<TextField, string> = { feedback: 'Feedback', issue: 'Issue raised', action: 'Agreed action' };
 const ABOUT_LABEL: Record<About, string> = { coach: 'about the coach', college: 'about the college', employer: 'about the employer', learner: 'about their own situation' };
@@ -483,13 +500,53 @@ const STATE_NOTE: Record<string, string> = {
 
 /** One coach at a time: their learners' scores, what learners say about the coach personally, and the AI's fair
  * judgement (the coach is never blamed for the college's systems, the employer or the learner's circumstances). */
-function Coaches({ data, reviews, selected, onSelect, onLens }: {
+const SUBJECT_NAMES: Record<FeedbackSubject, string> = { tutor: 'Tutor', coach: 'Coach', lms: 'LMS' };
+
+/** A score out of 5 from feedback about one subject, saying what it rests on. */
+function scoreNote(summary: SubjectSummary | null | undefined) {
+  if (!summary?.count) return 'No feedback about them yet';
+  const parts = [summary.rated && `${summary.rated} rated by the learner`, summary.ai_scored && `${summary.ai_scored} from the AI’s reading`].filter(Boolean);
+  return `${plural(summary.count, 'learner comment')}: ${parts.join(', ')}`;
+}
+
+/** What learners said about a tutor, a coach or the LMS, newest first: their rating, or the AI's reading. */
+function FeedbackList({ items, onOpenCase, showCoach = false }: { items: FeedbackItem[]; onOpenCase: (id: number) => void; showCoach?: boolean }) {
+  if (!items.length) return <p className="sat-empty">Nothing yet.</p>;
+  return (
+    <ol className="sat-feedback-list">
+      {items.map(item => (
+        <li key={item.key}>
+          <header>
+            {item.rating ? <Score score={item.rating} /> : item.ai ? <span className="sat-ai-added" title="No rating given: scored from the AI’s reading of what they said">✦ AI: {item.ai.state}</span>
+              : <span className="sat-muted">{item.declined ? 'Would not rate' : 'Not rated'}</span>}
+            <strong>{item.learner_name}</strong>
+            <small>{day(item.at)} · {item.cases.map(c => [c.kind, c.module].filter(Boolean).join(': ')).join(', ')}{showCoach && item.coach ? ` · Coach ${item.coach}` : ''}</small>
+            <button type="button" onClick={() => onOpenCase(item.cases[0].id)}>Open case</button>
+          </header>
+          {item.text && <p>{item.text}</p>}
+          {item.ai?.point && <p className="sat-muted">✦ AI reading: {item.ai.point}</p>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Each coach, judged on what learners say about the coach personally: their 1-5 rating of the coach on a call, else
+ * the AI's reading of what they said about them. The learners' score for their whole course with that coach is a
+ * separate view: it is not a rating of the coach. */
+function Coaches({ data, reviews, selected, onSelect, onLens, onOpenCase }: {
   data: Dashboard; reviews: Review[]; selected: string | null; onSelect: (name: string) => void; onLens: (lens: Lens) => void;
+  onOpenCase: (id: number) => void;
 }) {
-  const profiles = data.coach_profiles;
-  if (!profiles.length) return <p className="sat-empty">No review in this period names a coach.</p>;
+  const [overall, setOverall] = useState(false);
+  const profiles = overall
+    ? [...data.coach_profiles].filter(p => p.reviews).sort((a, b) => (a.reviews < data.coach_min ? 1 : 0) - (b.reviews < data.coach_min ? 1 : 0) || (a.average || 0) - (b.average || 0))
+    : data.coach_profiles;
+  if (!profiles.length) return <p className="sat-empty">No feedback in this period names a coach.</p>;
   const coach = profiles.find(p => p.name === selected) || profiles[0];
   const mine = reviews.filter(r => coach.review_ids.includes(r.id));
+  const said = (data.call_feedback?.items || []).filter(item => item.subject === 'coach' && item.coach === coach.name);
+  const about = coach.about_coach;
   const judged = coach.ai;
   const lens = (title: string, kind: Pick['kind'], about: 'coach' | 'not_coach') => onLens({
     title: `${coach.name}: ${title}`, pick: { kind, about },
@@ -498,12 +555,21 @@ function Coaches({ data, reviews, selected, onSelect, onLens }: {
   return (
     <div className="sat-coaches">
       <nav className="sat-coach-list" aria-label="Coaches">
-        <p className="sat-muted">Weakest average first. <span className="good">+</span> learners praising the coach, <span className="bad">−</span> with a concern about them.</p>
+        <div className="sat-coach-mode" role="group" aria-label="What to rate coaches by">
+          <button type="button" aria-pressed={!overall} onClick={() => setOverall(false)}>About the coach</button>
+          <button type="button" aria-pressed={overall} onClick={() => setOverall(true)}>Learners’ course score</button>
+        </div>
+        <p className="sat-muted">{overall
+          ? 'The learners’ score for their whole course, grouped by their coach. This is not a rating of the coach.'
+          : 'Rated on what learners say about the coach personally: their rating of the coach, else the AI’s reading. Weakest first.'}</p>
         {profiles.map(p => (
           <button key={p.name} type="button" aria-current={p.name === coach.name ? 'true' : undefined} onClick={() => onSelect(p.name)}>
-            <span className="sat-list-text"><strong>{p.name}</strong><small>{plural(p.reviews, 'review')}{p.reviews < data.coach_min ? ', too few to judge' : ''}</small></span>
-            <span className="sat-coach-avg" style={{ color: p.average < 3.5 ? '#8f3341' : undefined }}>{fixed(p.average)}</span>
-            <span className="sat-coach-marks"><b className="good">+{p.coach_praise}</b><b className={p.coach_concerns ? 'bad' : 'sat-muted'}>−{p.coach_concerns}</b></span>
+            <span className="sat-list-text"><strong>{p.name}</strong><small>{overall
+              ? `${plural(p.reviews, 'review')}${p.reviews < data.coach_min ? ', too few to judge' : ''}`
+              : p.about_coach?.count ? plural(p.about_coach.count, 'comment') : 'No feedback about them yet'}</small></span>
+            {overall
+              ? <span className="sat-coach-avg" style={{ color: (p.average || 5) < 3.5 ? '#8f3341' : undefined }}>{fixed(p.average)}</span>
+              : <span className="sat-coach-avg" style={{ color: (p.about_coach?.score ?? 5) < 3.5 ? '#8f3341' : undefined }}>{fixed(p.about_coach?.score)}</span>}
           </button>
         ))}
       </nav>
@@ -511,49 +577,88 @@ function Coaches({ data, reviews, selected, onSelect, onLens }: {
         <header className="sat-coach-head sat-span-3">
           <div>
             <h2>{coach.name}</h2>
-            <p className="sat-muted">{plural(coach.reviews, 'review')} from {plural(coach.learners, 'learner')} in this period.</p>
+            <p className="sat-muted">{overall ? `${plural(coach.reviews, 'review')} from ${plural(coach.learners, 'learner')} in this period.` : scoreNote(about)}</p>
           </div>
-          <button type="button" onClick={() => onLens({ title: `${coach.name}: all reviews`, ids: mine.map(r => r.id) })}>Read all their reviews</button>
+          {mine.length > 0 && <button type="button" onClick={() => onLens({ title: `${coach.name}: all reviews`, ids: mine.map(r => r.id) })}>Read all their learners’ reviews</button>}
         </header>
-        <section className="sat-tiles wide sat-span-3" aria-label="Figures">
-          <Tile label="Average" value={`${fixed(coach.average)} / 5`} note={coach.margin !== null ? `±${fixed(coach.margin)} (95% confidence)` : 'Too few reviews for a margin'}
-            tone={coach.average < 3.5 ? 'bad' : undefined} />
-          <Tile label="Satisfied" value={pct(coach.satisfied_pct)} note="Scored 4 or 5" />
-          <Tile label="Scored 1 or 2" value={coach.dissatisfied} tone={coach.dissatisfied ? 'bad' : undefined} />
-          <Tile label="Praise the coach" value={coach.coach_praise} note="Learners who say something good about them" tone="good"
-            onClick={coach.coach_praise ? () => lens('praise about the coach', 'praise', 'coach') : undefined} />
-          <Tile label="Concerns about the coach" value={coach.coach_concerns} note="About the coach personally" tone={coach.coach_concerns ? 'bad' : undefined}
-            onClick={coach.coach_concerns ? () => lens('concerns about the coach', 'concerns', 'coach') : undefined} />
-        </section>
-        <Panel title="How their learners scored" className="sat-span-3">
-          <Segmented label="Reviews per score" parts={[5, 4, 3, 2, 1].map(score => ({
-            key: String(score), label: `Scored ${score}`, value: coach.distribution[String(score)] || 0, colour: SCORE_COLOUR[score],
-          }))} />
-        </Panel>
-        {!judged ? (
-          <p className="sat-empty sat-span-3">The AI judges this coach at the next analysis.</p>
-        ) : judged.state === 'too_few' ? (
-          <p className="sat-empty sat-span-3">Only {plural(judged.reviews, 'review')}: too few for a fair judgement (the AI needs at least {data.coach_min}).</p>
-        ) : judged.state !== 'ready' ? (
-          <p className="ec-alert sat-span-3">{STATE_NOTE[judged.state]}</p>
-        ) : (
-          <>
-            <section className="sat-verdict sat-span-3" aria-label="AI judgement">
-              <p className="sat-muted">The AI’s judgement of all {plural(judged.reviews, 'review')} of this coach (all time), confidence {Math.round((judged.confidence || 0) * 100)}%.</p>
-              <p>{judged.verdict}</p>
-            </section>
-            <Findings title="What learners value" note="About the coach personally." tone="pro" items={judged.strengths} empty="Nothing stands out yet."
-              pick={{ kind: 'praise', about: 'coach' }} onLens={onLens} />
-            <Findings title="To improve" note="About the coach personally." tone="con" items={judged.weaknesses} empty="Learners raise nothing about the coach personally."
-              pick={{ kind: 'concerns', about: 'coach' }} onLens={onLens} />
-            <Findings title="Not the coach’s doing" note="The college’s systems, the employer, or the learner’s circumstances." tone="issue"
-              items={judged.not_the_coach} empty="Nothing else raised." pick={{ kind: 'concerns', about: 'not_coach' }} onLens={onLens} />
-          </>
-        )}
-        <Panel title="Themes in their reviews" note="Praise and concerns of any kind in this coach’s reviews, in the chosen period." className="sat-span-3">
-          <ThemeBalance themes={coach.themes} reviews={mine} onLens={onLens} about={`From ${coach.name}’s reviews.`} />
-        </Panel>
+        {overall ? <>
+          <p className="sat-note sat-span-3">The learners’ score for their whole course (1–5), from reviews of learners this coach looks after. It covers the course, the tutors, the LMS and more: it is not a rating of the coach.</p>
+          <section className="sat-tiles wide sat-span-3" aria-label="Figures">
+            <Tile label="Learners’ course score" value={`${fixed(coach.average)} / 5`} note={coach.margin !== null ? `±${fixed(coach.margin)} (95% confidence)` : 'Too few reviews for a margin'}
+              tone={(coach.average || 5) < 3.5 ? 'bad' : undefined} />
+            <Tile label="Satisfied with the course" value={pct(coach.satisfied_pct)} note="Scored 4 or 5" />
+            <Tile label="Scored 1 or 2" value={coach.dissatisfied} tone={coach.dissatisfied ? 'bad' : undefined} />
+          </section>
+          <Panel title="How their learners scored their course" className="sat-span-3">
+            <Segmented label="Reviews per score" parts={[5, 4, 3, 2, 1].map(score => ({
+              key: String(score), label: `Scored ${score}`, value: coach.distribution[String(score)] || 0, colour: SCORE_COLOUR[score],
+            }))} />
+          </Panel>
+          <Panel title="Themes in their learners’ reviews" note="Praise and concerns of any kind in these reviews, in the chosen period." className="sat-span-3">
+            <ThemeBalance themes={coach.themes} reviews={mine} onLens={onLens} about={`From reviews of ${coach.name}’s learners.`} />
+          </Panel>
+        </> : <>
+          <section className="sat-tiles wide sat-span-3" aria-label="Figures">
+            <Tile label="Coach rating" value={about?.score !== null && about?.score !== undefined ? `${fixed(about.score)} / 5` : '—'}
+              note="From feedback about the coach only" tone={(about?.score ?? 5) < 3.5 ? 'bad' : undefined} />
+            <Tile label="Rated by learners" value={about?.rating !== null && about?.rating !== undefined ? `${fixed(about.rating)} / 5` : '—'}
+              note={`${about?.rated || 0} learners rated the coach on a call`} />
+            <Tile label="From the AI’s reading" value={about?.ai_scored || 0} note="What they said about the coach, where they gave no rating" />
+            <Tile label="Praise the coach" value={coach.coach_praise} note="Reviews with something good about them" tone="good"
+              onClick={coach.coach_praise ? () => lens('praise about the coach', 'praise', 'coach') : undefined} />
+            <Tile label="Concerns about the coach" value={coach.coach_concerns} note="About the coach personally" tone={coach.coach_concerns ? 'bad' : undefined}
+              onClick={coach.coach_concerns ? () => lens('concerns about the coach', 'concerns', 'coach') : undefined} />
+          </section>
+          {judged?.state === 'ready' && (
+            <>
+              <section className="sat-verdict sat-span-3" aria-label="AI judgement">
+                <p className="sat-muted">The AI’s judgement of what learners say about this coach in all {plural(judged.reviews, 'review')} (all time), confidence {Math.round((judged.confidence || 0) * 100)}%.</p>
+                <p>{judged.verdict}</p>
+              </section>
+              <Findings title="What learners value" note="About the coach personally." tone="pro" items={judged.strengths} empty="Nothing stands out yet."
+                pick={{ kind: 'praise', about: 'coach' }} onLens={onLens} />
+              <Findings title="To improve" note="About the coach personally." tone="con" items={judged.weaknesses} empty="Learners raise nothing about the coach personally."
+                pick={{ kind: 'concerns', about: 'coach' }} onLens={onLens} />
+              <Findings title="Not the coach’s doing" note="The college’s systems, the employer, or the learner’s circumstances." tone="issue"
+                items={judged.not_the_coach} empty="Nothing else raised." pick={{ kind: 'concerns', about: 'not_coach' }} onLens={onLens} />
+            </>
+          )}
+          {judged && judged.state !== 'ready' && judged.state !== 'too_few' && <p className="ec-alert sat-span-3">{STATE_NOTE[judged.state]}</p>}
+          <Panel title="What learners said about the coach" className="sat-span-3"
+            note="Their rating of the coach and their words, from the case questions on calls and from satisfaction reviews. Where they gave no rating, the AI’s reading is marked ✦.">
+            <FeedbackList items={said} onOpenCase={onOpenCase} />
+          </Panel>
+        </>}
       </div>
+    </div>
+  );
+}
+
+/** What learners said about their tutor, their coach and the LMS: each case's question on a call (a missed lecture:
+ * the tutor; a review, coaching meeting or EPA: the coach; a technical issue: the LMS) and their reviews'. */
+function TutorCoachLms({ data, onOpenCase }: { data: Dashboard; onOpenCase: (id: number) => void }) {
+  const [subject, setSubject] = useState<FeedbackSubject | ''>('');
+  const feedback = data.call_feedback;
+  if (!feedback) return <p className="sat-empty">Not available yet.</p>;
+  const shown = feedback.items.filter(item => !subject || item.subject === subject);
+  return (
+    <div className="sat-grid">
+      <section className="sat-tiles wide sat-span-3" aria-label="Ratings">
+        {(['tutor', 'coach', 'lms'] as FeedbackSubject[]).map(key => {
+          const item = feedback.subjects[key];
+          return <Tile key={key} label={`${SUBJECT_NAMES[key]} rating`} value={item.rating !== null ? `${fixed(item.rating)} / 5` : '—'}
+            note={item.count ? `${item.rated} rated by learners · ${plural(item.count, 'comment')}` : 'Nothing asked yet'}
+            tone={(item.rating ?? 5) < 3.5 ? 'bad' : undefined} onClick={item.count ? () => setSubject(key) : undefined} />;
+        })}
+      </section>
+      <Panel title="What learners said" className="sat-span-3"
+        note="Asked once per call for every case about the same thing (three missed lectures: the tutor once), and from satisfaction reviews. Ratings are the learner’s, out of 5."
+        action={<select aria-label="Show" value={subject} onChange={event => setSubject(event.target.value as FeedbackSubject | '')}>
+          <option value="">Tutor, coach and LMS</option>
+          {(['tutor', 'coach', 'lms'] as FeedbackSubject[]).map(key => <option key={key} value={key}>{SUBJECT_NAMES[key]} only</option>)}
+        </select>}>
+        <FeedbackList items={shown} onOpenCase={onOpenCase} showCoach />
+      </Panel>
     </div>
   );
 }
@@ -1061,7 +1166,8 @@ export default function Satisfaction({ csrf, onOpenCase }: { csrf: string; onOpe
         <div className={`sat-body${loading ? ' sat-stale' : ''}`} role="tabpanel">
           {tab === 'overview' && <Overview data={data} period={period} onTab={key => go({ tab: key })} onOpen={setOpenId} onFilter={filterReviews} />}
           {tab === 'ai' && <Analysis data={data} reviews={periodReviews} csrf={csrf} onAsked={refresh} onOpen={setOpenId} onLens={setLens} />}
-          {tab === 'coaches' && <Coaches data={data} reviews={periodReviews} selected={params.get('coach')} onSelect={name => go({ coach: name })} onLens={setLens} />}
+          {tab === 'coaches' && <Coaches data={data} reviews={periodReviews} selected={params.get('coach')} onSelect={name => go({ coach: name })} onLens={setLens} onOpenCase={onOpenCase} />}
+          {tab === 'feedback' && <TutorCoachLms data={data} onOpenCase={onOpenCase} />}
           {tab === 'reviews' && <Reviews data={data} period={period} filters={filters} onFilters={setFilters} onOpen={setOpenId} />}
           {tab === 'groups' && (
             <div className="sat-grid sat-halves">

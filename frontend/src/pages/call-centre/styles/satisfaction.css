@@ -329,3 +329,12 @@
 .kbc-portals .sat-heard-areas > div { display: grid; grid-template-columns: 9rem 1fr; gap: .5rem; }
 .kbc-portals .sat-heard-areas dt { font-weight: 600; color: #563189; }
 .kbc-portals .sat-heard-areas dd { margin: 0; }
+.kbc-portals .sat-coach-mode { display: flex; gap: .25rem; margin-bottom: .5rem; }
+.kbc-portals .sat-coach-mode button { flex: 1; font-size: .8rem; }
+.kbc-portals .sat-coach-mode button[aria-pressed="true"] { background: #563189; color: #fff; }
+.kbc-portals .sat-note { margin: 0; padding: .6rem .75rem; border-left: 3px solid #aaa3b5; background: #f6f4f9; }
+.kbc-portals .sat-feedback-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.kbc-portals .sat-feedback-list li { border: 1px solid #e6e1ee; border-radius: 8px; padding: .6rem .75rem; }
+.kbc-portals .sat-feedback-list header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.kbc-portals .sat-feedback-list header button { margin-left: auto; }
+.kbc-portals .sat-feedback-list p { margin: .35rem 0 0; }

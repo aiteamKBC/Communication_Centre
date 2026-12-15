@@ -257,3 +257,35 @@ class RequestAnalysisTests(TestCase):
         self.assertEqual(post(self.biba.user, {'action': 'analyse', 'key': KEY})[0], 403)
         self.assertEqual(post(self.director, {'action': 'analyse', 'key': str(uuid.uuid4())})[0], 400)
         self.assertEqual(CycleState.objects.get(name=analysis.ANALYSE_REQUEST).details['keys'], [KEY])
+
+    @override_settings(**AI_ON)
+    def test_a_specialist_sees_only_the_tasks_and_learners_on_their_desk_and_can_ask_for_an_analysis(self):
+        from .manage_views import my_call_request_lists
+        users = get_user_model().objects
+        safiyah = Agent.objects.create(user=users.create_user('safiyah'), display_name='Safiyah', zoom_email='s@kbc.test',
+                                       zoom_account='student')
+        mine = self.case('daniel')
+        theirs = self.case('ella')
+        CaseTicket.objects.filter(pk=theirs.pk).update(source_data={**theirs.source_data, 'assigned_agent_id': safiyah.pk})
+        other_key = str(uuid.uuid4())
+        self.case('fred', key=other_key)   # Biba's only
+
+        def call(user, method='get', data=None, query=''):
+            factory = RequestFactory()
+            request = (factory.get(f'/{query}') if method == 'get'
+                       else factory.post('/', json.dumps(data), content_type='application/json'))
+            request.user, request._dont_enforce_csrf_checks = user, True
+            with mock.patch('callcentre.views.refused', return_value=None):
+                response = my_call_request_lists(request)
+            return response.status_code, json.loads(response.content)
+        status, data = call(safiyah.user)
+        self.assertEqual((status, [(item['key'], item['total']) for item in data['lists']]), (200, [(KEY, 1)]))
+        status, data = call(safiyah.user, query=f'?key={KEY}')
+        self.assertEqual([row['id'] for row in data['cases']], [theirs.pk])
+        self.assertEqual(call(safiyah.user, query=f'?key={other_key}')[0], 400)   # no learner of theirs on it
+        self.assertEqual(call(safiyah.user, 'post', {'action': 'analyse', 'key': other_key})[0], 400)
+        self.assertEqual(call(safiyah.user, 'post', {'action': 'analyse', 'key': KEY}), (200, {'requested': True}))
+        self.assertEqual(call(safiyah.user, 'post', {'action': 'end', 'key': KEY})[0], 400)
+        status, data = call(self.biba.user)
+        self.assertEqual(sorted((item['key'], item['total']) for item in data['lists']), sorted([(KEY, 1), (other_key, 1)]))
+        self.assertEqual(mine.pk, call(self.biba.user, query=f'?key={KEY}')[1]['cases'][0]['id'])

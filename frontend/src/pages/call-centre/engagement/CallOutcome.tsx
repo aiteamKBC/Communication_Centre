@@ -74,10 +74,12 @@ type Props = {
   /** Booking and email actions for one case. */
   tools?: (c: OverviewCase) => ReactNode;
   saveLabel?: string;
+  /** The call's questions already answered in its cases (CaseQuestion): not asked again here. */
+  saved?: Partial<Record<Subject, { rating: number | null; text: string; declined: boolean }>>;
 };
 
 /** One form for the whole call: did they answer, then (if so) one row per kind of case, saved together. */
-export default function CallOutcome({ callFrom, name, issues, session, notify, onSaved, closed = new Set(), tools, saveLabel = 'Save and next' }: Props) {
+export default function CallOutcome({ callFrom, name, issues, session, notify, onSaved, closed = new Set(), tools, saveLabel = 'Save and next', saved = {} }: Props) {
   const [answer, setAnswer] = useState('');
   const [picked, setPicked] = useState<Map<number, string>>(new Map());
   const [caseNotes, setCaseNotes] = useState<Map<number, string>>(new Map());
@@ -143,7 +145,7 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
         ? feedbackProblem(formOf(c), c.source_type === 'employer_feedback', c.source_type === 'learner_satisfaction') : '';
       if (missingFeedback) return `${issueLabel(c)}: ${missingFeedback}`;
     }
-    for (const { subject, rated } of subjects) {
+    for (const { subject, rated } of subjects.filter(item => !saved[item.subject])) {
       const given = answerOf(subject);
       const label = SUBJECT_LABELS[subject];
       if (rated && !given.declined && !given.rating) return `${label}: choose the rating they gave, or tick that they would not give one.`;
@@ -175,7 +177,7 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
         return { id: c.id, outcome, option, note: answered ? (caseNotes.get(c.id) || '').trim() : '', form_saved: formsSaved.has(c.id),
           ...(answered && outcome === FEEDBACK ? { feedback: feedbackPayload(form, c.source_type === 'employer_feedback') } : {}) };
       });
-      const given = Object.fromEntries(subjects.map(({ subject }) => {
+      const given = Object.fromEntries(subjects.filter(item => !saved[item.subject]).map(({ subject }) => {
         const answer = answerOf(subject);
         return [subject, { rating: answer.rating ? Number(answer.rating) : null, text: answer.text.trim(), declined: answer.declined }];
       }));
@@ -315,7 +317,10 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
         <section className="ed-call-questions" aria-label="Questions on this call">
           <h3>Asked on this call</h3>
           <small>Each one once for the call, for every case that asks it.</small>
-          {subjects.map(({ subject, cases, rated, review }) => (
+          {subjects.map(({ subject, cases, rated, review }) => saved[subject] ? (
+            <p key={subject} className="lf-question-saved"><strong>{SUBJECT_LABELS[subject]}</strong> · answered in the case:
+              {' '}{saved[subject]!.rating ? `${saved[subject]!.rating}/5` : 'would not rate'} · {saved[subject]!.text}</p>
+          ) : (
             <SubjectFields key={subject} subject={subject} answer={answerOf(subject)} rated={rated} idPrefix={`call-q-${subject}`}
               why={[...new Set(cases.map(c => issueLabel(c)))].map(label => {
                 const count = cases.filter(c => issueLabel(c) === label).length;

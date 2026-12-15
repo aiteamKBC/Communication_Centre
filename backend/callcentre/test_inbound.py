@@ -159,7 +159,7 @@ class InboundTests(InboundBase):
         intent = CallIntent.objects.get(matched_call=call)
         self.assertEqual((intent.agent_id, list(intent.tickets.values_list('pk', flat=True))), (self.alice.pk, [self.ann.pk]))
         self.assertTrue(TicketEvent.objects.filter(ticket=self.ann, kind='inbound_call').exists())
-        self.assertEqual(open_call(self.ann, self.alice), {'ticket_ids': [self.ann.pk]})   # the after-call form
+        self.assertEqual(open_call(self.ann, self.alice), {'ticket_ids': [self.ann.pk], 'answers': {}})   # the after-call form
         from .test_call_flow import ANSWERS
         self.assertTrue(save_call(self.ann.pk, self.alice.user, [{'id': self.ann.pk, 'outcome': 'reached', 'option': 'epa_step'}],
                                   answers=ANSWERS))

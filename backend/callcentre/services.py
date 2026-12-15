@@ -651,7 +651,43 @@ def open_call(ticket, agent):
               .order_by('-created_at').first())
     if not intent or call_saved(intent):
         return None
-    return {'ticket_ids': sorted(intent.tickets.values_list('pk', flat=True))}
+    return {'ticket_ids': sorted(intent.tickets.values_list('pk', flat=True)), 'answers': call_answers(intent)}
+
+
+def call_answers(intent):
+    """The answers to this call's questions already saved in its cases (``answer_question``): ``{subject: answer}``,
+    the latest for each subject."""
+    found = {}
+    for data in (TicketEvent.objects.filter(kind=CASE_FEEDBACK, data__intent_id=intent.pk).order_by('id')
+                 .values_list('data', flat=True)):
+        found[data['subject']] = {key: data.get(key) for key in ('rating', 'text', 'declined')}
+    return found
+
+
+def asks(ticket, subject):
+    return not optional(ticket.source_data) and subject in CASE_SUBJECTS.get(ticket.source_type, ())
+
+
+@transaction.atomic(using=DB)
+def answer_question(ticket_id, user, subject, answer, acting_agent=None):
+    """The learner's answer to a case's question (a rating out of 5 and what they said about the tutor, the coach or the
+    LMS), saved in the case during the call: once for the call, on every open case on it that asks the same thing
+    (five missed lectures: the tutor once). Saving again replaces it. Returns the answer and the cases it is on."""
+    ticket = CaseTicket.objects.get(pk=ticket_id)
+    agent = can_work(ticket, user, acting_agent=acting_agent)
+    if not agent:
+        raise PermissionDenied('Only the specialist making the call can record its feedback.')
+    if subject not in SUBJECT_NAMES or not asks(ticket, subject):
+        raise ValueError('This case does not ask about that.')
+    intent = (CallIntent.objects.filter(agent=agent, tickets=ticket, created_at__gte=timezone.now() - PENDING_OUTCOME_WINDOW)
+              .order_by('-created_at').first())
+    if not intent or call_saved(intent):
+        raise ValueError('Call the learner first: this feedback is what they say on the call.')
+    found = clean_subjects({subject: answer}, {subject}, {subject})[subject]
+    cases = [case for case in intent.tickets.all().order_by('pk') if case.status != 'resolved' and asks(case, subject)]
+    for case in cases:
+        event(case, CASE_FEEDBACK, {'subject': subject, **found, 'intent_id': intent.pk}, agent)
+    return {'subject': subject, **found, 'case_ids': [case.pk for case in cases]}
 
 
 # A case on the call that was not talked about: no outcome, it goes back to the list on the follow-up date.
@@ -693,6 +729,7 @@ def save_call(ticket_id, user, items, note='', callback_at=None, acting_agent=No
              for subject in CASE_SUBJECTS.get(ticket.source_type, ())}
     reviewed = any(ticket.source_type == 'learner_satisfaction' and outcome == FEEDBACK for ticket, outcome in discussed)
     needed = rated | ({'tutor', 'coach'} if reviewed else set())
+    saved = call_answers(intent)
     applied = True
     for item in items:
         ticket = on_call[item['id']]
@@ -701,7 +738,7 @@ def save_call(ticket_id, user, items, note='', callback_at=None, acting_agent=No
         try:
             if ticket.source_type in SATISFACTION_TYPES and not optional(ticket.source_data) and outcome not in (
                     'no_answer', 'wrong_number', 'callback'):
-                applied = satisfaction_outcome(ticket, user, agent, item, outcome, text, answers, rated) and applied
+                applied = satisfaction_outcome(ticket, user, agent, item, outcome, text, answers, rated, saved) and applied
             elif optional(ticket.source_data) and outcome != 'callback':
                 # An optional call is never a task: saving it closes it, whatever happened (a callback keeps it).
                 event(ticket, 'optional_outcome', {'outcome': outcome, 'option': option, 'note': text, 'intent_id': intent.pk}, agent)
@@ -731,18 +768,20 @@ def save_call(ticket_id, user, items, note='', callback_at=None, acting_agent=No
             # Name the case, so the specialist knows which row to fix.
             raise type(exc)(f'{ticket.get_source_type_display()}: {exc}') from exc
     # Checked once every case's own outcome is: a case's own problem is named first. Nothing is saved if this fails.
-    subjects = clean_subjects(answers, needed, rated)
+    # A question already answered in the case during the call (answer_question) is not asked again.
+    subjects = {**clean_subjects(answers, needed - set(saved), rated), **saved}
     for ticket, outcome in discussed:
         if optional(ticket.source_data):
             continue
         for subject in CASE_SUBJECTS.get(ticket.source_type, ()):
-            event(ticket, CASE_FEEDBACK, {'subject': subject, **subjects[subject], 'intent_id': intent.pk}, agent)
+            if not ticket.events.filter(kind=CASE_FEEDBACK, data__intent_id=intent.pk, data__subject=subject).exists():
+                event(ticket, CASE_FEEDBACK, {'subject': subject, **subjects[subject], 'intent_id': intent.pk}, agent)
     # Marks the call as recorded, so it is not offered or saved again (Next call and Full case show the same call).
     event(on_call[ticket_id], 'call_saved', {'intent_id': intent.pk}, agent)
     return applied
 
 
-def satisfaction_outcome(ticket, user, agent, item, outcome, note, answers=None, rated=frozenset()):
+def satisfaction_outcome(ticket, user, agent, item, outcome, note, answers=None, rated=frozenset(), saved=None):
     """A satisfaction review on an answered call: completed with the feedback given on it, or closed as declined (with
     what they said). Not answered, a wrong number or a callback are saved like any case's; nothing else is accepted, so
     a review is never left undone on an answered call. A learner's tutor and coach feedback are the call's answers about
@@ -756,7 +795,8 @@ def satisfaction_outcome(ticket, user, agent, item, outcome, note, answers=None,
         form = {key: fields.get(key) for key in FORM_KEYS}
         if ticket.source_type == 'learner_satisfaction':
             clean_rating(form['score'])   # the review's own score first, then its tutor and coach (the call's questions)
-            subjects = clean_subjects(answers, {'tutor', 'coach'}, rated)
+            saved = {key: value for key, value in (saved or {}).items() if key in ('tutor', 'coach')}
+            subjects = {**clean_subjects(answers, {'tutor', 'coach'} - set(saved), rated), **saved}
             for subject in ('tutor', 'coach'):
                 form[subject], form[f'{subject}_rating'] = subjects[subject]['text'], subjects[subject]['rating']
         return complete(ticket.pk, user, form, acting_agent=agent)

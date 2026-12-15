@@ -333,6 +333,30 @@ def call_request_lists(request):
     return JsonResponse({'lists': extra_calls.lists()})
 
 
+@authenticated
+@require_http_methods(['GET', 'POST'])
+@csrf_protect
+def my_call_request_lists(request):
+    """A specialist's Extra call report: the lists with extra calls on their desk, each with only their learners and
+    calls, and the AI's analysis of the list; POST ``{"action": "analyse", "key"}`` asks for a fresh analysis of a list
+    they have calls on. A director previewing a desk passes ``?agent_id=``."""
+    from .services import operating_agent
+    agent_id = request.GET.get('agent_id')
+    agent = operating_agent(request.user, int(agent_id) if agent_id and agent_id.isdigit() else None)
+    if not agent:
+        raise PermissionDenied('Ask a manager to set up your agent profile first.')
+    if request.method == 'POST':
+        data = body(request)
+        if data.get('action') != 'analyse':
+            raise ValueError('Unknown action.')
+        extra_calls.cases(data.get('key'), agent)   # a list with none of their calls is not found
+        from .request_analysis import ask_for_analysis
+        return JsonResponse({'requested': ask_for_analysis(data.get('key'), request.user.get_username())})
+    if request.GET.get('key'):
+        return JsonResponse(extra_calls.cases(request.GET['key'], agent))
+    return JsonResponse({'lists': extra_calls.lists(agent)})
+
+
 MATCH_LIMIT = 1000
 
 

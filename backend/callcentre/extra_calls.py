@@ -52,11 +52,19 @@ def called(ids):
                                           ticket_id__in=ids).values_list('ticket_id', flat=True).distinct())
 
 
-def lists():
-    """Each list, newest first: what it asked and how far its calls have got."""
+def owner_of(ticket, allocated):
+    """The specialist who makes this extra call: the one it was given to, else the learner's own (None: shared queue)."""
+    return details(ticket).get('assigned_agent_id') or learner_owner(ticket.learner_email, allocated)
+
+
+def lists(agent=None):
+    """Each list, newest first: what it asked and how far its calls have got. With ``agent`` (a specialist's own
+    Extra call report) only the lists with calls on their desk, counting those calls only."""
     found = {}
+    allocated = owners() if agent else None
     for ticket in manual_cases():
-        found.setdefault(key_of(ticket), []).append(ticket)
+        if agent is None or owner_of(ticket, allocated) == agent.pk:
+            found.setdefault(key_of(ticket), []).append(ticket)
     names = dict(Agent.objects.values_list('pk', 'display_name'))
     newest = sorted(found.items(), key=lambda item: item[1][0].created_at, reverse=True)[:LIST_LIMIT]
     with_calls = called([ticket.pk for _, cases in newest for ticket in cases])
@@ -75,16 +83,18 @@ def lists():
     return result
 
 
-def cases(key):
+def cases(key, agent=None):
     """One list's learners, each with who makes the call, where it stands, what the last call recorded and every call
-    made (with its recording), and the AI's analysis of the list (request_analysis)."""
+    made (with its recording), and the AI's analysis of the list (request_analysis). With ``agent`` only the learners
+    on that specialist's desk (their own Extra call report)."""
     key = request_key(key)
-    tickets = list(manual_cases(key).select_related('claimed_by', 'resolved_agent'))
+    allocated = owners()
+    tickets = [ticket for ticket in manual_cases(key).select_related('claimed_by', 'resolved_agent')
+               if agent is None or owner_of(ticket, allocated) == agent.pk]
     if not tickets:
         raise ValueError('This list of extra calls was not found.')
     ids = [ticket.pk for ticket in tickets]
     names = dict(Agent.objects.values_list('pk', 'display_name'))
-    allocated = owners()
     last, calls, saved, ended = {}, {}, set(), {}
     for item in TicketEvent.objects.filter(ticket_id__in=ids, kind__in=(*RESULT_KINDS, FORM_SAVED)).select_related('agent'):
         if item.kind == FORM_SAVED:
@@ -105,7 +115,7 @@ def cases(key):
     rows = []
     for ticket in tickets:
         assigned = details(ticket).get('assigned_agent_id')
-        owner = assigned or learner_owner(ticket.learner_email, allocated)
+        owner = owner_of(ticket, allocated)
         rows.append({
             'id': ticket.pk, 'learner_name': ticket.learner_name, 'learner_email': ticket.learner_email,
             'learner_phone': ticket.learner_phone, 'programme': ticket.programme, 'coach': ticket.coach,
