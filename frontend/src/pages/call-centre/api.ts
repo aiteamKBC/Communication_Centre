@@ -18,6 +18,8 @@ export type Case = {
     module: string; title: string; date: string | null;
     starts_at: string | null; ends_at: string | null;
     time_status: 'matched' | 'missing' | 'ambiguous' | 'unavailable';
+    /** The lecture's tutor from the LMS module; empty when the LMS cannot say which. */
+    tutor?: string;
   } | null;
   /** EPA dates from the last synced Aptem snapshot; absent on older servers. */
   programme_end_date?: string | null; gateway_review_date?: string | null;

@@ -45,7 +45,7 @@ export type SubjectAnswer = { rating: string; text: string; declined: boolean };
 export const EMPTY_ANSWER: SubjectAnswer = { rating: '', text: '', declined: false };
 
 /** A case, as much of it as the questions need. */
-type CallCase = { source_type: string; issue_date?: string | null; missed_lecture?: { module: string; title: string } | null;
+type CallCase = { source_type: string; issue_date?: string | null; missed_lecture?: { module: string; title: string; tutor?: string } | null;
   optional?: boolean };
 
 const day = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -76,12 +76,26 @@ export function callSubjects<C extends CallCase>(cases: C[]): { subject: Subject
 }
 
 /** The question to ask about a subject, for the cases on the call that ask it. */
+/** The tutors of these cases' missed lectures, by name (from the LMS module), in the order they first appear. */
+export function tutorNames(cases: CallCase[]) {
+  return [...new Set(cases.map(c => c.missed_lecture?.tutor?.trim() || '').filter(Boolean))];
+}
+const names = (list: string[]) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0] || '');
+
+/** Who the question is about, by name: the lectures' tutors, the learner's coach; empty when unknown or the LMS. */
+export function subjectPeople(subject: Subject, cases: CallCase[], coach = '') {
+  if (subject === 'tutor') return names(tutorNames(cases));
+  return subject === 'coach' ? coach.trim() : '';
+}
+
 export function subjectQuestion(subject: Subject, cases: CallCase[], coach = '') {
   const name = coach.trim() || 'your coach';
   const why = cases.length ? `For the ${reasonText(cases)}: ` : '';
   if (subject === 'tutor') {
-    return `${why}on a scale of 1 to 5, how would you rate your tutor and their sessions, and why?${cases.some(c => c.source_type === 'attendance')
-      ? ' Was missing the session anything to do with the tutor?' : ''}`;
+    const tutors = tutorNames(cases);
+    const who = !tutors.length ? 'your tutor' : tutors.length === 1 ? `${tutors[0]} as your tutor` : `your tutors (${names(tutors)})`;
+    return `${why}on a scale of 1 to 5, how would you rate ${who} and their sessions, and why?${cases.some(c => c.source_type === 'attendance')
+      ? ` Was missing the session anything to do with ${tutors.length === 1 ? tutors[0] : 'the tutor'}?` : ''}`;
   }
   if (subject === 'coach') return `${why}on a scale of 1 to 5, how would you rate ${name} as your coach, and why?`;
   return `${why}on a scale of 1 to 5, how is the LMS working for you now, and what is still hard to use?`;

@@ -86,7 +86,7 @@ export default function CaseCard({ id, overview, session, selected, onSaved, not
           {lectures && (
             <ul className="lf-lectures" aria-label="The missed lectures">
               {lectures.map(item => (
-                <li key={item.id}><span>{caseWhen(item)}</span><small className={item.sla_breached ? 'danger' : ''}>{dueText(item)}</small></li>
+                <li key={item.id}><span>{caseWhen(item)}{item.missed_lecture?.tutor && <small className="lf-lecture-tutor"> · Tutor {item.missed_lecture.tutor}</small>}</span><small className={item.sla_breached ? 'danger' : ''}>{dueText(item)}</small></li>
               ))}
             </ul>
           )}

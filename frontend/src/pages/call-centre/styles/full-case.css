@@ -171,3 +171,5 @@
 .lf-each-lecture{margin-top:.75rem}
 .lf-each-lecture > .lf-case{margin-top:.75rem}
 .lf-question-note{display:block;margin:.4rem 0}
+.lf-question-who{color:var(--purple,#60359a)}
+.lf-lecture-tutor{color:var(--muted,#66677b)}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { OverviewCase } from '../api';
 import { caseAction } from './actions';
 import type { Session } from './actions';
-import { CASE_SUBJECTS, EMPTY_ANSWER, SUBJECT_LABELS, subjectQuestion } from './feedbackForm';
+import { CASE_SUBJECTS, EMPTY_ANSWER, SUBJECT_LABELS, subjectPeople, subjectQuestion } from './feedbackForm';
 import type { Subject, SubjectAnswer } from './feedbackForm';
 import { SubjectFields } from './SatisfactionFeedback';
 import { issueLabel } from './model';
@@ -67,7 +67,8 @@ function Question({ subject, c, onCall, related = [], saved, session, notify, on
 
   return (
     <section className="lf-question" aria-label={`${label} feedback`}>
-      <h4>{label} feedback <small>rating out of 5 and what they said</small></h4>
+      <h4>{label} feedback{subjectPeople(subject, group, c.coach) && <span className="lf-question-who">: {subjectPeople(subject, group, c.coach)}</span>}
+        {' '}<small>rating out of 5 and what they said</small></h4>
       <p className="lf-question-ask">{subjectQuestion(subject, group, c.coach)}</p>
       {saved && !editing ? (
           <p className="lf-question-saved">
