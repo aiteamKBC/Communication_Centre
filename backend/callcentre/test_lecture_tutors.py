@@ -51,3 +51,24 @@ class LectureTutorTests(SimpleTestCase):
         with mock.patch('callcentre.lecture_details.rows', side_effect=DatabaseError('down')):
             lecture_details.add_lecture_tutors(cases)
         self.assertEqual(cases[0]['missed_lecture']['tutor'], '')
+
+
+class LearnerTutorTests(SimpleTestCase):
+    def setUp(self):
+        lecture_details._learner_tutors.clear()
+
+    def test_a_review_names_the_learners_recent_tutors_most_recent_first(self):
+        found = [{'email': 'ann@x.test', 'tutor': name} for name in ('Sara Ali', 'Omar Badr', 'Lina Hart', 'Kim Lee')]
+        cases = [{'source_type': 'learner_satisfaction', 'learner_email': ' Ann@x.test '},
+                 {'source_type': 'learner_satisfaction', 'learner_email': 'bob@x.test'},
+                 {'source_type': 'attendance', 'learner_email': 'ann@x.test'}]
+        with mock.patch('callcentre.lecture_details.rows', return_value=found) as read:
+            lecture_details.add_learner_tutors(cases)
+            lecture_details.add_learner_tutors([dict(cases[0])])
+        self.assertEqual(read.call_count, 1)   # each learner read once in ten minutes
+        self.assertEqual([c.get('tutors') for c in cases], [['Sara Ali', 'Omar Badr', 'Lina Hart'], [], None])
+        with mock.patch('callcentre.lecture_details.rows', side_effect=DatabaseError('down')):
+            lecture_details._learner_tutors.clear()
+            fresh = [{'source_type': 'learner_satisfaction', 'learner_email': 'ann@x.test'}]
+            lecture_details.add_learner_tutors(fresh)
+        self.assertEqual(fresh[0]['tutors'], [])

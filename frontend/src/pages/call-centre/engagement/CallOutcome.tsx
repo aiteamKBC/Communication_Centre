@@ -281,6 +281,7 @@ export default function CallOutcome({ callFrom, name, issues, session, notify, o
   return (
     <div className="ed-call-outcome">
       <CallQuestions name={name} cases={open.filter(c => !isSatisfaction(c))} coach={open[0]?.coach}
+        tutors={reviews.find(c => c.source_type === 'learner_satisfaction')?.tutors}
         review={reviews.some(c => c.source_type === 'learner_satisfaction') ? 'learner' : reviews.length ? 'employer' : null} />
 
       {open.length === 0 ? <p className="ec-tag">Every case on this call is already closed.</p> : (

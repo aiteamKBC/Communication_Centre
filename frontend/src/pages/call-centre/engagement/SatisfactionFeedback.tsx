@@ -4,7 +4,7 @@ import type { HeldFeedback } from '../api';
 import { caseAction } from './actions';
 import type { Session } from './actions';
 import { when } from './model';
-import { EMPTY_FEEDBACK, RATINGS, SCORES, SUBJECT_LABELS, callSubjects, feedbackPayload, feedbackProblem, reviewQuestions, subjectQuestion } from './feedbackForm';
+import { EMPTY_FEEDBACK, RATINGS, SCORES, SUBJECT_LABELS, callSubjects, feedbackPayload, feedbackProblem, names, reviewQuestions, subjectQuestion } from './feedbackForm';
 import type { FeedbackForm, Subject, SubjectAnswer } from './feedbackForm';
 
 /** The reminder that the learner's satisfaction review (or the employer's feedback) is due: ask for it on this call. */
@@ -20,8 +20,10 @@ type QuestionCase = Parameters<typeof callSubjects>[0][number];
 
 /** The questions to ask on this call: each case's subject once (three missed lectures: the tutor once), then the
  * satisfaction review's own questions when it is due. Nothing when the call asks nothing. */
-export function CallQuestions({ name, cases, coach = '', review = null }: {
+export function CallQuestions({ name, cases, coach = '', review = null, tutors = [] }: {
   name: string; cases: QuestionCase[]; coach?: string; review?: 'learner' | 'employer' | null;
+  /** The learner's tutors (their review's), to ask about them by name. */
+  tutors?: string[];
 }) {
   const subjects = callSubjects(cases);
   if (!subjects.length && !review) return null;
@@ -37,7 +39,7 @@ export function CallQuestions({ name, cases, coach = '', review = null }: {
       </>}
       {review === 'learner' && <>
         {subjects.length > 0 && <strong>Satisfaction review:</strong>}
-        <ol>{reviewQuestions(coach, asked).map(([area, text]) => (
+        <ol>{reviewQuestions(coach, asked, tutors).map(([area, text]) => (
           <li key={area}><span className="ed-ask-area">{area}</span> {text}</li>
         ))}</ol>
       </>}
@@ -76,8 +78,10 @@ export function SubjectFields({ subject, answer, onChange, rated, why, idPrefix 
 
 /** The form's fields, for the review's own form and for the call form. On the call form (`shared`) the learner's
  * tutor and coach feedback are the call's questions about them, asked once above. */
-export function FeedbackFields({ form, onChange, employer = false, shared = false, idPrefix }: {
+export function FeedbackFields({ form, onChange, employer = false, shared = false, idPrefix, tutors = [], coach = '' }: {
   form: FeedbackForm; onChange: (form: FeedbackForm) => void; employer?: boolean; shared?: boolean; idPrefix: string;
+  /** Who the learner's tutor and coach feedback is about, by name (from the LMS); the plain words when unknown. */
+  tutors?: string[]; coach?: string;
 }) {
   const set = (key: keyof FeedbackForm) => (event: { target: { value: string } }) => onChange({ ...form, [key]: event.target.value });
   const text = (key: keyof FeedbackForm, label: string, placeholder = '', rows = 2) => (
@@ -97,16 +101,18 @@ export function FeedbackFields({ form, onChange, employer = false, shared = fals
       {text('problem', 'Issue raised (write None if there is no issue)')}
       {text('action', 'Agreed action, owner and date (or No action needed)')}
     </> : <>
-      {!shared && text('tutor', 'Tutor: what they said about their tutor and sessions')}
-      {!shared && text('coach', 'Coach: what they said about their coach')}
+      {!shared && text('tutor', tutors.length ? `Tutor: what they said about ${names(tutors)} and their sessions` : 'Tutor: what they said about their tutor and sessions')}
+      {!shared && text('coach', coach.trim() ? `Coach: what they said about ${coach.trim()}` : 'Coach: what they said about their coach')}
       {text('curriculum', 'Curriculum: what they said about the course content and modules')}
       {text('note', 'Overall feedback on the course', 'In their words: what is going well, what could be better', 3)}
     </>}
   </>;
 }
 
-export default function SatisfactionFeedback({ caseId, name, employer = false, session, onSaved, command = 'complete_feedback', extra = false, held = null }: {
+export default function SatisfactionFeedback({ caseId, name, employer = false, session, onSaved, command = 'complete_feedback', extra = false, held = null, tutors = [], coach = '' }: {
   caseId: number; name: string; employer?: boolean; session: Session;
+  /** The learner's tutors and coach, named in the form. */
+  tutors?: string[]; coach?: string;
   /** Feedback already saved on this review and waiting for Zoom, or dropped because the call was not answered. */
   held?: HeldFeedback | null;
   /** `held`: given straight after the call, it completes the review once Zoom reports the call answered. */
@@ -163,7 +169,7 @@ export default function SatisfactionFeedback({ caseId, name, employer = false, s
       : `${name}: saving completes this review once Zoom confirms the call was answered (you do not need to wait); the next is due in three calendar months.`}</p>
     <form className="ec-form" onSubmit={event => void submit(event)}>
       <fieldset disabled={busy || session.preview || !session.canAct} style={{ display: 'contents' }}>
-        <FeedbackFields form={form} onChange={setForm} employer={employer} idPrefix={`fb-${caseId}`} />
+        <FeedbackFields form={form} onChange={setForm} employer={employer} idPrefix={`fb-${caseId}`} tutors={tutors} coach={coach} />
         {error && <p className="ec-alert wide" role="alert">{error}</p>}
         <button type="submit" className="primary">{busy ? 'Saving…' : 'Complete review'}</button>
       </fieldset>

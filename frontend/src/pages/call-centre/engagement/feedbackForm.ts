@@ -80,7 +80,7 @@ export function callSubjects<C extends CallCase>(cases: C[]): { subject: Subject
 export function tutorNames(cases: CallCase[]) {
   return [...new Set(cases.map(c => c.missed_lecture?.tutor?.trim() || '').filter(Boolean))];
 }
-const names = (list: string[]) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0] || '');
+export const names = (list: string[]) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0] || '');
 
 /** Who the question is about, by name: the lectures' tutors, the learner's coach; empty when unknown or the LMS. */
 export function subjectPeople(subject: Subject, cases: CallCase[], coach = '') {
@@ -102,11 +102,12 @@ export function subjectQuestion(subject: Subject, cases: CallCase[], coach = '')
 }
 
 /** The satisfaction review's own questions: the score out of 5, then the tutor, coach, curriculum and overall. */
-export function reviewQuestions(coach = '', asked: Subject[] = []) {
+export function reviewQuestions(coach = '', asked: Subject[] = [], tutors: string[] = []) {
   const name = coach.trim() || 'your coach';
+  const tutor = !tutors.length ? 'your tutor' : tutors.length === 1 ? tutors[0] : `your tutors (${names(tutors)})`;
   return [
     ['Score', 'On a scale of 1 to 5, how satisfied are you with your course so far?'],
-    ...(asked.includes('tutor') ? [] : [['Tutor', 'How do you find your tutor and their sessions?']]),
+    ...(asked.includes('tutor') ? [] : [['Tutor', `How do you find ${tutor} and their sessions?`]]),
     ...(asked.includes('coach') ? [] : [['Coach', `How is ${name} supporting you as your coach?`]]),
     ['Curriculum', 'How do you find the course content and modules?'],
     ['Overall', 'Anything else about your course: what is going well, and what could be better?'],

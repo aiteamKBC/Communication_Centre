@@ -38,7 +38,7 @@ from .models import Agent, CaseCall, CaseTicket, CycleState, EmployerSatisfactio
 from .reports import performance
 from .call_scope import system_case_calls
 from .history import monthly_history
-from .lecture_details import add_lecture_times, add_lecture_tutors
+from .lecture_details import add_learner_tutors, add_lecture_times, add_lecture_tutors
 from .case_filters import add_filter_contexts
 from .rules import (LONDON, OPTIONS, PROMISES, REVIEW_CATEGORIES, SPECIALIST_CLOSES, contact_key, contact_keys, days_late, email_key, holidays_from,
                     is_late, late_cutoff, missed_call, next_workday, normalize_phone, parse_moment, priority, promise_missed, same_contact)
@@ -400,6 +400,7 @@ def overview(request):
 
     add_lecture_times(cases)
     add_lecture_tutors(cases)
+    add_learner_tutors(cases)
     add_filter_contexts(cases)
     agents = []
     for row in report['agents']:
@@ -509,6 +510,7 @@ def queue(request):
         group.pop('_priority')
     add_lecture_times([item for group in selected for item in group['tickets']])
     add_lecture_tutors([item for group in selected for item in group['tickets']])
+    add_learner_tutors([item for group in selected for item in group['tickets']])
     coaches = list(CaseTicket.objects.exclude(coach='').values_list('coach', flat=True).distinct().order_by('coach'))
     return JsonResponse({'groups': selected, 'total': total, 'page': page, 'has_next': page * 30 < total, 'coaches': coaches})
 
@@ -540,9 +542,10 @@ def detail(request, pk):
     payload['meeting'] = review_meeting_summaries([ticket]).get(ticket.pk)
     payload['manager_phone'] = employer_check.manager_phone(ticket)
     add_lecture_times([payload])
-    issue_rows = [{**issue_json(issue), 'programme': issue.programme, 'created_at': issue.created_at, 'booking_at': issue.booking_at,
+    issue_rows = [{**issue_json(issue), 'programme': issue.programme, 'learner_email': issue.learner_email, 'created_at': issue.created_at, 'booking_at': issue.booking_at,
                    'next_followup_at': issue.next_followup_at} for issue in issues]
     add_lecture_tutors([payload, *issue_rows])
+    add_learner_tutors([payload, *issue_rows])
     return JsonResponse({'ticket': payload,
         'issues': issue_rows,
         'events': list(events.values('id', 'kind', 'actor', 'data', 'call_id', 'created_at')[(page - 1) * 50:page * 50]),

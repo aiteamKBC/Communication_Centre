@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { csrfToken as cookieCsrfToken } from '../../utils/apiSession';
 
 export type Case = {
+  /** A learner satisfaction review: the learner's tutors from their recent LMS live sessions, most recent first. */
+  tutors?: string[];
   /** Next-day reminders of a progress review or monthly coaching: the Outlook meeting. */
   meeting?: ReviewMeetingSummary | null;
   /** Next-day progress reviews: the employer (line manager) is confirmed too (employer_check.py). */

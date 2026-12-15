@@ -406,6 +406,7 @@ export default function CallSheet({ overview, tab, session, onOpen, onSaved, not
       </Dialog>
       <Dialog open={feedbackCase !== null} onClose={() => setFeedbackCase(null)}>
         {feedbackCase && <SatisfactionFeedback key={feedbackCase.id} caseId={feedbackCase.id} name={feedbackCase.learner_name}
+          tutors={feedbackCase.tutors} coach={feedbackCase.coach}
           employer={feedbackCase.source_type === 'employer_feedback'} session={session} onSaved={held => { setFeedbackCase(null); onSaved(); notify(feedbackMessage(held)); }} />}
       </Dialog>
       <Dialog open={satisfactionEmail !== null} onClose={() => setSatisfactionEmail(null)}>

@@ -115,3 +115,47 @@ def add_lecture_tutors(cases):
                 names = {name for course, name in found if programme and course == programme}
             tutor = next(iter(names)) if len(names) == 1 else ''
         lecture['tutor'] = tutor
+
+
+# A learner's tutors for their satisfaction review: the tutors of the modules they had live sessions in lately, most
+# recent first, so the specialist asks about them by name. Read at most every 10 minutes per learner.
+LEARNER_TUTOR_DAYS = 120
+LEARNER_TUTORS_SHOWN = 3
+_learner_tutors = {}
+
+
+def learner_tutors(emails):
+    """{email: [tutor names, most recent first]}; learners the LMS names no tutor for are left out."""
+    now = time.monotonic()
+    wanted = sorted({email for email in emails if email and _learner_tutors.get(email, (0.0, []))[0] <= now})
+    if wanted:
+        if len(_learner_tutors) > 20000:
+            _learner_tutors.clear()
+        found = defaultdict(list)
+        for row in rows(LMS, f'''SELECT lower(trim(la.learner_email)) AS email, trim(m.tutor_name) AS tutor, max(o.scheduled_start) AS last
+            FROM curriculum.live_session_learner_attendance la
+            JOIN curriculum.live_session_occurrences o ON o.id = la.occurrence_id
+            JOIN curriculum.modules m ON m.module_catalogue_id = la.module_catalogue_id
+            WHERE lower(trim(la.learner_email)) = ANY(%s) AND o.scheduled_start <= now()
+                AND o.scheduled_start >= now() - interval '{LEARNER_TUTOR_DAYS} days' AND coalesce(trim(m.tutor_name), '') <> ''
+            GROUP BY 1, 2 ORDER BY 1, 3 DESC''', [wanted]):
+            found[row['email']].append(row['tutor'])
+        for email in wanted:
+            _learner_tutors[email] = (now + TUTOR_REFRESH_SECONDS, found.get(email, [])[:LEARNER_TUTORS_SHOWN])
+    return {email: _learner_tutors[email][1] for email in emails if email in _learner_tutors and _learner_tutors[email][1]}
+
+
+def add_learner_tutors(cases):
+    """Name the learner's tutors on each learner satisfaction case (``tutors``); empty when the LMS cannot say."""
+    reviews = [case for case in cases if case.get('source_type') == 'learner_satisfaction']
+    for case in reviews:
+        case['tutors'] = []
+    if not reviews:
+        return
+    try:
+        found = learner_tutors([str(case.get('learner_email') or '').strip().lower() for case in reviews])
+    except (DatabaseError, RuntimeError):
+        logger.warning("Learners' tutors unavailable; satisfaction reviews shown without them.")
+        return
+    for case in reviews:
+        case['tutors'] = found.get(str(case.get('learner_email') or '').strip().lower(), [])

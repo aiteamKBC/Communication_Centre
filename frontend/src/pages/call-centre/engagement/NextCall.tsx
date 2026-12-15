@@ -188,6 +188,7 @@ export default function NextCall({ overview, session, onRefresh, notify, onOpen,
           </ul>
           {!calling && (
             <CallQuestions name={current.learner_name} cases={issues.filter(c => !isSatisfaction(c))} coach={current.coach}
+              tutors={issues.find(c => c.source_type === 'learner_satisfaction')?.tutors}
               review={issues.some(c => c.source_type === 'learner_satisfaction') ? 'learner' : issues.some(isSatisfaction) ? 'employer' : null} />
           )}
           {calling ? (

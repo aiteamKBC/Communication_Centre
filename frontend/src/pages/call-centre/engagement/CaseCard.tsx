@@ -132,7 +132,7 @@ export default function CaseCard({ id, overview, session, selected, onSaved, not
             <details className="lf-more" open={!!detail.held_feedback}>
               <summary>Satisfaction feedback</summary>
               <SatisfactionFeedback key={c.id} caseId={c.id} name={c.learner_name} employer={employer} session={session}
-                held={detail.held_feedback} onSaved={held => { refresh(); onSaved(feedbackMessage(held)); }} />
+                tutors={c.tutors} coach={c.coach} held={detail.held_feedback} onSaved={held => { refresh(); onSaved(feedbackMessage(held)); }} />
             </details>
           )}
           {isSatisfaction(c) && !open && c.satisfaction_next_due_at && <p className="lf-note">Next satisfaction review: {longDate(c.satisfaction_next_due_at)}</p>}

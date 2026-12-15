@@ -167,7 +167,7 @@ export default function LearnerPanel({ id, overview, session, hidden, onOpen, on
       {callCases.length === 0 && <NextStepForm compact detail={detail} session={session} onSaved={message => { refresh(); onSaved(message); }} onError={message => notify(message, true)} />}
       {isSatisfaction(c) && c.status !== 'resolved' && <section className="ed-disclosure">
         <SatisfactionFeedback key={c.id} caseId={c.id} name={c.learner_name} employer={employer} session={session}
-          held={detail.held_feedback} onSaved={held => { refresh(); onSaved(feedbackMessage(held)); }} />
+          tutors={c.tutors} coach={c.coach} held={detail.held_feedback} onSaved={held => { refresh(); onSaved(feedbackMessage(held)); }} />
       </section>}
       {isSatisfaction(c) && c.status === 'resolved' && c.satisfaction_next_due_at &&
         <p>Next satisfaction review: {longDate(c.satisfaction_next_due_at)}</p>}
