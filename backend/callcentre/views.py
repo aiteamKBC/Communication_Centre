@@ -40,10 +40,10 @@ from .call_scope import system_case_calls
 from .history import monthly_history
 from .lecture_details import add_learner_tutors, add_lecture_times, add_lecture_tutors
 from .case_filters import add_filter_contexts
-from .rules import (LONDON, OPTIONS, PROMISES, REVIEW_CATEGORIES, SPECIALIST_CLOSES, contact_key, contact_keys, days_late, email_key, holidays_from,
+from .rules import (LONDON, OPTIONS, PROMISES, REVIEW_CATEGORIES, SPECIALIST_CLOSES, case_kind, contact_key, contact_keys, days_late, email_key, holidays_from,
                     is_late, late_cutoff, missed_call, next_workday, normalize_phone, parse_moment, priority, promise_missed, same_contact)
 from .recall import states as recall_states
-from .services import NOT_DISCUSSED, CloseBlocked, Conflict, case_blockers, complete_case, answer_owed, answer_question, case_answers, owed_feedback, form_url, agent_for, call_contact, can_work, claim, close, create_intent, event, open_call, operating_agent, plan_outcome, record_outcome, release, release_fields, reopen, resolve, save_call
+from .services import COACH_ONCE_KINDS, NOT_DISCUSSED, CloseBlocked, Conflict, case_blockers, coach_given, recent_coach_answers, complete_case, answer_owed, answer_question, case_answers, owed_feedback, form_url, agent_for, call_contact, can_work, claim, close, create_intent, event, open_call, operating_agent, plan_outcome, record_outcome, release, release_fields, reopen, resolve, save_call
 
 logger = logging.getLogger(__name__)
 
@@ -375,8 +375,11 @@ def overview(request):
     covers = coverage.resolve(tickets, {ticket.pk: ticket.followup_agent_id for ticket in tickets})
     # Cases held after an unanswered call, which their list can recall now, with the tries used.
     recalls = recall_states(listed, now)
+    # Missed reviews that do not ask about the coach again: the learner gave that feedback this week (coach_given).
+    recent = recent_coach_answers({ticket.learner_email for ticket in listed if case_kind(ticket) in COACH_ONCE_KINDS})
     for ticket in listed:
         item = ticket_json(ticket)
+        item['coach_given'] = coach_given(ticket, recent)
         item['contact_key'] = keys[ticket.pk]
         item['meeting'] = meetings.get(ticket.pk)
         # An optional call (optional_calls) belongs to the specialist who made it and is on nobody else's list.
@@ -545,9 +548,11 @@ def detail(request, pk):
     payload['manager_phone'] = employer_check.manager_phone(ticket)
     # What the case still needs before the specialist can complete and close it (Full case shows it in red).
     payload['complete_missing'] = case_blockers(ticket)
+    recent = recent_coach_answers([ticket.learner_email])
+    payload['coach_given'] = coach_given(ticket, recent)
     add_lecture_times([payload])
     issue_rows = [{**issue_json(issue), 'programme': issue.programme, 'learner_email': issue.learner_email, 'created_at': issue.created_at, 'booking_at': issue.booking_at,
-                   'next_followup_at': issue.next_followup_at} for issue in issues]
+                   'next_followup_at': issue.next_followup_at, 'coach_given': coach_given(issue, recent)} for issue in issues]
     add_lecture_tutors([payload, *issue_rows])
     add_learner_tutors([payload, *issue_rows])
     return JsonResponse({'ticket': payload,
@@ -1012,12 +1017,16 @@ CALL_LOG_DAYS = {1, 7, 30, 90}
 @authenticated
 @require_GET
 def desk_progress_view(request):
-    """Director: what each specialist worked today, for the progress of their lists (desk_progress)."""
-    if not is_director(request.user):
-        raise PermissionDenied('Only a manager can see every specialist’s progress.')
+    """What each specialist worked today, for the progress of their lists (desk_progress): a director sees everyone's,
+    a specialist only their own (the counts on their Your lists cards)."""
     from .desk_progress import worked
     today = timezone.now().astimezone(LONDON).date()
-    return JsonResponse({'day': today.isoformat(), 'worked': worked(today)})
+    if is_director(request.user):
+        return JsonResponse({'day': today.isoformat(), 'worked': worked(today)})
+    agent = agent_for(request.user)
+    if agent is None:
+        raise PermissionDenied('Only a specialist or a manager can see list progress.')
+    return JsonResponse({'day': today.isoformat(), 'worked': [row for row in worked(today) if row['agent_id'] == agent.pk]})
 
 
 @authenticated

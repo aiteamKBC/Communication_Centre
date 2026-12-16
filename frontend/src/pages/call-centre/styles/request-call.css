@@ -189,3 +189,15 @@
 .ec .rc-missed-warn { margin: .5rem 0 0; color: var(--rc-warn); font-size: .8rem; }
 .kbc-portals .workspace-app .ec .rc :is(.rc-kind-option, .rc-missed-pick button, .rc-missed-all button):focus-visible { outline: 2px solid var(--rc-purple); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .rc-tally-bar span { transition: none; } }
+
+/* Withdrawn, on a break or on the Do not call list: listed for the record, greyed and not choosable. */
+.ec .rc-table tbody tr.blocked { cursor: not-allowed; background: #f7f6f8; }
+.ec .rc-table tbody tr.blocked:hover { background: #f7f6f8; }
+.ec .rc-table tbody tr.blocked td { color: #9a96a1; }
+.ec .rc-table tbody tr.blocked .rc-name { color: #85818c; }
+.ec .rc-table tbody tr.blocked :is(.rc-tag, .rc-phone) { opacity: .55; }
+.ec .rc-table tbody tr.blocked input[type=checkbox] { cursor: not-allowed; opacity: .45; }
+.rc-flag { display: inline-block; margin-left: .45rem; padding: .05rem .45rem; border-radius: 999px; font-size: .7rem; font-weight: 700; vertical-align: .08rem; white-space: nowrap; }
+.rc-flag.do_not_call { background: #fbeaec; color: var(--rc-warn); border: 1px solid #efc3c9; }
+.rc-flag.withdrawn { background: #eeedf0; color: #55515c; border: 1px solid #dad7de; }
+.rc-flag.break { background: #fdf3e2; color: #8a5a12; border: 1px solid #efd9b0; }

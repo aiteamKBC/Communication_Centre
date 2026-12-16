@@ -218,14 +218,39 @@ def learners(request):
     except DatabaseError:
         modules, modules_available = {}, False
     cohorts = getattr(directory, 'cohorts', {})
-    people = sorted(directory.values(), key=lambda p: (p['learner_name'].lower(), p['learner_email']))
+    off_list = not_callable(directory)
+    # Withdrawn and on-break learners are listed too, so a director sees why they cannot be chosen.
+    people = sorted([*directory.values(), *getattr(directory, 'inactive', {}).values()],
+                    key=lambda p: (p['learner_name'].lower(), p['learner_email']))
     return JsonResponse({'modules_available': modules_available, 'learners': [{
         'email': p['learner_email'], 'name': p['learner_name'], 'phone': p['learner_phone'],
         'programme': p['programme'], 'coach': p['coach'], 'organisation': p['organisation'],
         'cohort': cohorts.get(p['learner_email'], {}).get('cohort', ''),
         'group': cohorts.get(p['learner_email'], {}).get('group', ''),
         'modules': modules.get(p['learner_email'], []),
+        **blocked_json(p, off_list),
     } for p in people]})
+
+
+BLOCKED = {'do_not_call': 'On the Do not call list', 'withdrawn': 'Withdrawn', 'break': 'On a break'}
+
+
+def not_callable(directory):
+    """{main learner email: Do not call entry} for the learners on the Do not call list today."""
+    found = {}
+    for entry in do_not_call.current() or []:
+        email = email_key(entry.learner_email)
+        found[directory[email]['learner_email'] if email in directory else email] = entry
+    return found
+
+
+def blocked_json(person, off_list):
+    """Why this learner cannot be given an extra call ('' when they can): withdrawn, on a break, or Do not call."""
+    status = person.get('status')
+    entry = off_list.get(person['learner_email'])
+    blocked = status if status in BLOCKED else 'do_not_call' if entry else ''
+    note = entry.note if blocked == 'do_not_call' and entry else ''
+    return {'blocked': blocked, 'blocked_label': BLOCKED.get(blocked, ''), 'blocked_note': note}
 
 
 @authenticated
@@ -272,8 +297,13 @@ def call_requests(request):
         raise ValueError(f'Choose at most {REQUEST_LIMIT} learners at a time.')
     people = learner_directory()
     if any(email not in people for email in emails):
-        raise ValueError('Choose the learners from the directory.')
+        raise ValueError('Choose the learners from the directory. Withdrawn and on-break learners are not called.')
     chosen = [people[email] for email in emails]
+    off_list = not_callable(people)
+    stopped = [person['learner_name'] or person['learner_email'] for person in chosen if person['learner_email'] in off_list]
+    if stopped:
+        names = ', '.join(stopped[:5]) + (f' and {len(stopped) - 5} more' if len(stopped) > 5 else '')
+        raise ValueError(f'{names} {"is" if len(stopped) == 1 else "are"} on the Do not call list: remove them from the list.')
     typed = str(data.get('phone', '')).strip()
     if typed and len(chosen) > 1:
         raise ValueError('A phone number can be typed for one learner only. Each learner of a list is called on their own number.')

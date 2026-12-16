@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useCallCentre } from '../api';
 import type { AgentStats, Overview } from '../api';
 import type { Session } from './actions';
@@ -8,7 +8,8 @@ import { ROLES, waited } from './inbound';
 import type { InboundItem, InboundListing } from './inbound';
 import type { Live } from './live';
 import { liveSeconds } from './live';
-import { TASK, duration, listCount, listLabel, points, ratedCalls, taskKey, taskLabel, when } from './model';
+import { FAILED_RESULTS, TASK, duration, listCount, listLabel, listProgress, points, ratedCalls, taskKey, taskLabel, when } from './model';
+import type { DeskWork } from './model';
 import NextCall from './NextCall';
 import { Line } from './Switchboard';
 
@@ -157,6 +158,11 @@ export default function DeskToday({ overview, agent, session, live, now, rang, l
   // Tasks the director gave this desk that it has not opened yet.
   const fresh = (overview.tasks || []).filter(task => task.to_agent_id === session.agentId && !task.seen_at);
   const placed = (after: string) => (after ? `after your ${listLabel(after, overview.tasks)}` : 'first on your list');
+  // Today's results on each list (desk_progress), refreshed with the overview, so the cards move as calls are saved.
+  const progress = useCallCentre<{ day: string; worked: DeskWork[] }>(session.agentId ? 'desk-progress/' : null);
+  const refreshProgress = progress.refresh;
+  useEffect(() => { refreshProgress(); }, [overview.generated_at, refreshProgress]);
+  const byList = new Map(session.agentId ? listProgress(overview, session.agentId, progress.data?.worked || []).lists.map(list => [list.key, list]) : []);
   return (
     <div className="dk">
       {fresh.length > 0 && (
@@ -201,12 +207,30 @@ export default function DeskToday({ overview, agent, session, live, now, rang, l
         </header>
         <div className="dk-tiles">
           {lists.map(key => {
-            const count = listCount(overview, key, session.agentId);
             const label = listLabel(key, overview.tasks);
+            const list = byList.get(key);
+            const noAnswer = list ? list.done.filter(row => !row.resolved && FAILED_RESULTS.has(row.outcome)).length : 0;
+            const called = list ? list.done.length - noAnswer : 0;
+            const toGo = list ? list.remaining.length : 0;
+            const later = list ? list.waiting : 0;
+            const total = called + noAnswer + toGo + later;
+            const share = (part: number) => `${total ? (part / total) * 100 : 0}%`;
             return (
-              <button key={key} type="button" className={`dk-tile${count ? '' : ' empty'}${key.startsWith(TASK) ? ' task' : ''}`} onClick={() => onSection(key)}
-                aria-label={`${label}: ${count} ${count === 1 ? 'person' : 'people'}`}>
-                <b>{count}</b><span>{label}</span>{key.startsWith(TASK) && <small>Covering</small>}
+              <button key={key} type="button" className={`dk-tile${total ? '' : ' empty'}${key.startsWith(TASK) ? ' task' : ''}${total && !toGo ? ' clear' : ''}`}
+                onClick={() => onSection(key)}
+                aria-label={`${label}: ${total} in all; ${called} called and ${noAnswer} no answer today, ${toGo} still to call${later ? `, ${later} not due yet` : ''}`}>
+                <span className="dk-tile-head"><span>{label}</span>{key.startsWith(TASK) && <small>Covering</small>}</span>
+                <span className="dk-tile-total"><b>{total}</b><small>in all</small></span>
+                <span className="dk-tile-bar" aria-hidden="true">
+                  <i className="called" style={{ width: share(called) }} /><i className="missed" style={{ width: share(noAnswer) }} />
+                  <i className="togo" style={{ width: share(toGo) }} />
+                </span>
+                <span className="dk-tile-counts">
+                  <span className="called"><b>{called}</b> called</span>
+                  <span className="missed"><b>{noAnswer}</b> no answer</span>
+                  <span className="togo"><b>{toGo}</b> to go</span>
+                </span>
+                {later > 0 && <small className="dk-tile-later">{later} not due yet</small>}
               </button>
             );
           })}

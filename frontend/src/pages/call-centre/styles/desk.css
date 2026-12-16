@@ -47,17 +47,34 @@
 .kbc-portals .dk-rang-card > button { justify-self: start; }
 
 /* Your lists: one tile per list, the number large. Empty lists stay, quieter. */
-.kbc-portals .dk-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .7rem; }
+.kbc-portals .dk-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .7rem; }
 .kbc-portals .workspace-app .ec button.dk-tile {
   display: grid; gap: .1rem; align-content: start; justify-content: stretch; justify-items: start; padding: .8rem 1rem .9rem; min-height: 0; text-align: left;
   background: #fff; border: 1px solid var(--dd-line); border-radius: 12px; color: var(--dd-ink); font-weight: 400;
   transition: border-color .15s, box-shadow .15s, transform .15s;
 }
 .kbc-portals .workspace-app .ec button.dk-tile:hover { border-color: var(--dd-purple); background: #fff; box-shadow: 0 8px 20px rgba(79, 45, 127, .1); transform: translateY(-1px); }
-.kbc-portals .dk-tile b { font-family: var(--dd-serif); font-weight: 400; font-size: 2rem; line-height: 1.05; color: var(--dd-purple); font-variant-numeric: tabular-nums; }
-.kbc-portals .dk-tile span { font-size: .88rem; font-weight: 600; }
-.kbc-portals .dk-tile.empty b { color: #b9b4c7; }
-.kbc-portals .dk-tile.empty span { color: var(--dd-muted); font-weight: 400; }
+/* Each list: everyone on it today, and how they split: called, no answer, still to go (the bar in the same order). */
+.kbc-portals .workspace-app .ec button.dk-tile { gap: .45rem; width: 100%; }
+.kbc-portals .dk-tile-head { display: flex; justify-content: space-between; align-items: baseline; gap: .4rem; width: 100%; font-size: .88rem; font-weight: 600; line-height: 1.3; }
+.kbc-portals .dk-tile-total { display: flex; align-items: baseline; gap: .35rem; }
+.kbc-portals .dk-tile-total b { font-family: var(--dd-serif); font-weight: 400; font-size: 2rem; line-height: 1; color: var(--dd-purple); font-variant-numeric: tabular-nums; }
+.kbc-portals .dk-tile-total small { font-size: .76rem; color: var(--dd-muted); }
+.kbc-portals .dk-tile-bar { display: flex; gap: 2px; width: 100%; height: .4rem; border-radius: 99px; overflow: hidden; background: #efedf3; }
+.kbc-portals .dk-tile-bar i { display: block; height: 100%; transition: width .3s ease; }
+.kbc-portals .dk-tile-bar .called { background: #2e7d5b; }
+.kbc-portals .dk-tile-bar .missed { background: #c98a1b; }
+.kbc-portals .dk-tile-bar .togo { background: var(--dd-purple); opacity: .35; }
+.kbc-portals .dk-tile-counts { display: flex; flex-wrap: wrap; gap: .15rem .7rem; font-size: .76rem; color: var(--dd-muted); }
+.kbc-portals .dk-tile-counts b { font-variant-numeric: tabular-nums; margin-right: .15rem; }
+.kbc-portals .dk-tile-counts .called b { color: #2e7d5b; }
+.kbc-portals .dk-tile-counts .missed b { color: #a0690b; }
+.kbc-portals .dk-tile-counts .togo b { color: var(--dd-purple); }
+.kbc-portals .dk-tile-later { font-size: .72rem; color: var(--dd-muted); }
+.kbc-portals .dk-tile.clear .dk-tile-total b { color: #2e7d5b; }
+.kbc-portals .dk-tile.empty .dk-tile-total b { color: #b9b4c7; }
+.kbc-portals .dk-tile.empty .dk-tile-head { color: var(--dd-muted); font-weight: 400; }
+@media (prefers-reduced-motion: reduce) { .kbc-portals .dk-tile-bar i { transition: none; } }
 
 /* Call next: the order and filters wait behind one line above the person. */
 .kbc-portals .ed-next-filters { margin: 0 0 .9rem; }

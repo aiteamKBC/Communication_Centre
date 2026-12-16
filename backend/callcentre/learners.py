@@ -128,7 +128,7 @@ class Learners(dict):
     """
 
     def __init__(self, profiles, aliases, cohorts=None, on_break=frozenset(), coach_emails=None, active=frozenset(),
-                 satisfaction=None, manager_phones=None):
+                 satisfaction=None, manager_phones=None, inactive=None):
         super().__init__(profiles)
         self.aliases = aliases
         self.cohorts = cohorts or {}
@@ -137,6 +137,8 @@ class Learners(dict):
         self.active = active
         self.satisfaction = satisfaction or []
         self.manager_phones = manager_phones or {}
+        # Withdrawn and on-break learners, never called: only shown (not choosable) in the request form.
+        self.inactive = inactive or {}
         self.sources_complete = True
 
     def __contains__(self, key):
@@ -224,11 +226,16 @@ def merge(lms_rows, aptem_rows, staff_rows=()):
 
     profiles, aliases, used, cohorts, on_break = {}, {}, set(), {}, set()
     satisfaction = []
+    inactive = {}
     for email, row in lms_by_email.items():
         aptem = aptem_by_id.get(_text(row.get('aptem_id'))) or aptem_by_email.get(email)
         status, _ = calling_status(row.get('Programme_status'), (aptem or {}).get('Program-Status'))
         if program_status(status) == 'break':
             on_break.update(({email, email_key(aptem['Email'])} if aptem else {email}) - {''})
+            inactive[email] = {'learner_email': email, 'learner_name': _text(row.get('Username')), 'status': 'break',
+                               'learner_phone': normalize_phone(row.get('Phone_number')),
+                               'coach': _text(row.get('Coach_name')), 'programme': _text(row.get('Programme')),
+                               'organisation': _text(row.get('Orgnization')) or _text(row.get('Employer'))}
             continue
         cohorts[email] = {'cohort': _text(row.get('Cohort')), 'group': _text(row.get('Group'))}
         fallback = _aptem_profile(aptem) if aptem else {}
@@ -293,6 +300,11 @@ def merge(lms_rows, aptem_rows, staff_rows=()):
     # expose their profiles to call requests, allocations, reminders or risk imports.
     active = {identifier[6:] for person in satisfaction if program_status(person['programme_status']) == 'active'
               for identifier in person['identifiers'] if identifier.startswith('email:')} - on_break
+    for person in satisfaction:
+        email, status = person['profile'].get('learner_email'), program_status(person['programme_status'])
+        if email and email not in active and status in ('withdrawn', 'break') and email not in inactive:
+            inactive[email] = {**{key: person['profile'].get(key, '') for key in (
+                'learner_email', 'learner_name', 'learner_phone', 'coach', 'programme', 'organisation')}, 'status': status}
     profiles = {email: profile for email, profile in profiles.items() if email in active}
     aliases = {alias: email for alias, email in aliases.items()
                if alias not in profiles and alias in active and email in profiles}
@@ -300,4 +312,5 @@ def merge(lms_rows, aptem_rows, staff_rows=()):
     return Learners(profiles, aliases, cohorts,
                     frozenset(on_break), {name: next(iter(emails)) for name, emails in coaches.items() if len(emails) == 1},
                     frozenset(active), satisfaction=satisfaction,
-                    manager_phones={manager: next(iter(phones)) for manager, phones in manager_phones.items() if len(phones) == 1})
+                    manager_phones={manager: next(iter(phones)) for manager, phones in manager_phones.items() if len(phones) == 1},
+                    inactive={email: person for email, person in inactive.items() if email not in active})

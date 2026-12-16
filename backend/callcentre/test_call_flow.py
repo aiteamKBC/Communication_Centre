@@ -657,6 +657,49 @@ class AgentRemovalTests(TestCase):
                                           learner_name='Cy', due_at=timezone.now() + timedelta(days=2), source_data={'title': 'x'})
         self.assertEqual((case_kind(plain), lms_booking.session_types(plain)), ('manual', [lms_booking.SUPPORT]))
 
+    def test_the_request_form_lists_withdrawn_on_break_and_do_not_call_learners_but_they_cannot_be_chosen(self):
+        import json
+        import uuid
+        from django.test import RequestFactory
+        from .learners import Learners
+        from .manage_views import call_requests, learners
+        from .models import DoNotCall
+
+        def profile(email, name, **extra):
+            return {'learner_email': email, 'learner_name': name, 'learner_phone': '+447700900002', 'programme': 'Data',
+                    'organisation': '', 'coach': 'Gareth Jones', 'manager_email': '', 'manager_name': '', **extra}
+        people = Learners({'ann@x.test': profile('ann@x.test', 'Ann'), 'dee@x.test': profile('dee@x.test', 'Dee')}, {},
+                          inactive={'wes@x.test': profile('wes@x.test', 'Wes', status='withdrawn'),
+                                    'bea@x.test': profile('bea@x.test', 'Bea', status='break')})
+        DoNotCall.objects.create(learner_email='DEE@x.test', learner_name='Dee', reason='other', note='Withdrawing in January',
+                                 added_by='Coach', added_role='coach')
+        director = get_user_model().objects.create_superuser('director', 'director@kbc.test', 'x')
+        request = RequestFactory().get('/')
+        request.user = director
+        with mock.patch('callcentre.manage_views.learner_directory', return_value=people), \
+                mock.patch('callcentre.manage_views.learner_modules', return_value={}):
+            rows = {row['name']: row for row in json.loads(learners(request).content)['learners']}
+        self.assertEqual({name: (row['blocked'], row['blocked_label']) for name, row in rows.items()}, {
+            'Ann': ('', ''), 'Bea': ('break', 'On a break'), 'Dee': ('do_not_call', 'On the Do not call list'),
+            'Wes': ('withdrawn', 'Withdrawn')})
+        self.assertEqual(rows['Dee']['blocked_note'], 'Withdrawing in January')
+
+        def send(emails):
+            data = {'request_key': str(uuid.uuid4()), 'title': 'Check-in', 'purpose': 'A supportive check-in call.',
+                    'due_date': timezone.now().astimezone(LONDON).date().isoformat(), 'learner_emails': emails, 'assign': self.bob.pk}
+            post = RequestFactory().post('/', data=json.dumps(data), content_type='application/json')
+            post.user, post._dont_enforce_csrf_checks = director, True
+            with mock.patch('callcentre.manage_views.learner_directory', return_value=people):
+                return call_requests(post)
+        for emails, text in ((['ann@x.test', 'dee@x.test'], 'Dee is on the Do not call list'),
+                             (['wes@x.test'], 'Withdrawn and on-break learners are not called')):
+            refused = send(emails)
+            self.assertEqual(refused.status_code, 400)
+            self.assertIn(text, json.loads(refused.content)['detail'])
+        self.assertFalse(CaseTicket.objects.filter(source_type='manual').exists())
+        sent = send(['ann@x.test'])
+        self.assertEqual(sent.status_code, 201, sent.content)
+
     def test_a_manager_approves_or_rejects_an_ai_suggestion_from_the_director_page(self):
         import json
         from django.test import RequestFactory

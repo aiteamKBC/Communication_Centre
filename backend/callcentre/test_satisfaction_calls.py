@@ -238,6 +238,35 @@ class SatisfactionOnTheCallTests(TestCase):
         complete_case(reminder.pk, self.user, note='Confirmed for tomorrow.')
         self.assertEqual(CaseTicket.objects.get(pk=reminder.pk).status, 'resolved')
 
+    def test_a_missed_review_does_not_ask_about_the_coach_again_within_a_week_of_their_answer(self):
+        from unittest import mock
+        from django.utils import timezone
+        from . import services
+        from .services import answer_question, case_blockers, case_subjects, coach_given
+        reminder = self.case('reminder', booking_at=self.now + timedelta(days=1))
+        answer_question(reminder.pk, self.user, 'coach', {'declined': True, 'reason': 'busy'})
+        missed = self.case('mcm_missed')
+        self.assertEqual(case_subjects(missed), ('coach',))   # declined: the missed meeting still asks
+        answer_question(reminder.pk, self.user, 'coach', {'rating': 4, 'text': 'Gareth is supportive.'})
+        self.assertEqual(case_subjects(missed), ())
+        self.assertEqual(coach_given(missed)['rating'], 4)
+        self.assertEqual(case_blockers(missed), [])   # nothing left to ask before it can close
+        # An extra call about a missed PR is spared too; a missing signature (tutor and coach) is not.
+        extra = self.case('manual', source_data={'title': 'Cancelled', 'purpose': 'Rebook it.', 'missed': 'pr'})
+        self.assertEqual((case_subjects(extra), case_subjects(self.case('signature'))), ((), ('tutor', 'coach')))
+        # More than a week after their answer: asked again.
+        later = self.case('pr_missed')
+        with mock.patch.object(services.timezone, 'now', return_value=timezone.now() + timedelta(days=8)):
+            self.assertEqual(case_subjects(later), ('coach',))
+            self.assertEqual([item['field'] for item in case_blockers(later)], ['question-coach'])
+
+    def test_a_coach_answer_given_on_the_missed_review_itself_still_shows_there(self):
+        from .services import answer_question, case_subjects
+        reminder, missed = self.case('reminder', booking_at=self.now + timedelta(days=1)), self.case('mcm_missed')
+        answer_question(reminder.pk, self.user, 'coach', {'rating': 5, 'text': 'Great.'}, case_ids=[missed.pk])
+        self.assertEqual(case_subjects(missed), ('coach',))   # answered on it too: its own answer, asked once
+        answer_question(missed.pk, self.user, 'coach', {'rating': 4, 'text': 'Changed my mind a little.'})
+
     def test_a_case_not_talked_about_asks_nothing(self):
         lecture, meeting = self.case('attendance'), self.case('mcm_missed')
         self.call(lecture, meeting)

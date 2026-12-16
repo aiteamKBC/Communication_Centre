@@ -8,6 +8,8 @@ import '../styles/request-call.css';
 type Learner = {
   email: string; name: string; phone: string; programme: string; coach: string; organisation: string;
   cohort: string; group: string; modules: string[];
+  /** Why they cannot be given a call: withdrawn, on a break or on the Do not call list ('' when they can). */
+  blocked?: '' | 'do_not_call' | 'withdrawn' | 'break'; blocked_label?: string; blocked_note?: string;
 };
 type Specialist = { id: number; display_name: string };
 type Props = { open: boolean; csrf: string; today: string; agents: Specialist[]; onClose: () => void; onCreated: (message: string) => void };
@@ -105,8 +107,11 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
   })) as Record<FacetKey, [string, number][]>, [searched, filters]);
 
   const shown = matching.slice(0, SHOWN);
+  const selectable = matching.filter(l => !l.blocked);
+  const shownSelectable = shown.filter(l => !l.blocked);
+  const blockedCount = matching.length - selectable.length;
   const matchingChosen = matching.filter(l => picked.has(l.email)).length;
-  const allMatchingChosen = matching.length > 0 && matchingChosen === matching.length;
+  const allMatchingChosen = selectable.length > 0 && matchingChosen === selectable.length;
   const activeFilters = FACETS.filter(facet => filters[facet.key]);
   // A column a filter has fixed says the same on every row: it gives its room to the others.
   const showCoach = !filters.coach || filters.coach === NONE;
@@ -136,7 +141,9 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
     setShow('all');
   }
 
-  function choose(emails: string[], on: boolean) {
+  function choose(given: string[], on: boolean) {
+    // Withdrawn, on-break and Do not call learners are listed but never chosen.
+    const emails = on ? given.filter(email => !byEmail.get(email)?.blocked) : given;
     const set = new Set(emails);
     setChosen(current => on ? [...current, ...emails.filter(email => !current.includes(email))] : current.filter(email => !set.has(email)));
     setPhone('');
@@ -251,6 +258,7 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
             <p role="status">{learners
               ? <><strong>{matching.length}</strong> {matching.length === 1 ? 'learner' : 'learners'}
                 {matchingChosen > 0 && <span>, {matchingChosen} chosen</span>}
+                {blockedCount > 0 && <span>, {blockedCount} cannot be called</span>}
                 {matching.length > SHOWN && <span>. The first {SHOWN} are listed: filter to see the rest.</span>}</>
               : 'Loading learners…'}</p>
             <div className="rc-show" role="group" aria-label="Show">
@@ -259,9 +267,9 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
               ))}
             </div>
             <div className="rc-bar-actions">
-              {!allMatchingChosen && matching.length > 0 && (
-                <button type="button" onClick={() => choose(matching.map(l => l.email), true)}>
-                  Choose {matching.length === 1 ? 'this learner' : `all ${matching.length}`}
+              {!allMatchingChosen && selectable.length > 0 && (
+                <button type="button" onClick={() => choose(selectable.map(l => l.email), true)}>
+                  Choose {selectable.length === 1 ? 'this learner' : `all ${selectable.length}`}
                 </button>
               )}
               {matchingChosen > 0 && (
@@ -279,8 +287,8 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
               <thead>
                 <tr>
                   <th scope="col">
-                    <input type="checkbox" aria-label="Choose every learner shown" checked={shown.length > 0 && shown.every(l => picked.has(l.email))}
-                      disabled={!shown.length} onChange={event => choose(shown.map(l => l.email), event.target.checked)} />
+                    <input type="checkbox" aria-label="Choose every learner shown" checked={shownSelectable.length > 0 && shownSelectable.every(l => picked.has(l.email))}
+                      disabled={!shownSelectable.length} onChange={event => choose(shownSelectable.map(l => l.email), event.target.checked)} />
                   </th>
                   <th scope="col">Learner</th>{showCoach && <th scope="col">Coach</th>}{showProgramme && <th scope="col">Programme</th>}
                   <th scope="col">Cohort and group</th><th scope="col">Modules</th><th scope="col">Phone</th>
@@ -289,13 +297,17 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
               <tbody>
                 {shown.map(l => {
                   const on = picked.has(l.email);
+                  const why = l.blocked ? [l.blocked_label, l.blocked_note].filter(Boolean).join(': ') : '';
                   return (
-                    <tr key={l.email} className={on ? 'chosen' : ''} onClick={event => {
-                      if (!(event.target instanceof HTMLInputElement)) choose([l.email], !on);
+                    <tr key={l.email} className={l.blocked ? 'blocked' : on ? 'chosen' : ''} aria-disabled={!!l.blocked || undefined} onClick={event => {
+                      if (!l.blocked && !(event.target instanceof HTMLInputElement)) choose([l.email], !on);
                     }}>
-                      <td><input type="checkbox" aria-label={`Choose ${l.name || l.email}`} checked={on} onChange={event => choose([l.email], event.target.checked)} /></td>
-                      <td title={[l.name, l.email, l.organisation].filter(Boolean).join('\n')}>
-                        <span className="rc-line rc-name">{l.name || l.email}</span><span className="rc-line rc-sub">{l.email}</span></td>
+                      <td><input type="checkbox" aria-label={l.blocked ? `${l.name || l.email} cannot be called: ${why}` : `Choose ${l.name || l.email}`}
+                        checked={on} disabled={!!l.blocked} onChange={event => choose([l.email], event.target.checked)} /></td>
+                      <td title={[l.name, l.email, l.organisation, why].filter(Boolean).join('\n')}>
+                        <span className="rc-line rc-name">{l.name || l.email}
+                          {l.blocked && <span className={`rc-flag ${l.blocked}`}>{l.blocked_label}</span>}</span>
+                        <span className="rc-line rc-sub">{l.blocked_note || l.email}</span></td>
                       {showCoach && <td title={l.coach}><Line value={l.coach} /></td>}
                       {showProgramme && <td title={l.programme}><Line value={l.programme} /></td>}
                       <td title={[l.cohort, l.group].filter(Boolean).join('\n')}>

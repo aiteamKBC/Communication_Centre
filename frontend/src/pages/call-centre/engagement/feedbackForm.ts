@@ -50,6 +50,14 @@ export const CASE_SUBJECTS: Record<string, Subject[]> = {
   attendance: ['tutor'], pr: ['coach'], mcm: ['coach'], pr_missed: ['coach'], mcm_missed: ['coach'], epa: ['coach'],
   tech_support: ['lms'], signature: ['tutor', 'coach'], otj: ['tutor', 'coach'], reminder: ['coach'],
 };
+
+/** What this case asks about: its kind's subjects, less the coach when the learner gave that feedback this week
+ * (a missed coaching meeting or progress review, ``coach_given``). An optional call asks nothing. */
+export function caseSubjects(c: CallCase): Subject[] {
+  if (c.optional) return [];
+  const all = CASE_SUBJECTS[caseKind(c)] || [];
+  return c.coach_given ? all.filter(subject => subject !== 'coach') : all;
+}
 /** The answer to one subject's question: a rating out of 5 and what they said, or that they would not give feedback
  * now and why (`reason`, services.DECLINE_REASONS). "Will call us back" keeps the question owed until they do. */
 export type SubjectAnswer = { rating: string; text: string; declined: boolean; reason: string };
@@ -71,7 +79,7 @@ export const answerPayload = (answer: SubjectAnswer) => (answer.declined
 
 /** A case, as much of it as the questions need. */
 type CallCase = { source_type: string; missed_review?: string; issue_date?: string | null; missed_lecture?: { module: string; title: string; tutor?: string } | null;
-  optional?: boolean };
+  optional?: boolean; coach_given?: { at: string; rating: number; by: string } | null };
 
 const day = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
@@ -96,7 +104,7 @@ function reasonText(cases: CallCase[]) {
 
 /** The subjects these cases ask about, each once, with the cases that ask it (in the order tutor, coach, LMS). */
 export function callSubjects<C extends CallCase>(cases: C[]): { subject: Subject; cases: C[] }[] {
-  return SUBJECTS.map(subject => ({ subject, cases: cases.filter(c => !c.optional && (CASE_SUBJECTS[caseKind(c)] || []).includes(subject)) }))
+  return SUBJECTS.map(subject => ({ subject, cases: cases.filter(c => caseSubjects(c).includes(subject)) }))
     .filter(item => item.cases.length > 0);
 }
 

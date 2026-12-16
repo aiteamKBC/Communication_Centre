@@ -42,3 +42,23 @@ class DeskProgressTests(TestCase):
     def test_only_the_day_asked(self):
         TicketEvent.objects.create(ticket=self.case(), kind='outcome', agent=self.agent, data={'outcome': 'reached'})
         self.assertEqual(worked((timezone.now() - timedelta(days=1)).astimezone(LONDON).date()), [])
+
+    def test_a_specialist_reads_only_their_own_progress_and_a_director_everyones(self):
+        import json
+        from django.test import RequestFactory
+        from .views import desk_progress_view
+        other = Agent.objects.create(user=get_user_model().objects.create_user('other'), display_name='Other',
+                                     zoom_email='other@example.org', zoom_account='student')
+        mine, theirs = self.case(), self.case(learner_email='bo@example.org')
+        TicketEvent.objects.create(ticket=mine, kind='outcome', agent=self.agent, data={'outcome': 'no_answer'})
+        TicketEvent.objects.create(ticket=theirs, kind='outcome', agent=other, data={'outcome': 'reached'})
+
+        def read(user):
+            request = RequestFactory().get('/')
+            request.user = user
+            inner = desk_progress_view
+            while hasattr(inner, '__wrapped__'):
+                inner = inner.__wrapped__
+            return {row['case_id'] for row in json.loads(inner(request).content)['worked']}
+        self.assertEqual(read(self.agent.user), {mine.pk})
+        self.assertEqual(read(get_user_model().objects.create_superuser('director', 'd@example.org', 'x')), {mine.pk, theirs.pk})

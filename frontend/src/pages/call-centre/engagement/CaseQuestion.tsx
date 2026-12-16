@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { OverviewCase } from '../api';
 import { caseAction } from './actions';
 import type { Session } from './actions';
-import { CASE_SUBJECTS, DECLINE_REASONS, EMPTY_ANSWER, SUBJECT_LABELS, answerPayload, answerProblem, subjectPeople, subjectQuestion } from './feedbackForm';
+import { CASE_SUBJECTS, DECLINE_REASONS, caseSubjects, EMPTY_ANSWER, SUBJECT_LABELS, answerPayload, answerProblem, subjectPeople, subjectQuestion } from './feedbackForm';
 import type { Subject, SubjectAnswer } from './feedbackForm';
 import { SubjectFields } from './SatisfactionFeedback';
 import { caseKind, issueLabel, when } from './model';
@@ -10,7 +10,7 @@ import { caseKind, issueLabel, when } from './model';
 const declineLabel = (reason = '') => DECLINE_REASONS.find(([value]) => value === reason)?.[1] || 'Would not give feedback';
 
 type Saved = { rating: number | null; text: string; declined: boolean; reason?: string };
-type QuestionCase = Pick<OverviewCase, 'id' | 'source_type' | 'coach' | 'issue_name' | 'issue_date' | 'missed_lecture' | 'optional'>;
+type QuestionCase = Pick<OverviewCase, 'id' | 'source_type' | 'coach' | 'issue_name' | 'issue_date' | 'missed_lecture' | 'optional' | 'missed_review' | 'coach_given'>;
 type Props = {
   /** This case, the open cases on the call being made (none before the call), and the learner's open cases (the
    * question is shown once among them before the call too). */
@@ -25,9 +25,14 @@ type Props = {
  * Asked once: the first case asking it holds the form and the answer goes on every case asking it (on the call, or the
  * learner's open cases). The AI later checks it against the call's recording and adds what it leaves out. */
 export default function CaseQuestion({ c, onCall, related = [], saved, session, notify, onSaved }: Props) {
-  const subjects = c.optional ? [] : CASE_SUBJECTS[caseKind(c)] || [];
-  if (!subjects.length) return null;
-  return <>{subjects.map(subject => (
+  const subjects = caseSubjects(c);
+  const given = c.coach_given;
+  const note = given && !c.optional && (
+    <p className="lf-question-pointer">Coach feedback: not asked again. They gave it on {new Date(given.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+      {' '}({given.rating}/5, {given.by}), within the last week.</p>
+  );
+  if (!subjects.length) return note || null;
+  return <>{note}{subjects.map(subject => (
     <Question key={subject} subject={subject} c={c} onCall={onCall} related={related} saved={saved[subject]} session={session} notify={notify} onSaved={onSaved} />
   ))}</>;
 }
@@ -40,7 +45,7 @@ function Question({ subject, c, onCall, related = [], saved, session, notify, on
   // The cases asking it: on the call, or before it the learner's open cases. The one whose own subject it is first (a
   // missed lecture holds the tutor question, not a missing signature), then the oldest.
   const pool = calling ? onCall : related.some(item => item.id === c.id) ? related : [c];
-  const group = pool.filter(item => !item.optional && (CASE_SUBJECTS[caseKind(item)] || []).includes(subject))
+  const group = pool.filter(item => caseSubjects(item).includes(subject))
     .sort((a, b) => Number(CASE_SUBJECTS[caseKind(a)][0] !== subject) - Number(CASE_SUBJECTS[caseKind(b)][0] !== subject) || a.id - b.id);
   const first = group[0]?.id === c.id;
   const label = SUBJECT_LABELS[subject];

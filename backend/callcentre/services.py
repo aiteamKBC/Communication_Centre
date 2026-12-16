@@ -82,6 +82,11 @@ CASE_SUBJECTS = {
 }
 SUBJECT_NAMES = {'tutor': 'the tutor', 'coach': 'the coach', 'lms': 'the LMS'}
 CASE_FEEDBACK = 'case_feedback'
+# A missed coaching meeting or progress review does not ask about the coach again when the learner gave their coach
+# feedback (a rating, not a decline) on another case in the last week, e.g. on the call about that appointment the day
+# before. Declined, or not asked: the missed review asks.
+COACH_GIVEN_DAYS = 7
+COACH_ONCE_KINDS = ('mcm_missed', 'pr_missed')
 # A case's outcome that means it was not talked about, so its question is not asked.
 UNDISCUSSED = ('no_answer', 'wrong_number', 'callback', 'not_discussed')
 
@@ -642,7 +647,7 @@ def complete_blockers(ticket, option, note, form_saved=False):
     # Asked in this round of the case (since it opened or was last reopened): in the case, or on a call.
     since = ticket.evidence_after or ticket.created_at
     saved = set(TicketEvent.objects.filter(ticket=ticket, kind=CASE_FEEDBACK, created_at__gte=since).values_list('data__subject', flat=True))
-    for subject in CASE_SUBJECTS.get(case_kind(ticket), ()):
+    for subject in case_subjects(ticket):
         if subject not in saved:
             missing.append({'field': f'question-{subject}', 'message':
                             f'Answer the {SUBJECT_NAMES[subject].removeprefix("the ")} feedback question in the case '
@@ -837,8 +842,55 @@ def learner_case_id(email):
     return owed[0]['case_ids'][0] if owed else None
 
 
+def recent_coach_answers(emails, now=None):
+    """{learner email (lower case): {case id: {'at', 'rating', 'by'}}}: the coach feedback these learners gave (a rating,
+    not a decline) in the last ``COACH_GIVEN_DAYS``."""
+    found = {}
+    emails = {email.lower() for email in emails if email}
+    if not emails:
+        return found
+    since = (now or timezone.now()) - timedelta(days=COACH_GIVEN_DAYS)
+    # A week of coach answers is small: read them all and match emails without regard to case.
+    rows = (TicketEvent.objects.filter(kind=CASE_FEEDBACK, data__subject='coach', created_at__gte=since)
+            .select_related('ticket').order_by('id'))
+    for item in rows:
+        email = item.ticket.learner_email.lower()
+        if email not in emails:
+            continue
+        data = item.data or {}
+        cases = found.setdefault(email, {})
+        if data.get('declined') or not data.get('rating'):
+            cases.pop(item.ticket_id, None)   # the latest answer on a case counts: a decline replaces a rating
+            continue
+        cases[item.ticket_id] = {'at': item.created_at, 'rating': data['rating'], 'by': item.actor}
+    return found
+
+
+def coach_given(ticket, recent=None):
+    """The coach feedback that spares this missed coaching meeting or progress review its coach question (``{'at',
+    'rating', 'by'}``), else None. Only an answer on another case counts: once answered in this case, it still asks (and
+    shows the answer)."""
+    if case_kind(ticket) not in COACH_ONCE_KINDS or optional(ticket.source_data):
+        return None
+    if recent is None:
+        recent = recent_coach_answers([ticket.learner_email])
+    answers = recent.get((ticket.learner_email or '').lower(), {})
+    if ticket.pk in answers or not answers:
+        return None
+    return max(answers.values(), key=lambda answer: answer['at'])
+
+
+def case_subjects(ticket, recent=None):
+    """What this case asks the learner about (``CASE_SUBJECTS``), less the coach when they gave that feedback this
+    week (``coach_given``)."""
+    subjects = CASE_SUBJECTS.get(case_kind(ticket), ())
+    if 'coach' in subjects and coach_given(ticket, recent):
+        subjects = tuple(subject for subject in subjects if subject != 'coach')
+    return subjects
+
+
 def asks(ticket, subject):
-    return not optional(ticket.source_data) and subject in CASE_SUBJECTS.get(case_kind(ticket), ())
+    return not optional(ticket.source_data) and subject in case_subjects(ticket)
 
 
 @transaction.atomic(using=DB)
@@ -907,8 +959,9 @@ def save_call(ticket_id, user, items, note='', callback_at=None, acting_agent=No
             raise Conflict('A case on the screen was not part of this call. Refresh the page and record the call again.')
     # The call's questions: each kind of case discussed asks about its subject, once for the call.
     discussed = [(on_call[item['id']], item['outcome']) for item in items if item['outcome'] not in UNDISCUSSED]
+    recent = recent_coach_answers({ticket.learner_email for ticket, _ in discussed})
     rated = {subject for ticket, _ in discussed if not optional(ticket.source_data)
-             for subject in CASE_SUBJECTS.get(case_kind(ticket), ())}
+             for subject in case_subjects(ticket, recent)}
     reviewed = any(ticket.source_type == 'learner_satisfaction' and outcome == FEEDBACK for ticket, outcome in discussed)
     needed = rated | ({'tutor', 'coach'} if reviewed else set())
     saved = call_answers(intent)
@@ -955,7 +1008,7 @@ def save_call(ticket_id, user, items, note='', callback_at=None, acting_agent=No
     for ticket, outcome in discussed:
         if optional(ticket.source_data):
             continue
-        for subject in CASE_SUBJECTS.get(case_kind(ticket), ()):
+        for subject in case_subjects(ticket, recent):
             if not ticket.events.filter(kind=CASE_FEEDBACK, data__intent_id=intent.pk, data__subject=subject).exists():
                 event(ticket, CASE_FEEDBACK, {'subject': subject, **subjects[subject], 'intent_id': intent.pk}, agent)
     # Marks the call as recorded, so it is not offered or saved again (Next call and Full case show the same call).

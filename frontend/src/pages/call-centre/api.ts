@@ -40,6 +40,9 @@ export type Case = {
   purpose: string; requested_by: string;
   /** A manager's call about a missed review listed by hand ('mcm' or 'pr'): it books and emails as that review (caseKind). */
   missed_review?: '' | 'mcm' | 'pr';
+  /** A missed coaching meeting or progress review that does not ask about the coach again: the learner gave that
+   * feedback on another case this week (services.coach_given). */
+  coach_given?: { at: string; rating: number; by: string } | null;
   /** An extra call's form to fill in on the call (e.g. Zoho Forms); closing the case asks for it ticked as saved. */
   form_url?: string;
   /** Technical issues only: the ticket in the technical support system and its last known status. */
