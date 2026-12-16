@@ -211,6 +211,22 @@ class SatisfactionOnTheCallTests(TestCase):
         self.assertTrue(TicketEvent.objects.get(ticket=lecture, kind='resolved').data['completed'])
         self.assertTrue(TicketEvent.objects.filter(ticket=lecture, kind='outcome', data__outcome='reached').exists())
 
+    def test_an_extra_call_about_a_missed_mcm_asks_about_the_coach_as_the_missed_review_does(self):
+        from .call_feedback import case_answers as heard
+        from .services import CloseBlocked, answer_question, complete_case
+        extra = self.case('manual', source_data={'title': 'Cancelled reviews', 'purpose': 'Rebook it.', 'missed': 'mcm'})
+        plain = self.case('manual', source_data={'title': 'Check-in', 'purpose': 'Say hello.'})
+        with self.assertRaises(CloseBlocked) as refused:
+            complete_case(extra.pk, self.user, note='Rebooked for next week.')
+        self.assertEqual([item['field'] for item in refused.exception.missing], ['question-coach'])
+        with self.assertRaisesMessage(ValueError, 'does not ask about that'):
+            answer_question(plain.pk, self.user, 'coach', {'rating': 4, 'text': 'Fine.'})   # an ordinary extra call asks nothing
+        answer_question(extra.pk, self.user, 'coach', {'rating': 3, 'text': 'Gareth cancelled twice.'})
+        answer, = [item for item in heard() if item['subject'] == 'coach']
+        self.assertEqual((answer['rating'], answer['cases'][0]['kind']), (3, 'Missed monthly coaching'))
+        complete_case(extra.pk, self.user, note='Rebooked for next week.')
+        self.assertEqual(CaseTicket.objects.get(pk=extra.pk).status, 'resolved')
+
     def test_tomorrows_appointment_asks_about_the_coach_before_it_completes(self):
         from .services import CASE_SUBJECTS, CloseBlocked, answer_question, complete_case
         self.assertEqual(CASE_SUBJECTS['reminder'], ('coach',))

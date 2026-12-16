@@ -15,6 +15,7 @@ said about the coach (the typed review and, for new reviews, the call), marked a
 from datetime import timedelta
 
 from .models import CallIntent, TicketEvent
+from .rules import case_kind
 from .services import CASE_FEEDBACK, answer_key
 
 SUBJECTS = ('tutor', 'coach', 'lms')
@@ -64,7 +65,7 @@ def case_answers():
             'text': str(data.get('text') or ''), 'declined': bool(data.get('declined')), 'at': item.created_at,
             'by': item.actor, 'learner_name': first.learner_name, 'learner_email': first.learner_email.lower(),
             'coach': (first.coach or '').strip(), 'programme': first.programme or '',
-            'cases': [{'id': ticket.pk, 'kind': CASE_NAMES.get(ticket.source_type, ticket.source_type),
+            'cases': [{'id': ticket.pk, 'kind': CASE_NAMES.get(case_kind(ticket), ticket.source_type),
                        'module': str((ticket.source_data or {}).get('module') or '')} for ticket in tickets],
             'intent_id': intent_id, 'call_id': intents.get(intent_id),
             'ai': checked(readings.get(firsts.get(intent_id), {}).get('subjects', {}).get(subject)),

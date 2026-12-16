@@ -35,6 +35,7 @@ from django.utils import timezone
 from .call_log import recordings_of
 from .db import DB
 from .models import CallIntent, CycleState, SatisfactionCallAI, TicketEvent, ZoomPhoneCall, ZoomPhoneRecording
+from .rules import case_kind
 from .voicemail_calls import TRANSCRIPT_MAX_SECONDS, looks_like_voicemail
 
 logger = logging.getLogger(__name__)
@@ -98,8 +99,8 @@ def call_topics(review_ids):
     for review_id, call in calls.items():
         intent = intents.get(call.pk)
         if intent:
-            found[review_id] = sorted({CASE_TOPICS[ticket.source_type] for ticket in intent.tickets.all()
-                                       if ticket.pk != events.get(review_id) and ticket.source_type in CASE_TOPICS})
+            found[review_id] = sorted({CASE_TOPICS[case_kind(ticket)] for ticket in intent.tickets.all()
+                                       if ticket.pk != events.get(review_id) and case_kind(ticket) in CASE_TOPICS})
     return found
 
 
@@ -489,8 +490,8 @@ def read_case(job):
     asked = {subject: {'about': CASE_SUBJECT_WORDS[subject], 'typed_rating': answer.get('rating'),
                        'would_not_rate': bool(answer.get('declined')), 'typed': str(answer.get('text') or '')[:2000]}
              for subject, answer in group['answers'].items()}
-    payload = {'asked': asked, 'call_about': sorted({CASE_TOPICS[ticket.source_type] for ticket in group['tickets']
-                                                      if ticket.source_type in CASE_TOPICS}),
+    payload = {'asked': asked, 'call_about': sorted({CASE_TOPICS[case_kind(ticket)] for ticket in group['tickets']
+                                                      if case_kind(ticket) in CASE_TOPICS}),
                'coach_on_record': first.coach or '', 'programme': first.programme or '', 'transcript': transcript}
     return validate_case(ask(case_prompt(), payload, 4000), transcript, list(group['answers']))
 
