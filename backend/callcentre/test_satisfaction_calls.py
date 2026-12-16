@@ -194,6 +194,34 @@ class SatisfactionOnTheCallTests(TestCase):
                   answers={**ANSWERS, 'coach': {'declined': True, 'reason': 'refused', 'text': 'Did not want to talk about the coach.'}})
         self.assertEqual(self.asked(sign), [('tutor', 5, 'Gareth explains clearly.'), ('coach', None, 'Did not want to talk about the coach.')])
 
+    def test_complete_and_close_says_what_is_missing_then_closes_the_case(self):
+        from .services import CloseBlocked, answer_question, case_blockers, complete_case
+        lecture = self.case('attendance')
+        with self.assertRaises(CloseBlocked) as refused:
+            complete_case(lecture.pk, self.user, option='', note='')
+        self.assertEqual([item['field'] for item in refused.exception.missing], ['outcome', 'note', 'question-tutor'])
+        self.assertEqual([item['field'] for item in case_blockers(lecture)], ['question-tutor'])
+        self.assertEqual(CaseTicket.objects.get(pk=lecture.pk).status, 'new')   # nothing saved
+        answer_question(lecture.pk, self.user, 'tutor', {'rating': 4, 'text': 'Sara is clear.'})
+        self.assertEqual(case_blockers(lecture), [])
+        # A promise that used to wait 7 days for proof closes now: the specialist completed the case.
+        complete_case(lecture.pk, self.user, option='catch_up_session', note='Booked onto Thursday catch-up.')
+        closed = CaseTicket.objects.get(pk=lecture.pk)
+        self.assertEqual((closed.status, closed.resolved_by, closed.resolution_option), ('resolved', 'agent', 'catch_up_session'))
+        self.assertTrue(TicketEvent.objects.get(ticket=lecture, kind='resolved').data['completed'])
+        self.assertTrue(TicketEvent.objects.filter(ticket=lecture, kind='outcome', data__outcome='reached').exists())
+
+    def test_tomorrows_appointment_asks_about_the_coach_before_it_completes(self):
+        from .services import CASE_SUBJECTS, CloseBlocked, answer_question, complete_case
+        self.assertEqual(CASE_SUBJECTS['reminder'], ('coach',))
+        reminder = self.case('reminder', booking_at=self.now + timedelta(days=1))
+        with self.assertRaises(CloseBlocked) as refused:
+            complete_case(reminder.pk, self.user, note='Confirmed for tomorrow.')
+        self.assertEqual([item['field'] for item in refused.exception.missing], ['question-coach'])
+        answer_question(reminder.pk, self.user, 'coach', {'declined': True, 'reason': 'busy'})
+        complete_case(reminder.pk, self.user, note='Confirmed for tomorrow.')
+        self.assertEqual(CaseTicket.objects.get(pk=reminder.pk).status, 'resolved')
+
     def test_a_case_not_talked_about_asks_nothing(self):
         lecture, meeting = self.case('attendance'), self.case('mcm_missed')
         self.call(lecture, meeting)

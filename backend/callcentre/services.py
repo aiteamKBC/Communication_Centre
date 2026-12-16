@@ -78,6 +78,7 @@ ASK_FOR_FEEDBACK = ('They answered: ask for their satisfaction feedback and fill
 CASE_SUBJECTS = {
     'attendance': ('tutor',), 'pr': ('coach',), 'mcm': ('coach',), 'pr_missed': ('coach',), 'mcm_missed': ('coach',),
     'epa': ('coach',), 'tech_support': ('lms',), 'signature': ('tutor', 'coach'), 'otj': ('tutor', 'coach'),
+    'reminder': ('coach',),   # tomorrow's progress review or coaching meeting: ask about the coach on the reminder call
 }
 SUBJECT_NAMES = {'tutor': 'the tutor', 'coach': 'the coach', 'lms': 'the LMS'}
 CASE_FEEDBACK = 'case_feedback'
@@ -625,6 +626,71 @@ def plan_outcome(ticket_id, user, outcome, option='', note='', callback_at=None,
     apply_outcome(ticket, None, agent, actor, outcome, option, note, callback_at,
                   intent=intent if intent and not (link and link.outcome) else None)
     return False
+
+
+def complete_blockers(ticket, option, note, form_saved=False):
+    """What is still missing before a specialist can complete and close this case, as [{field, message}]; empty when
+    it can close. The Full case form shows the same list in red."""
+    missing = []
+    if ticket.source_type in SATISFACTION_TYPES:
+        return [{'field': 'feedback', 'message': 'Complete the satisfaction feedback form, or close the review without feedback.'}]
+    promises = PROMISES.get(ticket.source_type, {})
+    if promises and option not in promises:
+        missing.append({'field': 'outcome', 'message': 'Choose what the learner agreed to in Call outcome.'})
+    if not note.strip():
+        missing.append({'field': 'note', 'message': 'Write the outcome and agreed action.'})
+    # Asked in this round of the case (since it opened or was last reopened): in the case, or on a call.
+    since = ticket.evidence_after or ticket.created_at
+    saved = set(TicketEvent.objects.filter(ticket=ticket, kind=CASE_FEEDBACK, created_at__gte=since).values_list('data__subject', flat=True))
+    for subject in CASE_SUBJECTS.get(ticket.source_type, ()):
+        if subject not in saved:
+            missing.append({'field': f'question-{subject}', 'message':
+                            f'Answer the {SUBJECT_NAMES[subject].removeprefix("the ")} feedback question in the case '
+                            '(or tick that they would not give feedback now).'})
+    from .employer_check import missing as employer_missing
+    if employer_missing(ticket):
+        missing.append({'field': 'employer', 'message': 'Confirm the progress review with the employer (Employer confirmation).'})
+    if form_url(ticket) and not form_saved and not TicketEvent.objects.filter(ticket=ticket, kind=FORM_SAVED).exists():
+        missing.append({'field': 'form', 'message': 'Fill in the call form and tick that it is saved.'})
+    return missing
+
+
+def case_blockers(ticket):
+    """What the case itself still needs before it can be completed (its questions, the employer, its form), whatever
+    the specialist types in the form: shown in red in Full case before they press Complete."""
+    if ticket.status == 'resolved':
+        return []
+    option = next(iter(PROMISES.get(ticket.source_type, {})), '')
+    return [item for item in complete_blockers(ticket, option, 'x') if item['field'] not in ('outcome', 'note')]
+
+
+class CloseBlocked(ValueError):
+    """A case that cannot be completed yet: ``missing`` names each thing to do."""
+    def __init__(self, missing):
+        super().__init__(' '.join(item['message'] for item in missing))
+        self.missing = missing
+
+
+@transaction.atomic(using=DB)
+def complete_case(ticket_id, user, option='', note='', form_saved=False, acting_agent=None):
+    """Full case's "Complete and close case": the learner was reached and the case is done. Saves the outcome with the
+    case's last call (as plan_outcome) and closes the case now, by the specialist's hand. Refused with what is missing
+    (CloseBlocked) while anything the case needs is not done."""
+    ticket = CaseTicket.objects.select_for_update().get(pk=ticket_id)
+    agent = can_work(ticket, user, acting_agent=acting_agent)
+    if ticket.status == 'resolved':
+        raise Conflict('This case is already closed.')
+    missing = complete_blockers(ticket, option, note, form_saved)
+    if missing:
+        raise CloseBlocked(missing)
+    if form_saved and form_url(ticket):
+        event(ticket, FORM_SAVED, {}, agent, None if agent else user.get_username())
+    plan_outcome(ticket_id, user, 'reached', option=option, note=note, acting_agent=acting_agent)
+    ticket.refresh_from_db()
+    if ticket.status != 'resolved':
+        close(ticket, agent, 'agent', option or 'other', {'note': note, 'completed': True},
+              None if agent else user.get_username())
+    return ticket
 
 
 def apply_stale_outcomes(now=None):

@@ -194,6 +194,21 @@ class EventsViewTests(SimpleTestCase):
         with mock.patch('callcentre.events_hub.requests.request', return_value=response(data={'tasks': [], 'numbers': 'odd'})):
             self.assertIsNone(json.loads(self.get(events_views.events_my_calls, user(AGENT_GROUP)).content)['numbers'])
 
+    def test_a_director_sees_a_named_specialists_event_calls_and_nobody_else_can(self):
+        tasks = [{'event_id': 'e1', 'event_name': 'Open Day', 'phase': 'confirmation', 'to_call': 4}]
+        specialist = SimpleNamespace(user=user(AGENT_GROUP, pk=21))
+        found = mock.MagicMock()
+        found.select_related.return_value.filter.return_value.first.return_value = specialist
+        with mock.patch('callcentre.events_views.Agent.objects', found), \
+                mock.patch('callcentre.events_hub.requests.request', return_value=response(data={'tasks': tasks})) as send:
+            reply = self.get(events_views.events_my_calls, user(DIRECTOR_GROUP), agent_id='3')
+            self.assertEqual(json.loads(reply.content)['tasks'], tasks)
+            self.assertEqual(send.call_args.kwargs['params'], {'cc_user_id': 21})   # the specialist's, not the director's
+            self.assertEqual(self.get(events_views.events_my_calls, user(AGENT_GROUP), agent_id='3').status_code, 403)
+        found.select_related.return_value.filter.return_value.first.return_value = None
+        with mock.patch('callcentre.events_views.Agent.objects', found):
+            self.assertEqual(self.get(events_views.events_my_calls, user(DIRECTOR_GROUP), agent_id='99').status_code, 404)
+
     def test_my_calls_reports_an_unreachable_hub_quietly(self):
         with mock.patch('callcentre.events_hub.requests.request', side_effect=requests.ConnectionError('down')):
             data = json.loads(self.get(events_views.events_my_calls, user(AGENT_GROUP)).content)

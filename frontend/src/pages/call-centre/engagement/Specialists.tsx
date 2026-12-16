@@ -3,6 +3,7 @@ import type { CallFlag, Overview } from '../api';
 import { useCallCentre } from '../api';
 import { CallReviewDialog } from './CallReview';
 import DeskProgress, { NowOn } from './DeskProgress';
+import { EventCallsSection } from './DeskToday';
 import CallLog from './CallLog';
 import { Bars, CallsByDay, QualityStrip, TalkByDay } from './charts';
 import { byReason, caseload, firstName, monthTotals, ranked, rate } from './dashboard';
@@ -109,6 +110,7 @@ export function SpecialistPage({ overview, agentId, live, now, go, onOpenCase, o
 
       <Switchboard agents={[agent]} live={live} now={now} title="Now" />
       <DeskProgress overview={overview} agentId={agent.id} name={name} worked={progress.data?.worked} error={progress.error} />
+      <EventCallsSection agentId={agent.id} everyEvent name={name} />
 
       <section className="dd-section" aria-labelledby="dd-their-month">
         <header className="dd-section-head">

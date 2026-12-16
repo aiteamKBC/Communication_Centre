@@ -25,7 +25,7 @@ SENTIMENT_SCORE = {'positive': 4, 'mixed': 3, 'neutral': 3, 'negative': 2}
 CASE_NAMES = {
     'attendance': 'Missed lecture', 'pr': 'Progress review', 'mcm': 'Monthly coaching', 'pr_missed': 'Missed progress review',
     'mcm_missed': 'Missed monthly coaching', 'epa': 'EPA preparation', 'tech_support': 'Technical issue',
-    'signature': 'Missing signature', 'otj': 'Off-the-job hours',
+    'signature': 'Missing signature', 'otj': 'Off-the-job hours', 'reminder': 'Tomorrow’s appointment',
 }
 
 

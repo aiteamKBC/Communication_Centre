@@ -12,7 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from . import events_hub
 from .access import events_refused, is_director, is_events_director
-from .models import ZoomPhoneRecording
+from .models import Agent, ZoomPhoneRecording
 from .views import authenticated, body, guarded
 
 # The Events hub's own ways in: specialists, directors and Events dashboard users (who have no other Engagement
@@ -38,11 +38,23 @@ def events_open(request):
 @authenticated
 @require_GET
 def events_my_calls(request):
-    """This specialist's event calls and own event-call numbers for the Today page."""
+    """This specialist's event calls and own event-call numbers for the Today page. A director may name a specialist
+    (``agent_id``) to see theirs: on that specialist's page, and on their desk in preview."""
+    user = request.user
+    if request.GET.get('agent_id'):
+        if not is_director(request.user):
+            raise PermissionDenied('Only a director can see another specialist’s event calls.')
+        try:
+            agent = Agent.objects.select_related('user').filter(pk=int(request.GET['agent_id'])).first()
+        except ValueError:
+            agent = None
+        if not agent:
+            return JsonResponse({'error': 'Specialist not found.'}, status=404)
+        user = agent.user
     result = {'enabled': events_hub.enabled(), 'can_open': events_hub.entry_enabled(), 'tasks': [], 'numbers': None}
     if result['enabled']:
         try:
-            result['tasks'], result['numbers'] = events_hub.agent_tasks(request.user)
+            result['tasks'], result['numbers'] = events_hub.agent_tasks(user)
         except events_hub.EventsHubError as exc:
             result['error'] = str(exc)
     return JsonResponse(result)

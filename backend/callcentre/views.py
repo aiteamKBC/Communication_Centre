@@ -43,7 +43,7 @@ from .case_filters import add_filter_contexts
 from .rules import (LONDON, OPTIONS, PROMISES, REVIEW_CATEGORIES, SPECIALIST_CLOSES, contact_key, contact_keys, days_late, email_key, holidays_from,
                     is_late, late_cutoff, missed_call, next_workday, normalize_phone, parse_moment, priority, promise_missed, same_contact)
 from .recall import states as recall_states
-from .services import NOT_DISCUSSED, Conflict, answer_owed, answer_question, case_answers, owed_feedback, form_url, agent_for, call_contact, can_work, claim, close, create_intent, event, open_call, operating_agent, plan_outcome, record_outcome, release, release_fields, reopen, resolve, save_call
+from .services import NOT_DISCUSSED, CloseBlocked, Conflict, case_blockers, complete_case, answer_owed, answer_question, case_answers, owed_feedback, form_url, agent_for, call_contact, can_work, claim, close, create_intent, event, open_call, operating_agent, plan_outcome, record_outcome, release, release_fields, reopen, resolve, save_call
 
 logger = logging.getLogger(__name__)
 
@@ -541,6 +541,8 @@ def detail(request, pk):
         payload['contact_key'] = apart_key(payload['contact_key'], apart)
     payload['meeting'] = review_meeting_summaries([ticket]).get(ticket.pk)
     payload['manager_phone'] = employer_check.manager_phone(ticket)
+    # What the case still needs before the specialist can complete and close it (Full case shows it in red).
+    payload['complete_missing'] = case_blockers(ticket)
     add_lecture_times([payload])
     issue_rows = [{**issue_json(issue), 'programme': issue.programme, 'learner_email': issue.learner_email, 'created_at': issue.created_at, 'booking_at': issue.booking_at,
                    'next_followup_at': issue.next_followup_at} for issue in issues]
@@ -633,6 +635,12 @@ def action(request, pk, command):
         release(pk, request.user, acting_agent=agent)
     elif command == 'resolve':
         resolve(pk, request.user, note=str(data.get('note', ''))[:5000], option=data.get('option', 'other'), acting_agent=agent)
+    elif command == 'complete':
+        try:
+            complete_case(pk, request.user, option=str(data.get('option') or ''), note=str(data.get('note', ''))[:5000],
+                          form_saved=data.get('form_saved') is True, acting_agent=agent)
+        except CloseBlocked as exc:
+            return JsonResponse({'detail': str(exc), 'missing': exc.missing}, status=400)
     elif command == 'plan':
         # A case's outcome, applied now: the case's last call is attached now or when Zoom reports it; never refused for want of one.
         applied = plan_outcome(pk, request.user, data.get('outcome', ''), option=data.get('option', ''),

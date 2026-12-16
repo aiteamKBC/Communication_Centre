@@ -94,6 +94,9 @@ export type DelegatedTask = {
 export type Absence = { agent_id: number; line_cover_id: number | null; started_at: string; started_by: string };
 export type BookingLinks = Partial<Record<'pr' | 'mcm' | 'support', string>>;
 /** The employer step of a next-day progress review: the line manager, how to reach them, and what they said. */
+/** One thing still missing before a case can be completed and closed: `field` names where it is. */
+export type Missing = { field: string; message: string };
+
 export type EmployerCheck = {
   manager_name: string; manager_email: string; manager_phone: string;
   result: '' | 'confirmed' | 'cannot_attend' | 'no_answer' | 'not_reachable' | 'no_manager'; label: string; done: boolean;
@@ -162,7 +165,9 @@ export type ContactHistory = {
 };
 
 export type CaseDetail = {
-  ticket: Case & { booking_links: BookingLinks; manager_phone?: string }; issues: Issue[]; calls: CaseCall[]; has_more_events: boolean;
+  ticket: Case & { booking_links: BookingLinks; manager_phone?: string;
+    /** What the case still needs before the specialist can complete and close it (services.case_blockers). */
+    complete_missing?: Missing[] }; issues: Issue[]; calls: CaseCall[]; has_more_events: boolean;
   history?: ContactHistory;
   events: { id: number; kind: string; actor: string; data: Record<string, unknown>; call_id: number | null; created_at: string }[];
   emails: { id: number; kind: string; status: string; mode: string; subject: string; text: string; error: string; created_at: string }[];

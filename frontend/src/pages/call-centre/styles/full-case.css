@@ -176,3 +176,11 @@
 .lf-owed{border:1px solid #e8c77a;background:#fffaf0;border-radius:12px;padding:.9rem 1rem;margin-bottom:1rem}
 .lf-owed h3{margin:0 0 .5rem;font-size:1rem}
 .ed-review-part select{max-width:22rem}
+.ec-missing textarea,.ec-missing select,.ec-missing input{border-color:#c0392b!important;box-shadow:0 0 0 2px rgba(192,57,43,.15)}
+.ec-missing{color:#a5281b}
+.ec-missing-list{border:1px solid #e3a49c;background:#fdf1ef;color:#8a2216;border-radius:10px;padding:.6rem .9rem}
+.ec-missing-list ul{margin:.3rem 0 0;padding-left:1.1rem}
+.ed-closed{display:flex;gap:.9rem;align-items:flex-start;border:1px solid #9fd3b4;background:#eefaf3;border-radius:12px;padding:.9rem 1rem;flex-wrap:wrap}
+.ed-closed-mark{margin:0;width:2.2rem;height:2.2rem;border-radius:50%;background:#1f8a4c;color:#fff;display:grid;place-items:center;font-size:1.2rem;font-weight:700}
+.ed-closed h3{margin:0 0 .2rem;color:#14653a}
+.ed-closed .ed-reopen{flex-basis:100%}

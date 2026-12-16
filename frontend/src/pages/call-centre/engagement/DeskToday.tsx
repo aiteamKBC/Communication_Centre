@@ -89,21 +89,26 @@ function EventNumbersStrip({ numbers }: { numbers: NonNullable<EventCalls['numbe
   );
 }
 
-function EventCallsSection() {
-  const { data } = useCallCentre<EventCalls>('events/my-calls/');
+/** The event calls section. `agentId`: a director's view of that specialist's (their page, or their desk in preview),
+ * which shows what the specialist sees; `everyEvent` also puts each feedback event on its own card. */
+export function EventCallsSection({ agentId = null, everyEvent = false, name = '' }: { agentId?: number | null; everyEvent?: boolean; name?: string }) {
+  const { data } = useCallCentre<EventCalls>(`events/my-calls/${agentId ? `?agent_id=${agentId}` : ''}`);
   if (!data?.enabled) return null;
   const confirmations = data.tasks.filter(task => task.phase === 'confirmation');
-  const feedback = data.tasks.filter(task => task.phase === 'feedback' && task.feedback_open);
+  const feedback = data.tasks.filter(task => task.phase === 'feedback' && (everyEvent || task.feedback_open));
   const numbers = data.numbers;
   const hasNumbers = !!numbers && (worked(numbers.today) || worked(numbers.this_week) || worked(numbers.last_week));
   if (!confirmations.length && !feedback.length && !data.error && !hasNumbers) return null;
   const toCall = confirmations.reduce((sum, task) => sum + task.to_call, 0);
+  const whose = name ? `${name}’s` : 'Your';
   return (
-    <section className="dk-section" aria-labelledby="dk-events">
+    <section className="dk-section" aria-labelledby={`dk-events${agentId ? `-${agentId}` : ''}`}>
       <header className="dk-section-head">
         <div>
           <p className="dd-eyebrow">Events hub{toCall ? ` · ${toCall} to call` : ''}</p>
-          <h2 id="dk-events">{confirmations.length ? 'Event calls first' : feedback.length ? 'Event feedback calls' : 'Your event calls'}</h2>
+          <h2 id={`dk-events${agentId ? `-${agentId}` : ''}`}>
+            {everyEvent ? `${whose} events` : confirmations.length ? 'Event calls first' : feedback.length ? 'Event feedback calls' : `${whose} event calls`}
+          </h2>
         </div>
         {data.can_open && <a className="ec-button" href={eventsLink('/my-calls')} target="_blank" rel="noopener">All event calls</a>}
       </header>
@@ -120,7 +125,18 @@ function EventCallsSection() {
           ))}
         </div>
       )}
-      {feedback.length > 0 && (
+      {everyEvent && feedback.length > 0 && (
+        <div className="dk-events">
+          {feedback.map(task => (
+            <article key={task.event_id} className="dk-event-card done">
+              <header><strong>{task.event_name}</strong><span>{eventTime(task.start_at)}</span></header>
+              <p>Feedback calls{task.feedback_open ? '' : ' (closed)'}: <b>{task.feedback_recorded}</b> of {task.booked} recorded · {task.attended} attended</p>
+              {data.can_open && <a className="ec-button" href={eventsLink(eventPath(task.event_id))} target="_blank" rel="noopener">Open event</a>}
+            </article>
+          ))}
+        </div>
+      )}
+      {!everyEvent && feedback.length > 0 && (
         <ul className="dk-events-feedback">
           {feedback.map(task => (
             <li key={task.event_id}>
@@ -154,7 +170,7 @@ export default function DeskToday({ overview, agent, session, live, now, rang, l
           ))}
         </section>
       )}
-      <EventCallsSection />
+      <EventCallsSection agentId={session.preview ? session.agentId : null} />
       {agent && <MyLine agent={agent} overview={overview} live={live} now={now} agentId={session.agentId} />}
 
       {rang && (

@@ -47,7 +47,7 @@ export const SUBJECT_LABELS: Record<Subject, string> = { tutor: 'Tutor', coach: 
 /** Which subject each kind of case asks about when it is discussed (services.CASE_SUBJECTS). */
 export const CASE_SUBJECTS: Record<string, Subject[]> = {
   attendance: ['tutor'], pr: ['coach'], mcm: ['coach'], pr_missed: ['coach'], mcm_missed: ['coach'], epa: ['coach'],
-  tech_support: ['lms'], signature: ['tutor', 'coach'], otj: ['tutor', 'coach'],
+  tech_support: ['lms'], signature: ['tutor', 'coach'], otj: ['tutor', 'coach'], reminder: ['coach'],
 };
 /** The answer to one subject's question: a rating out of 5 and what they said, or that they would not give feedback
  * now and why (`reason`, services.DECLINE_REASONS). "Will call us back" keeps the question owed until they do. */
@@ -80,7 +80,7 @@ const REASONS: Record<string, [string, string]> = {
   mcm: ['monthly coaching meeting due', 'monthly coaching meetings due'], pr_missed: ['missed progress review', 'missed progress reviews'],
   mcm_missed: ['missed coaching meeting', 'missed coaching meetings'], epa: ['EPA preparation', 'EPA preparation'],
   tech_support: ['technical issue', 'technical issues'], signature: ['review to sign', 'reviews to sign'],
-  otj: ['off-the-job hours', 'off-the-job hours'],
+  otj: ['off-the-job hours', 'off-the-job hours'], reminder: ['appointment tomorrow', 'appointments tomorrow'],
 };
 function reasonText(cases: CallCase[]) {
   const kinds = [...new Set(cases.map(c => c.source_type))];
