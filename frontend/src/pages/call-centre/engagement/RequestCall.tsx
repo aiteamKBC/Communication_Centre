@@ -116,6 +116,15 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
   const noNumber = chosen.filter(email => !byEmail.get(email)?.phone);
   const chosenLearners = chosen.map(email => byEmail.get(email)).filter((l): l is Learner => !!l);
   const unsetMissed = missedMode ? chosen.filter(email => !missed[email]).length : 0;
+  const tally = { mcm: chosen.filter(email => missed[email] === 'mcm').length, pr: chosen.filter(email => missed[email] === 'pr').length };
+
+  /** Extra call, or a list of cancelled reviews; the latter fills an empty title and purpose with its usual wording. */
+  function switchKind(on: boolean) {
+    setMissedMode(on);
+    if (!on) return;
+    if (!title.trim()) setTitle('Rebook cancelled MCMs and PRs');
+    if (!purpose.trim()) setPurpose('This learner’s monthly coaching meeting or progress review was cancelled or missed. Call them, find a new time, and send the booking email so they can rebook it with their coach.');
+  }
 
   function setFilter(key: FacetKey, value: string) {
     setFilters(current => ({ ...current, [key]: value }));
@@ -309,40 +318,65 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
         <form className="rc-details" onSubmit={submit} aria-label="Call details">
           <div className="rc-step"><span>2</span><div><h3>The calls</h3><p>Who makes them, by when and what to cover.</p></div></div>
           <div className="rc-details-body">
+            <div className="rc-kind" role="radiogroup" aria-label="What the calls are for">
+              {([[false, 'Extra call', 'A call for anything you describe below.'],
+                [true, 'Cancelled MCMs and PRs', 'Rebook a missed review: pick MCM or PR for each learner.']] as [boolean, string, string][]).map(([value, name, hint]) => (
+                <button key={name} type="button" role="radio" aria-checked={missedMode === value}
+                  className={`rc-kind-option${missedMode === value ? ' on' : ''}`} onClick={() => switchKind(value)}>
+                  <span className="rc-kind-dot" aria-hidden="true" />
+                  <span><strong>{name}</strong><small>{hint}</small></span>
+                </button>
+              ))}
+            </div>
             <div className={`rc-chosen${chosen.length > LIMIT || noNumber.length ? ' warn' : ''}`}>
               <div className="rc-chosen-head">
                 <p className="rc-count"><strong>{chosen.length}</strong> {chosen.length === 1 ? 'learner' : 'learners'} chosen</p>
                 {chosen.length > 0 && <button type="button" className="rc-link" onClick={() => { setChosen([]); setPhone(''); }}>Clear</button>}
               </div>
+              {missedMode && chosen.length > 0 && (
+                <div className="rc-tally" aria-label={`${tally.mcm} MCM, ${tally.pr} PR, ${unsetMissed} still to set`}>
+                  <div className="rc-tally-bar" aria-hidden="true">
+                    <span className="mcm" style={{ flexGrow: tally.mcm }} />
+                    <span className="pr" style={{ flexGrow: tally.pr }} />
+                    <span className="unset" style={{ flexGrow: unsetMissed }} />
+                  </div>
+                  <p>
+                    <span className="mcm"><b>{tally.mcm}</b> MCM</span>
+                    <span className="pr"><b>{tally.pr}</b> PR</span>
+                    {unsetMissed > 0 && <span className="unset"><b>{unsetMissed}</b> to set</span>}
+                  </p>
+                </div>
+              )}
               {chosen.length === 0 && <p className="ec-muted">Tick learners in the list, choose a filtered group at once, or import a file.</p>}
-              <label className="rc-missed-mode">
-                <input type="checkbox" checked={missedMode} onChange={event => setMissedMode(event.target.checked)} />
-                {' '}Manual cancelled MCMs and PRs
-                <small>Choose Missed MCM or Missed PR for each learner: the booking and booking email are for that review.</small>
-              </label>
               {missedMode && chosen.length > 0 && (
                 <div className="rc-missed">
-                  <p className="rc-missed-all">All:
-                    <button type="button" className="rc-link" onClick={() => setMissed(Object.fromEntries(chosen.map(email => [email, 'mcm'])))}>Missed MCM</button>
-                    <button type="button" className="rc-link" onClick={() => setMissed(Object.fromEntries(chosen.map(email => [email, 'pr'])))}>Missed PR</button>
-                  </p>
+                  <div className="rc-missed-head">
+                    <span>Each learner missed</span>
+                    <span className="rc-missed-all">Set all to
+                      <button type="button" className="mcm" onClick={() => setMissed(Object.fromEntries(chosen.map(email => [email, 'mcm'])))}>MCM</button>
+                      <button type="button" className="pr" onClick={() => setMissed(Object.fromEntries(chosen.map(email => [email, 'pr'])))}>PR</button>
+                    </span>
+                  </div>
                   <ul>
                     {chosenLearners.map(l => (
                       <li key={l.email} className={missed[l.email] ? '' : 'unset'}>
-                        <span title={l.email}>{l.name || l.email}</span>
-                        <select aria-label={`Missed review for ${l.name || l.email}`} value={missed[l.email] || ''}
-                          onChange={event => setMissed({ ...missed, [l.email]: event.target.value as '' | 'mcm' | 'pr' })}>
-                          <option value="">Choose…</option>
-                          <option value="mcm">Missed MCM</option>
-                          <option value="pr">Missed PR</option>
-                        </select>
-                        <button type="button" aria-label={`Remove ${l.name || l.email}`} title="Remove" onClick={() => choose([l.email], false)}>
+                        <span className="rc-missed-name" title={l.email}>
+                          <strong>{l.name || l.email}</strong>
+                          <small>{l.coach ? `Coach: ${l.coach}` : 'No coach on record'}</small>
+                        </span>
+                        <span className="rc-missed-pick" role="group" aria-label={`Missed review for ${l.name || l.email}`}>
+                          {(['mcm', 'pr'] as const).map(kind => (
+                            <button key={kind} type="button" className={kind} aria-pressed={missed[l.email] === kind}
+                              onClick={() => setMissed({ ...missed, [l.email]: kind })}>{kind === 'mcm' ? 'MCM' : 'PR'}</button>
+                          ))}
+                        </span>
+                        <button type="button" className="rc-missed-remove" aria-label={`Remove ${l.name || l.email}`} title="Remove" onClick={() => choose([l.email], false)}>
                           <svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
                         </button>
                       </li>
                     ))}
                   </ul>
-                  {unsetMissed > 0 && <p className="danger">Choose Missed MCM or Missed PR for {plural(unsetMissed, 'learner')}.</p>}
+                  {unsetMissed > 0 && <p className="rc-missed-warn">Pick MCM or PR for {plural(unsetMissed, 'learner')}.</p>}
                 </div>
               )}
               {chosen.length > 0 && !missedMode && (
