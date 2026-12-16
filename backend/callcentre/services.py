@@ -18,7 +18,7 @@ from .employer_desk import EMPLOYER, SATISFACTION, assigned_agent, given_apart, 
 from .models import Agent, CallIntent, CallMatch, CaseCall, CaseTicket, TicketEvent, ZoomPhoneCall
 from .recall import MAX_RECALLS, can_recall, states as recall_states
 from .rules import (FAILED_RESULTS, LONDON, OPTIONS, PROMISES, SATISFACTION_TYPES, SPECIALIST_CLOSES, waiting_on_support,
-                    add_workdays, email_key, normalize_phone, parse_moment, promise_deadline, same_contact, working_day)
+                    add_workdays, case_kind, email_key, normalize_phone, parse_moment, promise_deadline, same_contact, working_day)
 from .voicemail_calls import SPECIALIST, effective_result, mark as mark_voicemail
 from .zoom_views import current_account_filter
 
@@ -642,7 +642,7 @@ def complete_blockers(ticket, option, note, form_saved=False):
     # Asked in this round of the case (since it opened or was last reopened): in the case, or on a call.
     since = ticket.evidence_after or ticket.created_at
     saved = set(TicketEvent.objects.filter(ticket=ticket, kind=CASE_FEEDBACK, created_at__gte=since).values_list('data__subject', flat=True))
-    for subject in CASE_SUBJECTS.get(ticket.source_type, ()):
+    for subject in CASE_SUBJECTS.get(case_kind(ticket), ()):
         if subject not in saved:
             missing.append({'field': f'question-{subject}', 'message':
                             f'Answer the {SUBJECT_NAMES[subject].removeprefix("the ")} feedback question in the case '
@@ -838,7 +838,7 @@ def learner_case_id(email):
 
 
 def asks(ticket, subject):
-    return not optional(ticket.source_data) and subject in CASE_SUBJECTS.get(ticket.source_type, ())
+    return not optional(ticket.source_data) and subject in CASE_SUBJECTS.get(case_kind(ticket), ())
 
 
 @transaction.atomic(using=DB)
@@ -908,7 +908,7 @@ def save_call(ticket_id, user, items, note='', callback_at=None, acting_agent=No
     # The call's questions: each kind of case discussed asks about its subject, once for the call.
     discussed = [(on_call[item['id']], item['outcome']) for item in items if item['outcome'] not in UNDISCUSSED]
     rated = {subject for ticket, _ in discussed if not optional(ticket.source_data)
-             for subject in CASE_SUBJECTS.get(ticket.source_type, ())}
+             for subject in CASE_SUBJECTS.get(case_kind(ticket), ())}
     reviewed = any(ticket.source_type == 'learner_satisfaction' and outcome == FEEDBACK for ticket, outcome in discussed)
     needed = rated | ({'tutor', 'coach'} if reviewed else set())
     saved = call_answers(intent)
@@ -955,7 +955,7 @@ def save_call(ticket_id, user, items, note='', callback_at=None, acting_agent=No
     for ticket, outcome in discussed:
         if optional(ticket.source_data):
             continue
-        for subject in CASE_SUBJECTS.get(ticket.source_type, ()):
+        for subject in CASE_SUBJECTS.get(case_kind(ticket), ()):
             if not ticket.events.filter(kind=CASE_FEEDBACK, data__intent_id=intent.pk, data__subject=subject).exists():
                 event(ticket, CASE_FEEDBACK, {'subject': subject, **subjects[subject], 'intent_id': intent.pk}, agent)
     # Marks the call as recorded, so it is not offered or saved again (Next call and Full case show the same call).

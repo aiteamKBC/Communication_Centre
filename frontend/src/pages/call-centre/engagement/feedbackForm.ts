@@ -1,4 +1,5 @@
 // The satisfaction feedback forms, and the questions each call asks.
+import { caseKind } from './model';
 
 /** A review's form. A learner's: a rating out of 5 and what they said for each of their tutor, their coach, the
  * curriculum and the course overall (the overall rating is the `score`, its words the `note`). An employer's: the
@@ -69,7 +70,7 @@ export const answerPayload = (answer: SubjectAnswer) => (answer.declined
   : { rating: answer.rating ? Number(answer.rating) : null, text: answer.text.trim(), declined: false, reason: '' });
 
 /** A case, as much of it as the questions need. */
-type CallCase = { source_type: string; issue_date?: string | null; missed_lecture?: { module: string; title: string; tutor?: string } | null;
+type CallCase = { source_type: string; missed_review?: string; issue_date?: string | null; missed_lecture?: { module: string; title: string; tutor?: string } | null;
   optional?: boolean };
 
 const day = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -83,9 +84,9 @@ const REASONS: Record<string, [string, string]> = {
   otj: ['off-the-job hours', 'off-the-job hours'], reminder: ['appointment tomorrow', 'appointments tomorrow'],
 };
 function reasonText(cases: CallCase[]) {
-  const kinds = [...new Set(cases.map(c => c.source_type))];
+  const kinds = [...new Set(cases.map(c => caseKind(c)))];
   return kinds.map(kind => {
-    const same = cases.filter(c => c.source_type === kind);
+    const same = cases.filter(c => caseKind(c) === kind);
     const [one, many] = REASONS[kind] || [kind, kind];
     const lectures = kind === 'attendance' ? same.map(c => [c.missed_lecture?.title || c.missed_lecture?.module, c.issue_date && day(c.issue_date)]
       .filter(Boolean).join(' ')).filter(Boolean) : [];
@@ -95,7 +96,7 @@ function reasonText(cases: CallCase[]) {
 
 /** The subjects these cases ask about, each once, with the cases that ask it (in the order tutor, coach, LMS). */
 export function callSubjects<C extends CallCase>(cases: C[]): { subject: Subject; cases: C[] }[] {
-  return SUBJECTS.map(subject => ({ subject, cases: cases.filter(c => !c.optional && (CASE_SUBJECTS[c.source_type] || []).includes(subject)) }))
+  return SUBJECTS.map(subject => ({ subject, cases: cases.filter(c => !c.optional && (CASE_SUBJECTS[caseKind(c)] || []).includes(subject)) }))
     .filter(item => item.cases.length > 0);
 }
 

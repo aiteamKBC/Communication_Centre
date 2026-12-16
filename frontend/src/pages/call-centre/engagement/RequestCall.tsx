@@ -60,6 +60,9 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
   const [title, setTitle] = useState('');
   const [purpose, setPurpose] = useState('');
   const [formUrl, setFormUrl] = useState('');
+  // "Manual cancelled MCMs and PRs": each chosen learner's missed review, so the call books and emails for it.
+  const [missedMode, setMissedMode] = useState(false);
+  const [missed, setMissed] = useState<Record<string, '' | 'mcm' | 'pr'>>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
@@ -112,6 +115,7 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
   const single = chosen.length === 1 ? byEmail.get(chosen[0]) : undefined;
   const noNumber = chosen.filter(email => !byEmail.get(email)?.phone);
   const chosenLearners = chosen.map(email => byEmail.get(email)).filter((l): l is Learner => !!l);
+  const unsetMissed = missedMode ? chosen.filter(email => !missed[email]).length : 0;
 
   function setFilter(key: FacetKey, value: string) {
     setFilters(current => ({ ...current, [key]: value }));
@@ -163,6 +167,7 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
     try {
       const result = await post<Result>('requests/', csrf, {
         request_key: requestKey, learner_emails: chosen, phone: single ? phone : '', due_date: due, title, purpose, form_url: formUrl.trim(),
+        ...(missedMode ? { missed_reviews: Object.fromEntries(chosen.map(email => [email, missed[email] || ''])) } : {}),
         assign: assign === 'shared' || assign === 'random' ? assign : Number(assign),
       });
       const given = Object.entries(result.given).map(([who, count]) => `${who} ${count}`).join(', ');
@@ -172,6 +177,7 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
         : 'These calls were already added.');
       setRequestKey(crypto.randomUUID());
       setChosen([]);
+      setMissed({});
       setPhone('');
       setTitle('');
       setPurpose('');
@@ -309,7 +315,37 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
                 {chosen.length > 0 && <button type="button" className="rc-link" onClick={() => { setChosen([]); setPhone(''); }}>Clear</button>}
               </div>
               {chosen.length === 0 && <p className="ec-muted">Tick learners in the list, choose a filtered group at once, or import a file.</p>}
-              {chosen.length > 0 && (
+              <label className="rc-missed-mode">
+                <input type="checkbox" checked={missedMode} onChange={event => setMissedMode(event.target.checked)} />
+                {' '}Manual cancelled MCMs and PRs
+                <small>Choose Missed MCM or Missed PR for each learner: the booking and booking email are for that review.</small>
+              </label>
+              {missedMode && chosen.length > 0 && (
+                <div className="rc-missed">
+                  <p className="rc-missed-all">All:
+                    <button type="button" className="rc-link" onClick={() => setMissed(Object.fromEntries(chosen.map(email => [email, 'mcm'])))}>Missed MCM</button>
+                    <button type="button" className="rc-link" onClick={() => setMissed(Object.fromEntries(chosen.map(email => [email, 'pr'])))}>Missed PR</button>
+                  </p>
+                  <ul>
+                    {chosenLearners.map(l => (
+                      <li key={l.email} className={missed[l.email] ? '' : 'unset'}>
+                        <span title={l.email}>{l.name || l.email}</span>
+                        <select aria-label={`Missed review for ${l.name || l.email}`} value={missed[l.email] || ''}
+                          onChange={event => setMissed({ ...missed, [l.email]: event.target.value as '' | 'mcm' | 'pr' })}>
+                          <option value="">Choose…</option>
+                          <option value="mcm">Missed MCM</option>
+                          <option value="pr">Missed PR</option>
+                        </select>
+                        <button type="button" aria-label={`Remove ${l.name || l.email}`} title="Remove" onClick={() => choose([l.email], false)}>
+                          <svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {unsetMissed > 0 && <p className="danger">Choose Missed MCM or Missed PR for {plural(unsetMissed, 'learner')}.</p>}
+                </div>
+              )}
+              {chosen.length > 0 && !missedMode && (
                 <ul>
                   {chosenLearners.map(l => (
                     <li key={l.email} className={l.phone ? '' : 'no-number'}>
@@ -362,7 +398,7 @@ export default function RequestCall({ open, csrf, today, agents, onClose, onCrea
             </label>
           </div>
           <div className="rc-submit">
-            <button className="primary" type="submit" disabled={busy || !chosen.length || chosen.length > LIMIT}>
+            <button className="primary" type="submit" disabled={busy || !chosen.length || chosen.length > LIMIT || unsetMissed > 0}>
               {busy ? 'Adding…' : !chosen.length ? 'Choose learners first' : `Add ${plural(chosen.length, 'call')}`}
             </button>
             <small>A call closes when it is resolved. You can follow the list on the Extra calls page.</small>

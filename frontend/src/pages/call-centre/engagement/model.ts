@@ -193,10 +193,16 @@ export const duration = (seconds: number | null | undefined) => {
 };
 
 // Review cases name their LMS review type; the two kinds of progress review are told apart this way.
+/** What a case is about for booking, the booking email and its question: its type, or for a manager's call about a
+ * missed review listed by hand, that review (rules.case_kind). */
+export const caseKind = (c: { source_type: string; missed_review?: string }) =>
+  c.source_type === 'manual' && (c.missed_review === 'mcm' || c.missed_review === 'pr') ? `${c.missed_review}_missed` : c.source_type;
+export const MISSED_REVIEW_LABELS: Record<string, string> = { mcm: 'Missed MCM', pr: 'Missed PR' };
+
 const REVIEW_CASES = new Set(['pr', 'mcm', 'pr_missed', 'mcm_missed', 'signature']);
 const PLAIN_REVIEW_NAMES = new Set(['progress review', 'monthly coaching meeting']);
-export const issueLabel = (c: Pick<OverviewCase, 'source_type' | 'issue_name'>) => {
-  if (c.source_type === 'manual') return c.issue_name;
+export const issueLabel = (c: Pick<OverviewCase, 'source_type' | 'issue_name'> & { missed_review?: string }) => {
+  if (c.source_type === 'manual') return c.missed_review ? `${c.issue_name} · ${MISSED_REVIEW_LABELS[c.missed_review] || ''}` : c.issue_name;
   const label = ISSUE_LABELS[c.source_type] || c.issue_name;
   const named = REVIEW_CASES.has(c.source_type) && c.issue_name
     && (c.source_type === 'signature' || !PLAIN_REVIEW_NAMES.has(c.issue_name.toLowerCase()));
@@ -291,14 +297,14 @@ const REVIEW_PAGES: Record<string, ['pr' | 'mcm', string]> = {
 };
 
 /** The coach's Bookings page for a due or missed review, when the coach has one. */
-export function reviewBookingPage(c: { source_type: string; booking_links: BookingLinks }) {
-  const [kind, noun] = REVIEW_PAGES[c.source_type] || [];
+export function reviewBookingPage(c: { source_type: string; booking_links: BookingLinks; missed_review?: string }) {
+  const [kind, noun] = REVIEW_PAGES[caseKind(c)] || [];
   const url = kind && c.booking_links[kind];
   return url && url.startsWith('https://') ? { url, noun } : null;
 }
 
 /** What the booking tools do for this case, or why there is nothing to book. */
-export function bookingHint(c: Pick<OverviewCase, 'source_type' | 'bookable' | 'booking_links' | 'meeting' | 'employer_signature_missing'>) {
+export function bookingHint(c: Pick<OverviewCase, 'source_type' | 'bookable' | 'booking_links' | 'meeting' | 'employer_signature_missing'> & { missed_review?: string }) {
   if (c.meeting?.cancellable) return 'Already booked. If the learner cannot attend, cancel it or move it to a time the coach is free.';
   if (c.bookable.includes('catch-up')) return 'Book a catch-up or support session in the coach’s LMS calendar, or send the booking email.';
   if (c.bookable.length) return 'Book a support session in the coach’s LMS calendar, or send the booking email.';
@@ -313,7 +319,7 @@ export function bookingHint(c: Pick<OverviewCase, 'source_type' | 'bookable' | '
     reminder: 'Already booked. If the learner cannot attend, they contact their coach to rearrange.',
     learner_satisfaction: 'No booking for a satisfaction call.',
     tech_support: 'No booking: technical support has the issue.',
-  } as Record<string, string>)[c.source_type] || '';
+  } as Record<string, string>)[caseKind(c)] || '';
 }
 
 type GuideCase =Pick<OverviewCase, 'learner_name' | 'source_type' | 'purpose' | 'issue_name' | 'issue_date' | 'booking_at' | 'coach' | 'booking_links'>

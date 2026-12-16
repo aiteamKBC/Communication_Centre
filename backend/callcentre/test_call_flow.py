@@ -613,6 +613,50 @@ class AgentRemovalTests(TestCase):
         self.assertEqual((data['learners'][0]['agent_id'], data['learners'][0]['allocated_to']), (None, self.bob.pk))
         self.assertEqual(data['inactive'], [{'id': self.bob.pk, 'display_name': 'Bob', 'learners': 1}])
 
+    def test_a_manual_list_of_missed_reviews_books_and_emails_as_each_review(self):
+        import json
+        import uuid
+        from django.test import RequestFactory
+        from . import booking_email, lms_booking
+        from .manage_views import call_requests
+        from .rules import case_kind
+        from .services import CASE_SUBJECTS
+        people = {email: {'learner_email': email, 'learner_name': name, 'learner_phone': '+447700900002', 'programme': '',
+                          'organisation': '', 'coach': 'Gareth Jones', 'manager_email': '', 'manager_name': ''}
+                  for email, name in (('ann@x.test', 'Ann'), ('ben@x.test', 'Ben'))}
+        director = get_user_model().objects.create_superuser('director', 'director@kbc.test', 'x')
+
+        def send(missed):
+            data = {'request_key': str(uuid.uuid4()), 'title': 'Cancelled reviews', 'purpose': 'Rebook the cancelled reviews.',
+                    'due_date': timezone.now().astimezone(LONDON).date().isoformat(), 'learner_emails': list(people),
+                    'assign': self.bob.pk, 'missed_reviews': missed}
+            request = RequestFactory().post('/', data=json.dumps(data), content_type='application/json')
+            request.user, request._dont_enforce_csrf_checks = director, True
+            with mock.patch('callcentre.manage_views.learner_directory', return_value=people):
+                return call_requests(request)
+
+        refused = send({'ann@x.test': 'mcm'})   # Ben has no review chosen
+        self.assertEqual(refused.status_code, 400)
+        self.assertIn('Choose missed MCM or missed PR for Ben', json.loads(refused.content)['detail'])
+        self.assertEqual(send({'ann@x.test': 'mcm', 'ben@x.test': 'pr'}).status_code, 201)
+        ann = CaseTicket.objects.get(source_type='manual', learner_email='ann@x.test')
+        ben = CaseTicket.objects.get(source_type='manual', learner_email='ben@x.test')
+        self.assertEqual((ann.source_data['missed'], ann.source_data['assigned_agent_id']), ('mcm', self.bob.pk))
+        self.assertEqual((case_kind(ann), case_kind(ben)), ('mcm_missed', 'pr_missed'))
+        # Booked on the coach's review page, not as a support session; emailed and asked about as that review.
+        self.assertEqual(lms_booking.session_types(ann), [])
+        self.assertEqual(booking_email.service(ann)[0], 'mcm')
+        self.assertEqual(booking_email.service(ben)[0], 'pr')
+        links = {'mcm': 'https://book.test/mcm', 'pr': 'https://book.test/pr', 'support': 'https://book.test/support'}
+        with mock.patch('callcentre.booking_email.booking_links', return_value=links):
+            self.assertEqual(booking_email.defaults(ann)[1:4:2], ('https://book.test/mcm', 'Rebook your monthly coaching session'))
+            self.assertEqual(booking_email.defaults(ben)[1], 'https://book.test/pr')
+        self.assertEqual(CASE_SUBJECTS[case_kind(ann)], ('coach',))
+        # An ordinary manager's call is unchanged.
+        plain = CaseTicket.objects.create(source_type='manual', reason_key='manual:plain', learner_email='cy@x.test',
+                                          learner_name='Cy', due_at=timezone.now() + timedelta(days=2), source_data={'title': 'x'})
+        self.assertEqual((case_kind(plain), lms_booking.session_types(plain)), ('manual', [lms_booking.SUPPORT]))
+
     def test_a_manager_approves_or_rejects_an_ai_suggestion_from_the_director_page(self):
         import json
         from django.test import RequestFactory

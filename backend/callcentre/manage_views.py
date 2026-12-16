@@ -34,7 +34,7 @@ from .call_scope import system_calls
 from .db import DB
 from .errors import FieldError
 from .models import Agent, Allocation, AllocationHistory, CallMatch, CaseTicket, CoachBookingPage, ZoomPhoneCall
-from .rules import LONDON, email_key, normalize_phone
+from .rules import LONDON, MISSED_REVIEWS, email_key, normalize_phone
 from .services import Conflict, event, expire_claims
 from .sources import coach_email, learner_directory, learner_modules, rows
 from .views import authenticated, body
@@ -288,6 +288,18 @@ def call_requests(request):
     form = str(data.get('form_url') or '').strip()
     if form and (len(form) > 1000 or urlsplit(form).scheme != 'https' or not urlsplit(form).netloc):
         raise ValueError('Paste the form link as it starts, with https://.')
+    # "Manual cancelled MCMs and PRs": each learner's missed review (mcm or pr), so the case books and emails for it.
+    missed = {}
+    if data.get('missed_reviews') is not None:
+        given_missed = data.get('missed_reviews')
+        if not isinstance(given_missed, dict):
+            raise ValueError('Choose missed MCM or missed PR for each learner.')
+        missed = {email_key(key): value for key, value in given_missed.items()}
+        unset = [person['learner_name'] or person['learner_email'] for person in chosen
+                 if missed.get(person['learner_email']) not in MISSED_REVIEWS]
+        if unset:
+            names = ', '.join(unset[:5]) + (f' and {len(unset) - 5} more' if len(unset) > 5 else '')
+            raise ValueError(f'Choose missed MCM or missed PR for {names}.')
     receivers = request_receivers(data.get('assign'), len(chosen))
     actor = request.user.get_username()
     created = 0
@@ -299,6 +311,8 @@ def call_requests(request):
                 details['assigned_agent_id'] = agent.pk
             if form:
                 details['form_url'] = form
+            if missed:
+                details['missed'] = missed[person['learner_email']]
             case, new = CaseTicket.objects.get_or_create(reason_key=f'manual:{person["learner_email"]}:{request_key}', defaults={
                 **person, 'learner_phone': phones[person['learner_email']], 'source_type': 'manual', 'risk': 'amber',
                 'last_actor': actor, 'due_at': datetime.combine(due, time(17), tzinfo=LONDON), 'source_data': details,
@@ -307,6 +321,7 @@ def call_requests(request):
                 created += 1
                 given[agent.display_name if agent else 'their own specialist'] += 1
                 event(case, 'created', {'source': 'manual', 'title': title, 'purpose': purpose, 'form_url': form or None,
+                                        'missed': details.get('missed'),
                                         'assigned_to': agent.display_name if agent else None}, actor=actor)
     return JsonResponse({'created': created, 'already': len(chosen) - created, 'given': dict(given)},
                         status=201 if created else 200)

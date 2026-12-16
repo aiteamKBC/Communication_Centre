@@ -261,6 +261,8 @@ def ticket_json(ticket):
         # Next-day progress reviews: the employer (line manager) is confirmed too.
         'employer_check': employer_check.state(ticket),
         'purpose': str(ticket.source_data.get('purpose') or '') if isinstance(ticket.source_data, dict) else '',
+        # A manager's call about a missed review listed by hand: 'mcm' or 'pr' (rules.case_kind); booking follows it.
+        'missed_review': str(ticket.source_data.get('missed') or '') if ticket.source_type == 'manual' and isinstance(ticket.source_data, dict) else '',
         'requested_by': str(ticket.source_data.get('requested_by') or '') if isinstance(ticket.source_data, dict) else '',
         # An extra call's form (e.g. Zoho Forms) the specialist fills in on the call; closing it asks them to tick it saved.
         'form_url': form_url(ticket),

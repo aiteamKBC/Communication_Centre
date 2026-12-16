@@ -38,6 +38,8 @@ export type Case = {
   created_at: string; priority_why: string; source_data: Record<string, unknown>;
   /** Manager requests only: why to call and who asked. */
   purpose: string; requested_by: string;
+  /** A manager's call about a missed review listed by hand ('mcm' or 'pr'): it books and emails as that review (caseKind). */
+  missed_review?: '' | 'mcm' | 'pr';
   /** An extra call's form to fill in on the call (e.g. Zoho Forms); closing the case asks for it ticked as saved. */
   form_url?: string;
   /** Technical issues only: the ticket in the technical support system and its last known status. */

@@ -5,7 +5,7 @@ import type { Session } from './actions';
 import { CASE_SUBJECTS, DECLINE_REASONS, EMPTY_ANSWER, SUBJECT_LABELS, answerPayload, answerProblem, subjectPeople, subjectQuestion } from './feedbackForm';
 import type { Subject, SubjectAnswer } from './feedbackForm';
 import { SubjectFields } from './SatisfactionFeedback';
-import { issueLabel, when } from './model';
+import { caseKind, issueLabel, when } from './model';
 
 const declineLabel = (reason = '') => DECLINE_REASONS.find(([value]) => value === reason)?.[1] || 'Would not give feedback';
 
@@ -25,7 +25,7 @@ type Props = {
  * Asked once: the first case asking it holds the form and the answer goes on every case asking it (on the call, or the
  * learner's open cases). The AI later checks it against the call's recording and adds what it leaves out. */
 export default function CaseQuestion({ c, onCall, related = [], saved, session, notify, onSaved }: Props) {
-  const subjects = c.optional ? [] : CASE_SUBJECTS[c.source_type] || [];
+  const subjects = c.optional ? [] : CASE_SUBJECTS[caseKind(c)] || [];
   if (!subjects.length) return null;
   return <>{subjects.map(subject => (
     <Question key={subject} subject={subject} c={c} onCall={onCall} related={related} saved={saved[subject]} session={session} notify={notify} onSaved={onSaved} />
@@ -40,8 +40,8 @@ function Question({ subject, c, onCall, related = [], saved, session, notify, on
   // The cases asking it: on the call, or before it the learner's open cases. The one whose own subject it is first (a
   // missed lecture holds the tutor question, not a missing signature), then the oldest.
   const pool = calling ? onCall : related.some(item => item.id === c.id) ? related : [c];
-  const group = pool.filter(item => !item.optional && (CASE_SUBJECTS[item.source_type] || []).includes(subject))
-    .sort((a, b) => Number(CASE_SUBJECTS[a.source_type][0] !== subject) - Number(CASE_SUBJECTS[b.source_type][0] !== subject) || a.id - b.id);
+  const group = pool.filter(item => !item.optional && (CASE_SUBJECTS[caseKind(item)] || []).includes(subject))
+    .sort((a, b) => Number(CASE_SUBJECTS[caseKind(a)][0] !== subject) - Number(CASE_SUBJECTS[caseKind(b)][0] !== subject) || a.id - b.id);
   const first = group[0]?.id === c.id;
   const label = SUBJECT_LABELS[subject];
   const others = group.length > 1 ? `Asked once for the ${group.length} cases${calling ? ' on this call' : ''} that ask about the ${label.toLowerCase()}` : '';

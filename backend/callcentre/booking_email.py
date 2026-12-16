@@ -17,7 +17,7 @@ from . import email_settings, mailer
 from .booking_links import booking_links
 from .db import DB
 from .models import CaseTicket, EmailDelivery, EmailQuota
-from .rules import LONDON, email_key
+from .rules import LONDON, case_kind, email_key
 from .lms_booking import DURATION, TITLES
 from .services import Conflict, can_work, event
 
@@ -62,7 +62,7 @@ def service(ticket):
     """(Bookings link kind, button label, noun) for this case; None for a signature, which has nothing to book."""
     if ticket.source_type == 'signature':
         return None
-    return CATCH_UP if ticket.source_type == 'attendance' else SERVICES.get(ticket.source_type, SUPPORT)
+    return CATCH_UP if ticket.source_type == 'attendance' else SERVICES.get(case_kind(ticket), SUPPORT)
 
 
 def _say(sentence, automatic):
@@ -93,7 +93,7 @@ def defaults(ticket, automatic=False, recipient_role=''):
         return (label, url, HELP_LINE, f'Book your catch-up session for {title}',
                 _say(f'You missed {title}{on}. Please book a catch-up session with {coach} so you do not fall '
                      'behind.', automatic))
-    if ticket.source_type in ('pr_missed', 'mcm_missed'):
+    if case_kind(ticket) in ('pr_missed', 'mcm_missed'):
         return (label, url, HELP_LINE, f'Rebook your {noun}',
                 _say(f'Your {noun}{on} did not go ahead. Please book a new time with {coach} using the button '
                      'below.', automatic))

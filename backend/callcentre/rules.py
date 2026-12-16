@@ -102,6 +102,20 @@ def waiting_on_support():
 
 # Cases with nothing to prove: the call itself is the work, so the specialist closes them.
 SPECIALIST_CLOSES = {'reminder', 'manual', 'tech_support'}
+
+# An extra call by manager for a cancelled or missed review the director listed by hand (Request a call, "Manual
+# cancelled MCMs and PRs"): ``source_data['missed']`` is 'mcm' or 'pr'. It stays a manager's call (Extra calls), but
+# books, emails and asks about the coach as that missed review does.
+MISSED_REVIEWS = ('mcm', 'pr')
+
+
+def case_kind(ticket):
+    """What the case is about for booking, the booking email and its question: its type, or for a manager's call
+    about a listed missed review, that review's type (mcm_missed or pr_missed)."""
+    data = ticket.source_data if isinstance(ticket.source_data, dict) else {}
+    if ticket.source_type == 'manual' and data.get('missed') in MISSED_REVIEWS:
+        return f"{data['missed']}_missed"
+    return ticket.source_type
 OPTIONS = {option for options in PROMISES.values() for option in options} | {'other'}
 # Missed calls on one case after which the line-manager reminder email goes out (when reminders are on).
 MAX_MISSED_CALLS = 3

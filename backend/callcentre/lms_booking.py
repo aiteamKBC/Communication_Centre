@@ -21,7 +21,7 @@ from . import graph
 from .aptem_summaries import normalize_attendance_value
 from .db import APTEM, DB, LMS
 from .learners import STAFF_SQL, pick_coach, program_status, staff_emails
-from .rules import LONDON, email_key, working_day
+from .rules import LONDON, case_kind, email_key, working_day
 from .services import Conflict
 
 CATCH_UP, SUPPORT = 'catch-up', 'student-support'
@@ -60,6 +60,8 @@ def session_types(ticket):
     appointment is already booked, and employer, satisfaction and technical calls are not coaching."""
     if ticket.source_type == 'attendance':
         return [CATCH_UP, SUPPORT]
+    if case_kind(ticket) != ticket.source_type:
+        return []   # a manager's call about a missed review: booked on the coach's review page, as that review is
     return [SUPPORT] if ticket.source_type in ('epa', 'otj', 'manual') else []
 
 
