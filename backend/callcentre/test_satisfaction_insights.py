@@ -400,3 +400,13 @@ class CoachTests(TestCase):
         with mock.patch.object(insights, 'ask', side_effect=self.fake(calls)):
             self.assertEqual(insights.run()['read'], 1)
         self.assertEqual(SatisfactionAI.objects.get(event=event).result['version'], insights.READING_VERSION)
+
+
+class CoachMaskTests(SimpleTestCase):
+    def test_the_learners_own_coach_is_written_their_coach_and_never_named(self):
+        from .satisfaction_insights import mask_coach
+        text = 'Femi was great but Charl, covering for femi falodun, reads off the slides.'
+        self.assertEqual(mask_coach(text, 'Femi Falodun'),
+                         '[their coach] was great but Charl, covering for [their coach], reads off the slides.')
+        self.assertEqual(mask_coach('Femininity aside, fine.', 'Femi Falodun'), 'Femininity aside, fine.')   # whole words only
+        self.assertEqual(mask_coach('Good.', ''), 'Good.')

@@ -560,10 +560,16 @@ class SatisfactionOnTheCallTests(TestCase):
         self.assertEqual(checked['score_said'], 3)
         self.assertEqual(checked['people'][1]['quote'], 'Andrew never replies to my emails')
         for bad in (heard(sentiment='happy'), heard(score_heard=7), heard(areas={'coach': heard()['areas']['coach']}),
-                    heard(areas={**heard()['areas'], 'lms': {'state': 'great', 'point': '', 'quote': ''}}), {**heard(), 'extra': 1}, heard(asked='yes'),
-                    heard(mismatches=[{'field': 'name', 'detail': 'x'}]),
-                    heard(praise=[{**heard()['praise'][0], 'theme': 'made_up'}])):
+                    heard(areas={**heard()['areas'], 'lms': {'state': 'great', 'point': '', 'quote': ''}}), {**heard(), 'extra': 1}, heard(asked='yes')):
             with self.assertRaises(ValueError):
                 satisfaction_calls.validate(bad, TRANSCRIPT)
+        # One malformed entry (a mismatch, a point, a person) is left out; the rest of the reading stands.
+        base = heard()
+        kept = satisfaction_calls.validate(heard(
+            mismatches=[{'field': 'name', 'detail': 'x'}, {'field': 'score', 'detail': 'Typed 5, sounded unhappy.'}],
+            praise=[{**base['praise'][0], 'theme': 'made_up'}, *base['praise']],
+            people=[{**base['people'][0], 'sentiment': 'thrilled'}, *base['people']]), TRANSCRIPT)
+        self.assertEqual([item['field'] for item in kept['mismatches']], ['score'])
+        self.assertEqual((len(kept['praise']), len(kept['people'])), (len(base['praise']), len(base['people'])))
         many = satisfaction_calls.validate(heard(missed=[{'point': f'Point {i}', 'quote': ''} for i in range(12)]), TRANSCRIPT)
         self.assertEqual(len(many['missed']), 8)   # too many: cut, not refused

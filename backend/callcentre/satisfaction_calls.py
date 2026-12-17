@@ -41,7 +41,7 @@ from .voicemail_calls import TRANSCRIPT_MAX_SECONDS, looks_like_voicemail
 logger = logging.getLogger(__name__)
 
 # Bumped when the reading changes shape: older readings are read again.
-VERSION = 1
+VERSION = 2
 # When reading the calls started: feedback completed before it is not read back (no backfill of older reviews).
 SINCE = 'satisfaction_calls_since'
 # One backfill of every review completed before reading the calls started, done once (its mark is never removed).
@@ -173,6 +173,11 @@ def prompt():
         'The specialist asks about the tutor, the coach, the curriculum and the course overall, and about the other '
         'reasons for the call (call_about: a missed lecture asks about the tutor; a progress review, coaching meeting or '
         'EPA preparation about the coach; a technical issue about the LMS). '
+        'coach_on_record is the learner\'s own coach. The coach area is about that person only: a lecturer who taught '
+        'or covered a session is a tutor, and another coach or member of staff goes under people, never under coach. '
+        'An area records an opinion: arranging, booking, confirming or agreeing to attend a meeting or session says '
+        'nothing about how good the coach or tutor is, so on its own it is neutral (or not_discussed when nothing else '
+        'is said); positive or negative only when the learner says how they find that person or area. '
         'Return one JSON object with exactly these fields: '
         'areas (an object with exactly the keys tutor, coach, curriculum, lms; each {"state", "point", "quote"}: state '
         'is positive/mixed/neutral/negative from what the learner says about that area, or not_discussed when they say '
@@ -191,15 +196,17 @@ def prompt():
         'concerns are arrays of short points about that person only; when the learner talks about several coaches, keep '
         'each one apart), '
         'missed (at most 8, {"point", "quote"}: what the learner said that matters and the typed form does not mention), '
-        'mismatches (at most 4, {"field", "detail"}: where the typed form disagrees with the call; field '
-        'score/tutor/coach/curriculum/overall; e.g. 5 typed while the learner said they are unhappy, "Good" typed for '
-        'the coach while they complained about them; empty when the form fits the call), '
+        'mismatches (at most 4, {"field", "detail"}: only where the typed form CONTRADICTS the call, so a manager can '
+        'correct the record; field score/tutor/coach/curriculum/overall; e.g. 5 typed while the learner said they are '
+        'unhappy, "Good" typed for the coach while they complained about them, "None" typed as the issue while they '
+        'raised a problem. Not a mismatch: the form matching the call, the form being shorter than the call (that goes '
+        'in missed), or the learner not saying a score aloud. Empty when nothing contradicts), '
         'actions (at most 6 short strings: what was agreed on the call), '
         'follow_up (true only when someone at the college should act or call back), follow_up_reason (string, empty '
         'when follow_up is false), summary (one plain sentence, at most 300 characters, of what the learner said), '
         'confidence (number 0-1). '
         f'theme must be one of: {THEME_LIST}. '
-        "about: coach = the learner's coach or tutor personally; college = systems, LMS, admin, scheduling, course design "
+        "about: coach = coach_on_record personally (a tutor or lecturer is college); college = systems, LMS, admin, scheduling, course design "
         'or communication not from the coach; employer = their employer or workplace; learner = their own circumstances. '
         'person: the name of the coach, tutor or staff member the point is about, as the learner says it, or "". '
         'quote: the exact words the point rests on, copied from the transcript (a short phrase, never reworded). '
@@ -222,15 +229,17 @@ def clean_points(items, limit, keys, transcript, size=200):
         raise ValueError('The reading has an invalid list of points.')
     result = []
     for item in items[:limit]:
-        if not isinstance(item, dict) or set(item) != keys or not text(item.get('point'), 600):
-            raise ValueError('The reading has an invalid point.')
+        # One malformed point is left out; the rest of the reading stands.
+        if (not isinstance(item, dict) or set(item) != keys or not text(item.get('point'), 600)
+                or ('theme' in keys and (item['theme'] not in THEMES or item['about'] not in ABOUT))
+                or ('severity' in keys and item['severity'] not in SEVERITIES)):
+            continue
         point = {'point': item['point'].strip()[:size], 'quote': found_in(item['quote'], transcript)}
         if 'theme' in keys:
-            point['theme'] = choice(item['theme'], THEMES, 'theme')
-            point['about'] = choice(item['about'], ABOUT, 'about')
+            point['theme'], point['about'] = item['theme'], item['about']
             point['person'] = str(item['person'] or '').strip()[:80] if isinstance(item['person'], (str, type(None))) else ''
         if 'severity' in keys:
-            point['severity'] = choice(item['severity'], SEVERITIES, 'severity')
+            point['severity'] = item['severity']
         result.append(point)
     return result
 
@@ -248,12 +257,16 @@ def validate(value, transcript):
     if not isinstance(value['people'], list):
         raise ValueError('The reading has an invalid list of people.')
     for item in value['people'][:6]:
+        # A person described badly (no name, an unknown sentiment, broken points) is left out, not the whole reading.
         if (not isinstance(item, dict) or set(item) != {'name', 'role', 'sentiment', 'praise', 'concerns', 'quote'}
-                or not text(item['name'], 120)):
-            raise ValueError('The reading has an invalid person.')
-        people.append({'name': ' '.join(item['name'].split()), 'role': choice(item['role'], ROLES, 'role'),
-                       'sentiment': choice(item['sentiment'], SENTIMENTS, 'sentiment'),
-                       'praise': points(item['praise'], 5, 200), 'concerns': points(item['concerns'], 5, 200),
+                or not text(item['name'], 120) or item['sentiment'] not in SENTIMENTS):
+            continue
+        try:
+            praise, concerns = points(item['praise'], 5, 200), points(item['concerns'], 5, 200)
+        except ValueError:
+            continue
+        people.append({'name': ' '.join(item['name'].split()), 'role': item['role'] if item['role'] in ROLES else 'other',
+                       'sentiment': item['sentiment'], 'praise': praise, 'concerns': concerns,
                        'quote': found_in(item['quote'], transcript)})
     areas = value['areas']
     if not isinstance(areas, dict) or set(areas) != set(AREAS):
@@ -270,9 +283,10 @@ def validate(value, transcript):
     if not isinstance(value['mismatches'], list):
         raise ValueError('The reading has an invalid list of mismatches.')
     for item in value['mismatches'][:4]:
-        if not isinstance(item, dict) or set(item) != {'field', 'detail'} or not text(item['detail'], 600):
-            raise ValueError('The reading has an invalid mismatch.')
-        mismatches.append({'field': choice(item['field'], FIELDS, 'field'), 'detail': item['detail'].strip()[:300]})
+        if (not isinstance(item, dict) or set(item) != {'field', 'detail'} or not text(item['detail'], 600)
+                or item['field'] not in FIELDS):
+            continue   # a malformed mismatch is left out
+        mismatches.append({'field': item['field'], 'detail': item['detail'].strip()[:300]})
     return {
         'version': VERSION, 'areas': checked, 'asked': value['asked'], 'score_said': score(value['score_said']),
         'score_heard': score(value['score_heard']), 'sentiment': choice(value['sentiment'], SENTIMENTS, 'sentiment'),

@@ -274,7 +274,7 @@ def text(value, limit):
 
 
 # Bumped when the reading changes shape: older readings are read again (the worker does it on its own).
-READING_VERSION = 3
+READING_VERSION = 4
 # Who a point is about, so a coach is judged only on what learners say about the coach.
 ABOUT = ('coach', 'college', 'employer', 'learner')
 TEXT_FIELDS = ('feedback', 'issue', 'action')
@@ -383,9 +383,9 @@ REVIEW_PROMPT = (
     f'theme must be one of: {THEME_LIST}. '
     'quote: the exact words the point is based on, copied character for character from the feedback, issue or '
     'agreed_action (a short phrase or sentence, never reworded, never joined from two places). '
-    "about: who the point is about. coach = the learner's coach or tutor personally (their support, teaching, "
+    "about: who the point is about. coach = the learner's own coach, written [their coach], personally (their support, "
     "knowledge, feedback on work, availability, replies by phone, email or WhatsApp); college = the college's systems, "
-    "LMS, admin, scheduling, course design, or communication not from the coach; employer = the learner's employer or "
+    "LMS, admin, scheduling, course design, lectures and their tutors, or communication not from the coach; employer = the learner's employer or "
     "workplace; learner = the learner's own circumstances. When the words do not say who, use college. "
     'Points are short (under 120 characters), in plain English, in the third person ("Finds the LMS hard to use"). '
     'A review that only says the learner is happy has praise under overall_experience (about college) and no concerns. '
@@ -399,6 +399,11 @@ REVIEW_PROMPT = (
     'is about the coach. A problem the words say is now sorted ("has caught up with the coach now", "was fixed") is '
     'resolved: a low-severity concern whose point ends "(now resolved)", and it weighs little. Severity follows the '
     'words, not the topic: high only for a risk of withdrawal, a complaint or safeguarding. '
+    'The learner\'s own coach is written [their coach] wherever the words name them. Only words about that person, or '
+    'about "the coach" or "my coach", are about the coach: anyone else named (a lecturer who taught or covered sessions, '
+    'for example someone "covering for" the coach, a tutor or another member of staff) is not their coach, so their '
+    'teaching is about college, never the coach. Arranging, booking or attending a meeting says nothing about how '
+    'good the coach is: it is not praise. '
     'coach: judged true only when the learner\'s words judge the coach personally; then rating is your 1-5 reading of '
     'what they said about the coach alone (never the course score): 5 clear praise, 4 positive with a small reservation, '
     '3 mixed or lukewarm, 2 a clear criticism still standing, 1 a serious or repeated failure (for example no contact '
@@ -409,10 +414,28 @@ REVIEW_PROMPT = (
 )
 
 
+THEIR_COACH = '[their coach]'
+
+
+def mask_coach(text, coach):
+    """The review's words with the learner's own coach written as THEIR_COACH (their full or first name): the AI tells
+    the coach apart from a tutor or a cover lecturer named in the words, and the coach is never named to it."""
+    names = sorted({name for name in (' '.join((coach or '').split()), (coach or '').split()[0] if (coach or '').split() else '')
+                    if len(name) >= 3}, key=len, reverse=True)
+    if not names:
+        return text
+    return re.sub(r'\b(?:' + '|'.join(re.escape(name) for name in names) + r')\b', THEIR_COACH, text, flags=re.IGNORECASE)
+
+
+def masked(review):
+    return {**review, **{key: mask_coach(review[key], review.get('coach')) for key in ('feedback', 'issue', 'action')}}
+
+
 def read_batch(batch):
     """The AI's reading of each review in batch, checked: {review id: reading}. Raises when the answer is unusable."""
-    payload = {'reviews': [{'id': r['id'], 'score': r['score'], 'feedback': r['feedback'][:3500], 'issue': r['issue'][:3500],
-                            'agreed_action': r['action'][:3500]} for r in batch]}
+    batch = [masked(r) for r in batch]   # quotes are checked against the words as the AI saw them
+    payload = {'reviews': [{'id': r['id'], 'score': r['score'], 'feedback': r['feedback'][:3500],
+                            'issue': r['issue'][:3500], 'agreed_action': r['action'][:3500]} for r in batch]}
     answer = ask(REVIEW_PROMPT, payload, 4000 + 1500 * len(batch))
     items = answer.get('reviews') if isinstance(answer, dict) else None
     if not isinstance(items, list) or sorted(item.get('id') for item in items if isinstance(item, dict)) != sorted(r['id'] for r in batch):
